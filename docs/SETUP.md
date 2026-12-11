@@ -36,15 +36,26 @@ You don't need a monitor, keyboard or mouse for the Pi. Everything is done from 
 ## 2. Put the Pi together
 
 1. Unplug everything before touching the boards.
-2. Stick the heat sinks from the kit onto the matching chips if the kit includes them, and fit the fan if it has one (the fan's red wire goes to pin 4, black to pin 6; the kit's leaflet shows the pins).
-3. Connect the camera ribbon cable to the Pi before closing the case:
+2. Hold the Pi flat with the two rows of metal pins (the GPIO header) along the far edge, away from you, and the USB and network ports on your right. The small HDMI ports and the USB-C power port face you. The directions below use this view.
+3. Stick on the heat sinks if the kit has them. Kits with three small ones put each on a different chip, in a line from the middle of the board toward the USB ports:
+   - **Biggest:** the shiny silver square chip in the middle (the processor). If two are the same size, use one of those here.
+   - **Middle:** the black chip just to the right of the processor (the memory).
+   - **Smallest:** the small black chip just before the USB ports (the USB controller).
+
+   Peel off the backing tape and press each one straight down for about 10 seconds. They must not touch each other or the pins.
+4. Plug in the fan if the kit has one. There is no separate fan socket on a Pi 4; the fan's two wires go on the GPIO pins. Pins are numbered from the left end (the end away from the USB ports). The row along the very edge of the board is 2, 4, 6 and so on, and the inner row is 1, 3, 5 and so on; on the kit's pin card, the edge row is the right-hand column.
+   - **Red wire:** the 2nd pin from the left in the edge row (pin 4, 5V).
+   - **Black wire:** the 3rd pin from the left in the edge row (pin 6, ground).
+
+   The fan runs whenever the Pi is on. If it's too loud, move the red wire to the 1st pin of the inner row (pin 1, 3.3V) for a slower, quieter fan.
+5. Connect the camera ribbon cable to the Pi before closing the case:
    - Find the connector labeled **CAMERA** on the Pi, between the two small HDMI ports and the round headphone jack.
    - Gently lift the black plastic latch on that connector about 1 mm. It slides up; it doesn't come off.
    - Slide the cable in with the **shiny metal contacts facing the HDMI ports** (the blue strip faces the headphone jack). Push it in evenly until it stops.
    - Press the latch back down. Tug the cable very lightly; it should stay put.
    - The other end is usually already attached to the camera. If it isn't, use the same latch trick there with the contacts facing the camera's circuit board.
-4. Route the ribbon through the slot in the case if it has one, and close the case.
-5. Peel the protective film off the camera lens if there is one.
+6. Close the case. Feed the ribbon through the case's slot if it has one. If it has none, lay the ribbon flat over the edge so it comes out straight and snap the lid on over it; the ribbon handles a gentle squeeze. If the lid won't close easily, the ribbon is bunched, so lay it flat again. A gentle bend is fine, but never fold it into a hard crease, which can break the wires inside. The camera check in section 5 shows whether it still works.
+7. Peel the protective film off the camera lens if there is one.
 
 Don't plug in the power yet.
 
@@ -59,13 +70,14 @@ This wipes the microSD card and puts a fresh operating system on it.
    - **Operating system:** Raspberry Pi OS (64-bit), the first one in the list
    - **Storage:** the microSD card. Double-check it's the card and not another drive.
 4. Click **Next**. When it asks about OS customisation, choose **Edit settings** (newer versions of Imager show these as separate steps instead). Fill in:
-   - **Hostname:** `admuter`
+   - **Hostname:** the Pi's name on the network, for example `<lastname>-admuter` (such as `dutle-admuter`). This guide writes `admuter`; everywhere you see `admuter.local`, use your name instead, for example `ssh pi@dutle-admuter.local`.
    - **Username:** `pi`
    - **Password:** pick one and write it down
-   - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks.
+   - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command (step 15), with no need to write the card again.
    - **Wireless LAN country:** US
    - **Locale / time zone:** America/New_York, keyboard `us`
    - **Services:** turn on **Enable SSH** and choose **Use password authentication**
+   - **Raspberry Pi Connect** (newer Imager versions): worth turning on. It lets you open the Pi's command line from a web browser anywhere, which is how you can fix or update it after it's at their house. It needs a free Raspberry Pi ID account. If you skip it here, see "Reaching it from anywhere" in step 15.
 5. Save, then click **Yes** to write the card. It takes 5 to 15 minutes and checks itself at the end.
 6. When Imager says it's finished, take the card out.
 
@@ -413,6 +425,17 @@ sudo nmcli connection add type wifi con-name their-wifi ssid "<their Wi-Fi name>
 **BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you put an address in `host` in `config.toml`, clear it (`host = ""`) so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`).
 
 **Camera.** Set it across the room facing the TV. The corners are found by itself; if lamps or glare confuse it, tap the corners on the phone page once (step 7).
+
+**Reaching it from anywhere.** Raspberry Pi Connect lets you open the Pi's command line from <https://connect.raspberrypi.com> while it's at their house. If you didn't turn it on in Imager, set it up on the Pi before you leave:
+
+```
+rpi-connect on
+rpi-connect signin
+```
+
+If it says `rpi-connect: command not found`, install it first with `sudo apt install -y rpi-connect-lite`.
+
+`rpi-connect signin` prints a link; open it on your PC and sign in with your Raspberry Pi ID. The Pi then shows up on that site with a **Remote shell** button.
 
 **Phone page.** Save `http://admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
 
