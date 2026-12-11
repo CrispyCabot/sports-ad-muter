@@ -1,0 +1,10 @@
+[Unit]
+Description=Sports ad muter
+
+[Service]
+ExecStart=%h/admuter-venv/bin/admuter run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

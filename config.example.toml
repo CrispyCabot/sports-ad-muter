@@ -1,0 +1,42 @@
+# Copy of this file lives at ~/admuter-data/config.toml on the Pi.
+# Restart the app after editing: systemctl --user restart admuter
+
+[detector]
+# Which sport profile to use. List them with: admuter sports
+sport = "football"
+# conservative (fewer wrong mutes), balanced, or aggressive (catches ads sooner)
+preset = "balanced"
+
+[mute]
+# "none" only logs what it would do. Switch to "broadlink" once the IR blaster is set up.
+backend = "none"
+# BroadLink IP address, from: admuter ir find
+host = ""
+# "toggle" presses the remote's mute button; "volume" presses volume down, then the same number of volume up.
+mode = "toggle"
+volume_steps = 10
+
+[music]
+# A folder of songs (for example "/home/pi/Music") or an internet radio stream URL. Empty turns music off.
+source = ""
+# 0 to 100
+volume = 70
+fade_seconds = 3
+# Leave empty for the default output. List outputs with: mpv --audio-device=help
+audio_device = ""
+
+[camera]
+width = 1280
+height = 720
+# How many frames a second the detector looks at.
+process_fps = 3
+# Frame rate and bitrate used by "admuter record".
+record_fps = 15
+record_bitrate = 4000000
+
+[screen]
+# How often the TV's corners are looked for again, in minutes.
+refind_minutes = 5
+
+[web]
+port = 8080

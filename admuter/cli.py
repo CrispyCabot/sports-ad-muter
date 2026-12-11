@@ -1,0 +1,271 @@
+import argparse
+import logging
+import sys
+import time
+from pathlib import Path
+
+from .config import DEFAULT_DATA_DIR, StateStore, load_config
+from .decider import PRESETS
+from .labels import format_time, load_ad_breaks, parse_time
+
+
+def _corners(text: str | None):
+    if not text:
+        return None
+    import numpy as np
+
+    values = [float(v) for v in text.split(",")]
+    if len(values) != 8:
+        raise SystemExit("--corners needs eight numbers: x1,y1,x2,y2,x3,y3,x4,y4")
+    return np.array(values, dtype=np.float32).reshape(4, 2)
+
+
+def cmd_run(args, cfg, data_dir: Path) -> None:
+    from .app import Controller, serve
+    from .camera import PiCamera
+
+    controller = Controller(cfg, data_dir, PiCamera(cfg.camera))
+    logging.info("Phone page: http://%s.local:%d", _hostname(), cfg.web.port)
+    serve(controller, cfg.web.port)
+
+
+def cmd_record(args, cfg, data_dir: Path) -> None:
+    from .app import Controller, serve
+    from .camera import PiCamera
+
+    name = args.name or time.strftime("clip-%Y%m%d-%H%M")
+    if (data_dir / "recordings" / f"{name}.mkv").exists():
+        raise SystemExit(f"A recording named {name} already exists")
+    controller = Controller(cfg, data_dir, PiCamera(cfg.camera), record_name=name)
+    logging.info("Recording '%s'. Open http://%s.local:%d to mark ad breaks.", name, _hostname(), cfg.web.port)
+    serve(controller, cfg.web.port)
+
+
+def cmd_snapshot(args, cfg, data_dir: Path) -> None:
+    import cv2
+    import numpy as np
+
+    from .camera import PiCamera
+    from .screen import draw_corners, find_screen, warp
+
+    camera = PiCamera(cfg.camera)
+    camera.start()
+    time.sleep(2)
+    frames = []
+    for _ in range(15):
+        frames.append(camera.capture())
+        time.sleep(0.3)
+    camera.stop()
+    manual = StateStore(data_dir).state.manual_corners
+    corners = np.array(manual, dtype=np.float32) if manual else find_screen(frames)
+    data_dir.mkdir(parents=True, exist_ok=True)
+    camera_path = data_dir / "snapshot-camera.jpg"
+    cv2.imwrite(str(camera_path), draw_corners(frames[-1], corners))
+    print(f"Saved {camera_path}")
+    if corners is None:
+        print("Could not find the TV. Make sure it is on and showing something bright, then try again.")
+        return
+    flat_path = data_dir / "snapshot-tv.jpg"
+    cv2.imwrite(str(flat_path), warp(frames[-1], corners))
+    print(f"Saved {flat_path}. The TV was found {'from your saved corners' if manual else 'automatically'}.")
+
+
+def cmd_learn_bug(args, cfg, data_dir: Path) -> None:
+    from .evaluate import learn_bug_from_video
+    from .scorebug import BugLibrary
+
+    sport = args.sport or cfg.detector.sport
+    template = learn_bug_from_video(Path(args.video), parse_time(args.at), args.seconds, args.name, corners=_corners(args.corners))
+    if template is None:
+        raise SystemExit("No score bug found there. Pick a time when the game is on with the score showing.")
+    saved = BugLibrary(data_dir / "scorebugs" / sport).add(template)
+    print(f"Saved score bug '{saved}' for {sport} in {data_dir / 'scorebugs' / sport}")
+
+
+def cmd_evaluate(args, cfg, data_dir: Path) -> None:
+    from .camera import video_duration
+    from .evaluate import (HEADERS, compute_signals, decide, draw_timeline, learn_bug_from_video, load_signals,
+                           save_signals, score, write_timeline_csv)
+    from .scorebug import BugLibrary
+    from .sports import load_sport
+
+    video = Path(args.video)
+    if not video.exists():
+        raise SystemExit(f"No such video: {video}")
+    sport = load_sport(args.sport or cfg.detector.sport, data_dir)
+    library = BugLibrary(data_dir / "scorebugs" / sport.key)
+    duration = video_duration(video)
+    corners = _corners(args.corners)
+
+    labels_path = Path(args.labels) if args.labels else video.with_suffix(".labels.csv")
+    breaks = []
+    if labels_path.exists():
+        breaks = load_ad_breaks(labels_path, parse_time(args.offset) if args.offset else 0.0, duration or None)
+        print(f"Ad breaks marked: {len(breaks)} ({labels_path.name})")
+    elif args.labels:
+        raise SystemExit(f"No such labels file: {labels_path}")
+    else:
+        print("No labels file, so only the signals and the timeline are written.")
+
+    learn_at = parse_time(args.learn_bug_at) if args.learn_bug_at else None
+    if learn_at is None and not library.templates and breaks:
+        learn_at = _first_game_stretch(breaks, duration)
+        if learn_at is not None:
+            print(f"No score bugs saved for {sport.key} yet, learning one from the game at {format_time(learn_at)}")
+    if learn_at is not None:
+        template = learn_bug_from_video(video, learn_at, 30, video.stem, corners=corners)
+        if template is None:
+            print("Could not learn a score bug there; continuing with the field check only.")
+        else:
+            print(f"Saved score bug '{library.add(template)}'")
+    if not library.templates:
+        print("Warning: no score bugs known, so only the field check runs.")
+
+    cache = video.with_suffix(".signals.csv")
+    if args.reuse_signals and cache.exists():
+        signals = load_signals(cache)
+    else:
+        print(f"Analyzing {video.name} ({format_time(duration)}) at {args.fps} frames a second...")
+        signals = compute_signals(video, sport, library, args.fps, cfg.screen.refind_minutes, corners,
+                                  progress=lambda t: print(f"  {format_time(t)}", flush=True))
+        save_signals(cache, signals)
+    if not signals:
+        raise SystemExit("The TV was never found in this video. Try --corners.")
+
+    presets = list(PRESETS) if args.preset == "all" else [args.preset]
+    results = {p: decide(signals, sport, p) for p in presets}
+    if breaks:
+        reports = [score(signals, results[p], breaks, p) for p in presets]
+        table = [HEADERS] + [r.row() for r in reports]
+        widths = [max(len(row[i]) for row in table) for i in range(len(HEADERS))]
+        for row in table:
+            print("  ".join(cell.ljust(w) for cell, w in zip(row, widths)))
+    timeline_csv = video.with_suffix(".timeline.csv")
+    timeline_png = video.with_suffix(".timeline.png")
+    write_timeline_csv(timeline_csv, signals, results, breaks)
+    draw_timeline(timeline_png, signals, results, breaks, sport)
+    print(f"Wrote {timeline_csv.name} and {timeline_png.name}")
+
+
+def _first_game_stretch(breaks, duration: float) -> float | None:
+    edges = [0.0] + [t for b in breaks for t in b] + [duration or breaks[-1][1] + 600]
+    for start, end in zip(edges[::2], edges[1::2]):
+        if end - start >= 90:
+            return start + 30
+    return None
+
+
+def cmd_sports(args, cfg, data_dir: Path) -> None:
+    from .sports import available_sports
+
+    for key, sport in sorted(available_sports(data_dir).items()):
+        marker = " (selected in config)" if key == cfg.detector.sport else ""
+        print(f"{key}: {sport.name}{marker}")
+
+
+def cmd_ir(args, cfg, data_dir: Path) -> None:
+    from .mute import CODE_NAMES, connect, learn_code, make_muter
+
+    if args.ir_command == "find":
+        import broadlink
+
+        found = broadlink.discover(timeout=5)
+        if not found:
+            raise SystemExit("No BroadLink found. Check it is set up in the BroadLink app and on the same Wi-Fi as the Pi.")
+        for device in found:
+            print(f"Found {device.model or device.type} at {device.host[0]}")
+        print("Put that address in config.toml under [mute] host.")
+        return
+    host = args.host or cfg.mute.host
+    if args.ir_command == "learn":
+        if args.code not in CODE_NAMES:
+            raise SystemExit(f"Code name must be one of: {', '.join(CODE_NAMES)}")
+        device = connect(host)
+        print(f"Point the TV remote at the BroadLink and press its {args.code.replace('_', ' ')} button now.")
+        learn_code(device, args.code, data_dir / "ir_codes.json")
+        print(f"Saved '{args.code}'.")
+    elif args.ir_command == "send":
+        import base64
+
+        from .mute import load_codes
+
+        codes = load_codes(data_dir / "ir_codes.json")
+        if args.code not in codes:
+            raise SystemExit(f"'{args.code}' hasn't been learned yet")
+        connect(host).send_data(base64.b64decode(codes[args.code]))
+    elif args.ir_command == "test":
+        cfg.mute.backend = "broadlink"
+        if host:
+            cfg.mute.host = host
+        muter = make_muter(cfg.mute, data_dir)
+        print("Muting...")
+        muter.mute()
+        time.sleep(4)
+        print("Unmuting...")
+        muter.unmute()
+
+
+def _hostname() -> str:
+    import socket
+
+    return socket.gethostname()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="admuter", description="Mutes TV ads during games and plays music instead.")
+    parser.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR, help=f"data folder (default {DEFAULT_DATA_DIR})")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("run", help="watch the TV and mute ads (the normal mode)").set_defaults(func=cmd_run)
+
+    record = sub.add_parser("record", help="record test footage with the camera and mark ad breaks from the phone page")
+    record.add_argument("name", nargs="?", help="recording name, for example bengals-spot1")
+    record.set_defaults(func=cmd_record)
+
+    sub.add_parser("snapshot", help="save a camera photo and the flattened TV view to check placement").set_defaults(func=cmd_snapshot)
+    sub.add_parser("sports", help="list the sports that can be chosen").set_defaults(func=cmd_sports)
+
+    learn = sub.add_parser("learn-bug", help="learn a score bug from a recording")
+    learn.add_argument("video")
+    learn.add_argument("--at", required=True, help="time in the video when the game is on, like 12:30")
+    learn.add_argument("--seconds", type=float, default=30)
+    learn.add_argument("--name", default="scorebug", help="network name, for example cbs")
+    learn.add_argument("--sport")
+    learn.add_argument("--corners", help="TV corners in the video as x1,y1,...,x4,y4 if it isn't found automatically")
+    learn.set_defaults(func=cmd_learn_bug)
+
+    ev = sub.add_parser("evaluate", help="run the detector on a recording and score it against the ad break labels")
+    ev.add_argument("video")
+    ev.add_argument("--labels", help="labels CSV (default: the video's .labels.csv)")
+    ev.add_argument("--offset", help="subtract this from every label time, when labels use the game recording's clock")
+    ev.add_argument("--preset", default="all", choices=["all", *PRESETS])
+    ev.add_argument("--fps", type=float, default=3.0, help="frames analyzed per second of video")
+    ev.add_argument("--sport")
+    ev.add_argument("--learn-bug-at", help="learn the score bug from this time in the video first")
+    ev.add_argument("--corners", help="TV corners in the video as x1,y1,...,x4,y4 if it isn't found automatically")
+    ev.add_argument("--reuse-signals", action="store_true", help="reuse the last analysis and only redo the decisions")
+    ev.set_defaults(func=cmd_evaluate)
+
+    ir = sub.add_parser("ir", help="set up and test the BroadLink IR blaster")
+    ir.add_argument("ir_command", choices=["find", "learn", "send", "test"])
+    ir.add_argument("code", nargs="?", default="mute", help="mute, volume_down or volume_up")
+    ir.add_argument("--host", help="BroadLink IP address (default: [mute] host in config.toml)")
+    ir.set_defaults(func=cmd_ir)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    data_dir = args.data.expanduser()
+    try:
+        cfg = load_config(data_dir)
+        args.func(args, cfg, data_dir)
+    except (ValueError, RuntimeError, FileNotFoundError, TimeoutError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

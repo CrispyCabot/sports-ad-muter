@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "admuter"
+version = "0.1.0"
+description = "Mutes the TV and plays music during commercial breaks in sports broadcasts, using a camera pointed at the TV."
+requires-python = ">=3.11"
+dependencies = ["numpy", "flask", "broadlink>=0.19"]
+
+[project.optional-dependencies]
+desktop = ["opencv-python-headless"]
+dev = ["opencv-python-headless", "pytest"]
+
+[project.scripts]
+admuter = "admuter.cli:main"
+
+[tool.setuptools]
+packages = ["admuter", "admuter.sports"]
+
+[tool.setuptools.package-data]
+admuter = ["static/*"]
+"admuter.sports" = ["*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

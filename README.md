@@ -1,0 +1,60 @@
+# Sports ad muter
+
+A Raspberry Pi with a camera pointed at the TV that spots commercial breaks during games, mutes the TV through an IR blaster, and plays music until the game comes back. A phone page has on/off and "this is an ad" / "this is the game" buttons.
+
+New to Raspberry Pi? Follow [docs/SETUP.md](docs/SETUP.md) from start to finish.
+
+## How it works
+
+1. **See:** the Pi 4 and Camera Module 3 grab about 3 frames a second, find the TV's four corners (or use corners tapped on the phone page), and flatten the screen to a straight-on 640x360 view.
+2. **Signals:** on the flattened view it measures how well each learned score bug matches, how much of the screen is the field color, and how many field lines show.
+3. **Decide:** with neither a score bug nor the field showing for about 4 seconds, it calls an ad break. A missing score bug alone never mutes while the field shows. A score bug or field back for about 2 seconds ends the break.
+4. **Act:** mutes through a BroadLink RM4C Mini (mute toggle or volume steps), then fades in music with mpv. When the game returns, the music fades out and the TV unmutes.
+
+The detector is organized by sport. Football is the first profile.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `admuter run` | Live mode with the phone page on port 8080 |
+| `admuter record NAME` | Record camera footage and mark ad breaks from the phone page |
+| `admuter evaluate VIDEO` | Run the detector on a recording, score it against the marks, write a timeline |
+| `admuter learn-bug VIDEO --at 12:30` | Learn a score bug from a recording |
+| `admuter snapshot` | Save the camera view and the flattened TV view |
+| `admuter sports` | List sport profiles |
+| `admuter ir find / learn / send / test` | Set up the BroadLink |
+
+Data (settings, learned score bugs, recordings, IR codes) lives in `~/admuter-data`; pass `--data` to use another folder. See [config.example.toml](config.example.toml) for every setting.
+
+## Development
+
+Runs on a PC for offline work (no camera needed):
+
+```
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"     # Windows: .venv\Scripts\pip
+.venv/bin/pytest
+```
+
+The tests build synthetic "camera filming a TV" footage, so the whole pipeline runs without hardware. On the Pi, `scripts/install-pi.sh` installs OpenCV, NumPy, Flask and Picamera2 from apt and the package into a venv that sees them.
+
+## Adding a sport
+
+Sport profiles are TOML files: built in under `admuter/sports/`, or local ones in `~/admuter-data/sports/` (a local file with the same name replaces the built-in one). Copy `admuter/sports/football.toml`, rename it (the file name is the sport's key) and adjust:
+
+| Setting | Meaning |
+| --- | --- |
+| `name` | Name shown on the phone page |
+| `field.hue` | Starting hue range of the playing surface, OpenCV scale 0-180 (green grass 30-90, hardwood about 5-25) |
+| `field.sat_min` | Minimum color saturation counted as field |
+| `field.learn` | Learn the exact field color during each game |
+| `field.min_share` / `field.strong_share` | Share of the screen that counts as the field showing (with lines / on its own) |
+| `lines.enabled` | Look for bright field lines (yard lines, court lines) as extra evidence |
+| `lines.min_length` / `lines.min_count` | Shortest line as a share of screen width, and how many lines count |
+
+Each sport keeps its own learned score bugs in `~/admuter-data/scorebugs/<sport>/`.
+
+## Consoles and accounts
+
+No cloud services. The only outside account is the BroadLink phone app, used once to join the IR blaster to Wi-Fi (its "Lock device" setting must stay off).

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ad Muter</title>
+<style>
+  :root { color-scheme: dark; --bg: #111418; --panel: #1c2128; --text: #e8eaed; --muted: #9aa0a6; --game: #2e7d32; --ad: #c62828; --accent: #1e88e5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 16px; }
+  #banner { text-align: center; padding: 22px 16px; border-radius: 14px; background: var(--panel); }
+  #banner.game { background: var(--game); }
+  #banner.ad { background: var(--ad); }
+  #banner h1 { margin: 0; font-size: 1.8rem; }
+  #banner p { margin: 6px 0 0; opacity: 0.85; }
+  button, select, input { font: inherit; border-radius: 10px; border: 0; padding: 14px; }
+  button { background: #2b323b; color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); }
+  button.big { font-size: 1.15rem; padding: 20px 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; }
+  select, input { width: 100%; background: #2b323b; color: var(--text); }
+  label { display: block; color: var(--muted); font-size: 0.9rem; margin: 10px 0 6px; }
+  img { width: 100%; border-radius: 8px; display: block; background: #000; }
+  #corner-img { touch-action: manipulation; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  td { padding: 4px 0; } td:last-child { text-align: right; }
+  .yes { color: #81c784; } .no { color: #e57373; }
+  #message { color: #ffd54f; min-height: 1.2em; margin: 0; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .hidden { display: none; }
+  .switch { width: 64px; height: 36px; border-radius: 18px; background: #555; position: relative; padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: white; transition: left .15s; }
+  .switch.on { background: var(--game); } .switch.on::after { left: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="banner"><h1 id="state-title">Starting</h1><p id="state-reason"></p></div>
+  <p id="message"></p>
+
+  <section class="panel" id="record-panel" hidden>
+    <h2 style="margin-top:0">Recording <span id="rec-name"></span></h2>
+    <p>Time: <b id="rec-time">0:00</b>. Tap when each ad break starts and when the game comes back.</p>
+    <div class="row">
+      <button class="big" id="mark-ad">Ad started</button>
+      <button class="big" id="mark-game">Game back</button>
+    </div>
+    <p id="rec-status"></p>
+    <button id="stop-rec">Stop and save recording</button>
+  </section>
+
+  <section class="panel" id="run-panel">
+    <div class="toggle"><b>Ad muting</b><button class="switch" id="enabled" aria-label="Ad muting on or off"></button></div>
+    <div class="row" style="margin-top:14px">
+      <button class="big" id="say-ad">This is an ad</button>
+      <button class="big" id="say-game">This is the game</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>What it sees</summary>
+      <label>TV view (flattened)</label>
+      <img id="flat-img" alt="Flattened TV view">
+      <table id="signals"></table>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Settings</summary>
+      <label for="sport">Sport</label>
+      <select id="sport"></select>
+      <label for="preset">Sensitivity</label>
+      <select id="preset"></select>
+      <label for="bug-name">Teach the score bug (while the game is on, with the score showing)</label>
+      <input id="bug-name" placeholder="Network name, for example CBS">
+      <button id="learn-bug" style="margin-top:8px; width:100%">Learn score bug</button>
+      <p id="bug-list" style="color:var(--muted)"></p>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details id="corners-details">
+      <summary>TV corners</summary>
+      <p style="color:var(--muted)">Tap the TV's corners in this order: top left, top right, bottom right, bottom left.</p>
+      <img id="corner-img" alt="Camera view">
+      <p id="corner-count"></p>
+      <div class="row">
+        <button class="primary" id="save-corners">Save corners</button>
+        <button id="auto-corners">Find automatically</button>
+      </div>
+    </details>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let status = null;
+let taps = [];
+
+async function api(path, data) {
+  const res = await fetch(path, { method: data === undefined ? "GET" : "POST", headers: { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data) });
+  const json = await res.json();
+  if (!res.ok) { $("message").textContent = json.error || "Something went wrong"; return null; }
+  render(json);
+  return json;
+}
+
+function fmt(seconds) {
+  const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(r).padStart(2, "0");
+}
+
+function fill(select, options, value) {
+  if (select.dataset.filled !== JSON.stringify(options)) {
+    select.innerHTML = options.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
+    select.dataset.filled = JSON.stringify(options);
+  }
+  if (document.activeElement !== select) select.value = value;
+}
+
+function render(s) {
+  status = s;
+  const banner = $("banner");
+  const recording = s.mode === "record";
+  if (recording) {
+    banner.className = "";
+    $("state-title").textContent = "Recording test footage";
+    $("state-reason").textContent = "Ad muting is off while recording";
+  } else if (!s.enabled) {
+    banner.className = "";
+    $("state-title").textContent = "Ad muting is off";
+    $("state-reason").textContent = "Tap the switch to turn it back on";
+  } else {
+    banner.className = s.state;
+    $("state-title").textContent = s.state === "ad" ? "Ad break: music on" : "Game on";
+    $("state-reason").textContent = s.reason;
+  }
+  $("message").textContent = s.message || "";
+  $("run-panel").hidden = recording;
+  $("record-panel").hidden = !recording;
+  $("enabled").classList.toggle("on", s.enabled);
+  if (s.recording) {
+    $("rec-name").textContent = s.recording.name;
+    $("rec-time").textContent = fmt(s.recording.seconds);
+    $("rec-status").textContent = s.recording.in_ad ? "Marked as ad break" : "Marked as game";
+  }
+  fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
+  fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
+  $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
+    (s.score_bugs.length ? "Known score bugs: " + s.score_bugs.join(", ") : "No score bugs learned yet for this sport.");
+  const g = s.signals;
+  const yn = v => `<span class="${v ? "yes" : "no"}">${v ? "yes" : "no"}</span>`;
+  $("signals").innerHTML = g ? `
+    <tr><td>TV found</td><td>${s.screen}</td></tr>
+    <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
+    <tr><td>Field showing</td><td>${Math.round(g.field_share * 100)}% ${yn(g.field_ok)}</td></tr>
+    <tr><td>Field lines</td><td>${g.lines}</td></tr>
+    <tr><td>Field color learned</td><td>${yn(s.field_learned)}</td></tr>
+    <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : `<tr><td>TV found</td><td>${s.screen}</td></tr>`;
+}
+
+function refreshImages() {
+  if ($("flat-img").closest("details").open) $("flat-img").src = "/flat.jpg?t=" + Date.now();
+  if ($("corners-details").open && taps.length === 0) $("corner-img").src = "/camera.jpg?t=" + Date.now();
+}
+
+$("enabled").onclick = () => api("/api/enabled", { enabled: !status.enabled });
+$("say-ad").onclick = () => api("/api/override", { label: "ad" });
+$("say-game").onclick = () => api("/api/override", { label: "game" });
+$("mark-ad").onclick = () => api("/api/mark", { event: "ad_start" });
+$("mark-game").onclick = () => api("/api/mark", { event: "game_back" });
+$("stop-rec").onclick = async () => {
+  if (!confirm("Stop recording?")) return;
+  await fetch("/api/stop", { method: "POST" });
+  $("state-title").textContent = "Recording saved";
+  $("record-panel").hidden = true;
+};
+$("sport").onchange = e => api("/api/sport", { sport: e.target.value });
+$("preset").onchange = e => api("/api/preset", { preset: e.target.value });
+$("learn-bug").onclick = () => api("/api/learn-bug", { name: $("bug-name").value });
+$("corner-img").onclick = e => {
+  const img = e.target, rect = img.getBoundingClientRect();
+  if (taps.length >= 4) taps = [];
+  taps.push([(e.clientX - rect.left) * img.naturalWidth / rect.width, (e.clientY - rect.top) * img.naturalHeight / rect.height]);
+  $("corner-count").textContent = `${taps.length} of 4 corners tapped`;
+};
+$("save-corners").onclick = async () => {
+  if (taps.length !== 4) { $("message").textContent = "Tap all four corners first."; return; }
+  await api("/api/corners", { points: taps });
+  taps = []; $("corner-count").textContent = "";
+};
+$("auto-corners").onclick = () => { taps = []; api("/api/corners", { points: null }); };
+
+setInterval(() => api("/api/status"), 1000);
+setInterval(refreshImages, 2000);
+api("/api/status");
+</script>
+</body>
+</html>

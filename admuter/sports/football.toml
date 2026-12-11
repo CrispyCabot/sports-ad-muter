@@ -1,0 +1,14 @@
+name = "Football"
+
+[field]
+# OpenCV hue runs 0-180; green grass and turf sit around 35-85.
+hue = [30, 90]
+sat_min = 50
+learn = true
+min_share = 0.30
+strong_share = 0.50
+
+[lines]
+enabled = true
+min_length = 0.12
+min_count = 2

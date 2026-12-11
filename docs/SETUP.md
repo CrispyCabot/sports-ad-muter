@@ -1,0 +1,434 @@
+# Setup guide
+
+This guide takes a Raspberry Pi from the box to muting ads. No Raspberry Pi experience is needed. Every command goes in exactly as written; text in angle brackets, like `<this>`, is something to replace.
+
+The steps, in order:
+
+1. [What you need](#1-what-you-need)
+2. [Put the Pi together](#2-put-the-pi-together)
+3. [Put Raspberry Pi OS on the memory card](#3-put-raspberry-pi-os-on-the-memory-card)
+4. [First start and connecting from your PC](#4-first-start-and-connecting-from-your-pc)
+5. [Check the camera](#5-check-the-camera)
+6. [Install the ad muter](#6-install-the-ad-muter)
+7. [Aim the camera at the TV](#7-aim-the-camera-at-the-tv)
+8. [Choose the sport](#8-choose-the-sport)
+9. [Teach it the score bug](#9-teach-it-the-score-bug)
+10. [Record test footage](#10-record-test-footage)
+11. [Test the detector on your PC](#11-test-the-detector-on-your-pc)
+12. [Add music](#12-add-music)
+13. [Set up the IR blaster (BroadLink)](#13-set-up-the-ir-blaster-broadlink)
+14. [Run it for real and start on boot](#14-run-it-for-real-and-start-on-boot)
+15. [Move it to its new home](#15-move-it-to-its-new-home)
+16. [Troubleshooting](#16-troubleshooting)
+
+---
+
+## 1. What you need
+
+- Raspberry Pi 4 kit (the CanaKit has the Pi, case, power supply, microSD card and a USB card reader)
+- Raspberry Pi Camera Module 3 and its ribbon cable
+- A Windows PC on the same Wi-Fi network (the commands below are for Windows; they are the same on a Mac)
+- Your phone
+- Later: the BroadLink RM4C Mini IR blaster, and a speaker with an aux cable or Bluetooth
+
+You don't need a monitor, keyboard or mouse for the Pi. Everything is done from the PC over Wi-Fi.
+
+## 2. Put the Pi together
+
+1. Unplug everything before touching the boards.
+2. Stick the heat sinks from the kit onto the matching chips if the kit includes them, and fit the fan if it has one (the fan's red wire goes to pin 4, black to pin 6; the kit's leaflet shows the pins).
+3. Connect the camera ribbon cable to the Pi before closing the case:
+   - Find the connector labeled **CAMERA** on the Pi, between the two small HDMI ports and the round headphone jack.
+   - Gently lift the black plastic latch on that connector about 1 mm. It slides up; it doesn't come off.
+   - Slide the cable in with the **shiny metal contacts facing the HDMI ports** (the blue strip faces the headphone jack). Push it in evenly until it stops.
+   - Press the latch back down. Tug the cable very lightly; it should stay put.
+   - The other end is usually already attached to the camera. If it isn't, use the same latch trick there with the contacts facing the camera's circuit board.
+4. Route the ribbon through the slot in the case if it has one, and close the case.
+5. Peel the protective film off the camera lens if there is one.
+
+Don't plug in the power yet.
+
+## 3. Put Raspberry Pi OS on the memory card
+
+This wipes the microSD card and puts a fresh operating system on it.
+
+1. On your PC, download and install **Raspberry Pi Imager** from <https://www.raspberrypi.com/software/>.
+2. Put the microSD card in the PC (use the kit's USB card reader if the PC has no slot).
+3. Open Raspberry Pi Imager and choose:
+   - **Device:** Raspberry Pi 4
+   - **Operating system:** Raspberry Pi OS (64-bit), the first one in the list
+   - **Storage:** the microSD card. Double-check it's the card and not another drive.
+4. Click **Next**. When it asks about OS customisation, choose **Edit settings** (newer versions of Imager show these as separate steps instead). Fill in:
+   - **Hostname:** `admuter`
+   - **Username:** `pi`
+   - **Password:** pick one and write it down
+   - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks.
+   - **Wireless LAN country:** US
+   - **Locale / time zone:** America/New_York, keyboard `us`
+   - **Services:** turn on **Enable SSH** and choose **Use password authentication**
+5. Save, then click **Yes** to write the card. It takes 5 to 15 minutes and checks itself at the end.
+6. When Imager says it's finished, take the card out.
+
+## 4. First start and connecting from your PC
+
+1. Put the microSD card into the slot on the underside of the Pi (contacts facing up toward the board).
+2. Plug in the power supply. A red light comes on and a green light flickers.
+3. Wait about **5 minutes**. The first start sets things up and restarts once by itself.
+4. On the PC, open **PowerShell** (press the Windows key, type `powershell`, press Enter).
+5. Connect to the Pi:
+
+   ```
+   ssh pi@admuter.local
+   ```
+
+   - The first time, it asks `Are you sure you want to continue connecting?`. Type `yes` and press Enter.
+   - Type the password you picked. Nothing shows on screen while you type it; that's normal. Press Enter.
+   - When the prompt changes to `pi@admuter:~ $`, you're typing commands on the Pi.
+   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `admuter`) and use that instead, for example `ssh pi@192.168.1.37`.
+6. Bring the Pi up to date (this takes a few minutes):
+
+   ```
+   sudo apt update && sudo apt full-upgrade -y
+   sudo reboot
+   ```
+
+   The connection closes while it restarts. Wait a minute, then connect again with the same `ssh` command.
+
+To leave the Pi's command line at any time, type `exit`. To stop a running command, press **Ctrl+C**.
+
+## 5. Check the camera
+
+1. On the Pi (connected with `ssh`), run:
+
+   ```
+   rpicam-hello --list-cameras
+   ```
+
+   You should see a line with `imx708`, which is the Camera Module 3. If it says `No cameras available`, power the Pi off with `sudo poweroff`, unplug it, and reseat the ribbon cable at both ends (step 2).
+2. Take a test photo:
+
+   ```
+   rpicam-still -o test.jpg
+   ```
+
+3. Copy the photo to your PC to look at it. Open a **second** PowerShell window (this one stays on your PC) and run:
+
+   ```
+   scp pi@admuter.local:test.jpg .
+   start test.jpg
+   ```
+
+   The photo opens. It doesn't matter what it shows yet; the point is that the camera works.
+
+## 6. Install the ad muter
+
+On the Pi:
+
+```
+git clone https://github.com/CrispyCabot/sports-ad-muter.git
+cd sports-ad-muter
+./scripts/install-pi.sh
+source ~/.bashrc
+admuter --help
+```
+
+The install script installs the camera, image and music libraries, sets up the program, and creates a settings folder at `/home/pi/admuter-data`. When `admuter --help` prints a list of commands, it's installed.
+
+The settings file is `~/admuter-data/config.toml`. To change a setting, open it with:
+
+```
+nano ~/admuter-data/config.toml
+```
+
+Use the arrow keys to move, type to change, then **Ctrl+O**, **Enter** to save and **Ctrl+X** to leave. Each setting has a short note above it.
+
+To update to a newer version later:
+
+```
+cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh
+```
+
+## 7. Aim the camera at the TV
+
+The Pi finds the TV's four corners by itself and straightens the picture, so the exact distance and angle mostly don't matter. A few things help a lot:
+
+- Put the camera **across the room, facing the TV as straight on as you can**, roughly level with the middle of the screen. A shelf, the back of the couch, or a 3D printed bracket on the back wall all work.
+- The **whole TV should be in view** with a little wall around it, and the TV should fill at least a third of the picture's width.
+- Avoid lamps or windows that reflect in the screen.
+- Don't mount it right under or right over the TV; looking up or down at a steep angle makes the score hard to read.
+- The camera focuses by itself.
+
+To check the placement, turn the TV on with a game (or any show), then on the Pi run:
+
+```
+admuter run
+```
+
+It prints a line with the phone page address. On your phone (on the same Wi-Fi), open:
+
+```
+http://admuter.local:8080
+```
+
+If the phone can't open it, use the Pi's number address instead. Find it by running `hostname -I` on the Pi (the first number, for example `http://192.168.1.37:8080`).
+
+On the phone page:
+
+- Open **What it sees**. The flattened TV view should show just the TV picture, square and straight, with no wall around it.
+- If it shows the wrong thing, open **TV corners**, tap the TV's corners in order (top left, top right, bottom right, bottom left) on the camera picture, then tap **Save corners**. **Find automatically** goes back to automatic.
+
+Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
+
+For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp pi@admuter.local:admuter-data/snapshot-*.jpg .`
+
+Only one program can use the camera at a time. If something says the camera is busy, stop the other one first (Ctrl+C, or `systemctl --user stop admuter` once it runs on its own from step 14).
+
+## 8. Choose the sport
+
+The detector is built around sport profiles. Each profile says what the playing field looks like (its color and whether to look for field lines), and each sport keeps its own learned score bugs. Football is the first and the default.
+
+- See the available sports: `admuter sports`
+- Change it for good: set `sport = "football"` under `[detector]` in `config.toml`
+- Change it from the phone: **Settings**, then **Sport**. The phone choice is remembered and overrides the config file.
+
+A new sport is added with a new profile file; see "Adding a sport" in the README.
+
+The **Sensitivity** setting next to it picks how eager it is:
+
+- **Conservative:** waits about 6 seconds before muting; fewest wrong mutes.
+- **Balanced:** about 4 seconds. Start here.
+- **Aggressive:** about 3 seconds; catches ads sooner but mutes by mistake more often.
+
+## 9. Teach it the score bug
+
+The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves.
+
+1. Turn on a game with the score showing and start `admuter run` on the Pi.
+2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
+3. Keep the game on screen for 30 seconds. Normal play is best; avoid commercials and replays during those 30 seconds.
+4. The page shows **Known score bugs: cbs** when it's done. **What it sees** then shows the score bug match score, which should be high (above 0.5) while the game is on and low during ads.
+
+Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
+
+Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
+
+The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, snow and night games all work.
+
+## 10. Record test footage
+
+Real game footage is the best way to tune it before Christmas. The plan: record a game (for example the Bengals game) on your DVR or streaming service, play it back on your TV, and let the Pi film it while you mark the ad breaks on your phone.
+
+1. If `admuter run` or the background service is running, stop it (Ctrl+C, or `systemctl --user stop admuter`).
+2. Put the camera in the first spot (straight on).
+3. On the Pi, start recording and give it a name:
+
+   ```
+   admuter record bengals-spot1
+   ```
+
+4. Open the phone page (`http://admuter.local:8080`). It shows **Recording** with a timer.
+5. Start the game playback on the TV.
+6. Each time an ad break starts, tap **Ad started**. When the game comes back, tap **Game back**. Being a second or two late is fine.
+7. When you're done, tap **Stop and save recording** (or press Ctrl+C in PowerShell). Always stop it this way rather than unplugging the Pi.
+
+Then film from two more spots, for example off to one side and farther back. These can be shorter, 20 to 30 minutes each with at least two ad breaks:
+
+```
+admuter record bengals-spot2
+admuter record bengals-spot3
+```
+
+Recordings are saved in `~/admuter-data/recordings/`: the video (`bengals-spot1.mkv`) and the ad break marks (`bengals-spot1.labels.csv`). An hour takes about 2 GB. Check free space with `df -h /` (look at the **Avail** column).
+
+### Writing ad break times by hand instead
+
+If you'd rather note the ad break times from the DVR's clock, write them in a text file, one break per line, as start and end times:
+
+```
+start,end
+0:14:20,0:17:05
+0:31:40,0:34:10
+```
+
+When a camera clip starts partway into the game recording, pass where it started with `--offset` when testing (step 11), and the times are shifted to match. For example, if spot 2's clip started at 0:30:00 on the DVR clock, use `--labels breaks.csv --offset 0:30:00`.
+
+## 11. Test the detector on your PC
+
+This runs the detector over a recording and compares its decisions with your ad break marks. It runs on the PC because it's faster there, but the same commands work on the Pi too.
+
+### One-time PC setup
+
+1. Install **Python** from <https://www.python.org/downloads/> (3.11 or newer). In the installer, tick **Add python.exe to PATH**.
+2. Install **Git** from <https://git-scm.com/download/win> (if it isn't already installed).
+3. In PowerShell:
+
+   ```
+   cd $HOME
+   git clone https://github.com/CrispyCabot/sports-ad-muter.git
+   cd sports-ad-muter
+   py -m venv .venv
+   .venv\Scripts\activate
+   pip install -e ".[desktop]"
+   ```
+
+   Next time, only `cd $HOME\sports-ad-muter` and `.venv\Scripts\activate` are needed.
+
+### Copy the recordings and score bugs to the PC
+
+```
+mkdir $HOME\admuter-data -Force
+scp -r pi@admuter.local:admuter-data/recordings $HOME\admuter-data\
+scp -r pi@admuter.local:admuter-data/scorebugs $HOME\admuter-data\
+```
+
+### Run the test
+
+```
+admuter evaluate $HOME\admuter-data\recordings\bengals-spot1.mkv
+```
+
+If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the game is on screen; it learns one from the recording first. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
+
+It prints a table with a row for each sensitivity setting:
+
+| Column | Meaning |
+| --- | --- |
+| ad time muted | Share of the ad time it had the TV muted. Higher is better. |
+| game time muted | Game time it muted by mistake. Lower is better. |
+| false mutes | Times it muted during the game. Lower is better. |
+| breaks caught | Ad breaks it muted at some point, out of all marked breaks. |
+| mute delay | Average seconds from the ad starting to muting. |
+| unmute delay | Average seconds from the game coming back to unmuting. |
+
+It also writes two files next to the video:
+
+- `bengals-spot1.timeline.png`: a picture of the whole recording. Red is ad, green is game. The top row is your marks; the rows under it are each sensitivity setting; then the score bug match and the field share over time.
+- `bengals-spot1.timeline.csv`: the same, second by second, for digging into a specific moment.
+
+Run it for each spot. To try the decisions again without re-analyzing the video (for example after changing sensitivity code), add `--reuse-signals`.
+
+The results, the timeline pictures and the CSVs are what's needed to tune the detector, so keep them.
+
+## 12. Add music
+
+The Pi plays music during ad breaks and fades it out when the game comes back.
+
+1. Connect a speaker:
+   - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.
+   - **Bluetooth:** put the speaker in pairing mode, then on the Pi run `bluetoothctl` and type these one at a time (replace the address with the one that appears next to your speaker's name after `scan on`):
+
+     ```
+     power on
+     scan on
+     pair <AA:BB:CC:DD:EE:FF>
+     trust <AA:BB:CC:DD:EE:FF>
+     connect <AA:BB:CC:DD:EE:FF>
+     exit
+     ```
+
+2. Choose what plays:
+   - **Your own songs:** copy a folder of music files (mp3, m4a, flac and similar) from the PC to the Pi's Music folder:
+
+     ```
+     scp -r "C:\Users\<you>\Music\Game Day" pi@admuter.local:Music/
+     ```
+
+     Then in `config.toml` under `[music]`, set `source = "/home/pi/Music"`. Songs play shuffled and pick up where they left off at the next break.
+   - **Internet radio:** set `source` to the station's stream address (it starts with `http`).
+3. Test the speaker: `mpv --no-video /home/pi/Music` (Ctrl+C to stop). If the sound comes out of the wrong place, run `mpv --audio-device=help`, then put the right one in `audio_device` in `config.toml`.
+4. `volume` (0 to 100) and `fade_seconds` in `config.toml` set how loud and how gradual.
+
+Spotify isn't built in. It can be added later with raspotify, which needs Spotify Premium.
+
+## 13. Set up the IR blaster (BroadLink)
+
+The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the Pi talks to it over Wi-Fi. This can wait until the blaster arrives; everything else works without it (the app then just logs "Would mute the TV").
+
+1. Install the **BroadLink** app on your phone and add the RM4C Mini by following the app (it joins your Wi-Fi; it needs a 2.4 GHz network). You don't need to add any remotes in the app.
+2. In the app, open the device's settings and make sure **Lock device** is **off**. The Pi can't control it when it's locked.
+3. On the Pi, check that it can be found:
+
+   ```
+   admuter ir find
+   ```
+
+   It prints the BroadLink's address. You can leave `host` empty in `config.toml` and it finds the BroadLink by itself each time, or put the address there to skip the search.
+4. Teach it the mute button. First decide which remote mutes the sound: if the sound bar is connected to the TV with HDMI ARC, the TV remote's mute usually mutes the sound bar too. Try that by hand first. If it doesn't, use the sound bar's remote instead.
+
+   ```
+   admuter ir learn mute
+   ```
+
+   Within 30 seconds, point the remote at the BroadLink from about a foot away and press **Mute** once.
+5. Test it:
+
+   ```
+   admuter ir test
+   ```
+
+   The TV should mute, then unmute 4 seconds later.
+6. Turn it on in `config.toml` under `[mute]`: `backend = "broadlink"`.
+
+**Toggle or volume mode.** Most mute buttons toggle, so a missed signal (someone walking in front of the blaster) can leave it backwards. The app remembers whether it muted, and unmutes on restart, which keeps this rare. If it keeps getting out of step, switch to volume mode: learn the volume buttons with `admuter ir learn volume_down` and `admuter ir learn volume_up`, then set `mode = "volume"` and `volume_steps` (how many presses down and back up) in `config.toml`.
+
+**Placement.** Put the BroadLink on or next to the sound bar, aimed at the TV's IR sensor (usually bottom center of the TV), or at the sound bar's sensor if you taught the sound bar remote.
+
+## 14. Run it for real and start on boot
+
+1. Make the program start by itself whenever the Pi is powered on:
+
+   ```
+   systemctl --user enable --now admuter
+   ```
+
+2. On the phone, open `http://admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
+
+The phone page has:
+
+- **Ad muting switch:** turns the whole thing on or off.
+- **This is an ad:** mutes now. It unmutes when the game is back.
+- **This is the game:** unmutes now and won't mute again for a minute.
+- Each of those two buttons also saves the current picture as a labeled example (in `~/admuter-data/examples/`) for tuning later.
+
+Useful commands:
+
+| Command | What it does |
+| --- | --- |
+| `systemctl --user status admuter` | Shows whether it's running |
+| `journalctl --user -u admuter -f` | Shows its log live (Ctrl+C to stop watching). Each mute and unmute is logged with the reason. |
+| `systemctl --user restart admuter` | Restarts it, for example after editing `config.toml` |
+| `systemctl --user stop admuter` | Stops it, for example before recording or `admuter snapshot` |
+| `systemctl --user disable admuter` | Stops it from starting on boot |
+
+To turn the Pi off safely: `sudo poweroff`, wait for the green light to stop, then unplug.
+
+## 15. Move it to its new home
+
+**Wi-Fi.** Add their Wi-Fi before you leave, so the Pi joins it by itself there (it keeps yours too):
+
+```
+sudo nmcli connection add type wifi con-name their-wifi ssid "<their Wi-Fi name>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<their Wi-Fi password>"
+```
+
+**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you put an address in `host` in `config.toml`, clear it (`host = ""`) so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`).
+
+**Camera.** Set it across the room facing the TV. The corners are found by itself; if lamps or glare confuse it, tap the corners on the phone page once (step 7).
+
+**Phone page.** Save `http://admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
+
+**Privacy.** It's a camera in their room. It only looks at the TV, nothing is recorded or sent anywhere unless someone runs `admuter record`, and the pictures stay on the Pi. It's worth telling them how it works.
+
+## 16. Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| `ssh: Could not resolve hostname admuter.local` | Wait a few minutes after power on. Otherwise use the Pi's address from your router's app. |
+| `No cameras available` | Power off, unplug, reseat the ribbon cable with the contacts facing the right way (step 2). |
+| Camera is busy / `Device or resource busy` | Another `admuter` is using the camera. Stop it first (step 7). |
+| Phone page won't open | Phone must be on the same Wi-Fi. Try the number address from `hostname -I`. Check `admuter run` or the service is running. |
+| "Looking for the TV" stays up | Make sure the TV is on with a bright picture and fully in view, or tap the corners on the phone page. |
+| Score bug match stays low during the game | Learn the score bug again for that network (step 9) and check the flattened view is straight. |
+| Mutes during replays or close-ups | Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
+| TV mute ends up backwards | Use volume mode (step 13). |
+| No music | Check the speaker with the `mpv` test in step 12, and that `source` in `config.toml` points at a folder that has songs. |
+| `admuter: command not found` | Run `source ~/.bashrc`, or reconnect with `ssh`. |

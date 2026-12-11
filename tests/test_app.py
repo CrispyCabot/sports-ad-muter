@@ -1,0 +1,69 @@
+import time
+
+from admuter.app import Controller
+from admuter.config import Config
+from admuter.decider import AD
+from admuter.web import create_app
+from synthetic import ad_screen, film, game_screen
+
+
+class FakeCamera:
+    recording_started = None
+
+    def start(self):
+        pass
+
+    def start_recording(self, path):
+        self.recording_started = time.monotonic()
+
+    def stop(self):
+        pass
+
+
+def feed(controller, screen_fn, start, seconds, fps=3):
+    for i in range(int(seconds * fps)):
+        t = start + i / fps
+        controller.step(film(screen_fn(t), seed=int(t * 10)), t)
+
+
+def test_phone_page_flow(tmp_path):
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    assert b"Ad Muter" in client.get("/").data
+
+    feed(controller, game_screen, 0, 6)
+    assert client.get("/api/status").json["screen"] == "found"
+
+    controller.learning = {"name": "CBS", "frames": [], "until": 6 + 10}
+    feed(controller, game_screen, 6, 11)
+    status = client.get("/api/status").json
+    assert status["score_bugs"] == ["cbs"], status["message"]
+
+    feed(controller, game_screen, 17, 3)
+    assert client.get("/api/status").json["signals"]["bug_ok"]
+    feed(controller, ad_screen, 20, 6)
+    assert client.get("/api/status").json["state"] == AD
+
+    assert client.post("/api/override", json={"label": "game"}).json["state"] == "game"
+    assert list((tmp_path / "examples" / "game").glob("*.jpg"))
+    assert client.post("/api/preset", json={"preset": "aggressive"}).json["preset"] == "aggressive"
+    assert client.post("/api/preset", json={"preset": "nope"}).status_code == 400
+    assert client.post("/api/enabled", json={"enabled": False}).json["enabled"] is False
+    corners = [[300, 150], [1010, 185], [990, 585], [310, 560]]
+    assert client.post("/api/corners", json={"points": corners}).json["screen"] == "manual"
+    assert client.post("/api/corners", json={"points": None}).json["screen"] == "not found"
+    assert client.get("/camera.jpg").status_code == 200
+    assert client.post("/api/mark", json={"event": "ad_start"}).status_code == 400
+
+
+def test_record_marks(tmp_path):
+    camera = FakeCamera()
+    controller = Controller(Config(), tmp_path, camera, record_name="spot1")
+    controller.stop()
+    controller.run()
+    camera.recording_started = time.monotonic()
+    client = create_app(controller).test_client()
+    client.post("/api/mark", json={"event": "ad_start"})
+    client.post("/api/mark", json={"event": "game_back"})
+    lines = (tmp_path / "recordings" / "spot1.labels.csv").read_text().splitlines()
+    assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")

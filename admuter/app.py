@@ -1,0 +1,314 @@
+import json
+import logging
+import queue
+import signal
+import threading
+import time
+from collections import deque
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .config import Config, StateStore
+from .decider import AD, GAME, PRESETS, Decider
+from .detector import Detector, Signals
+from .labels import EventLog
+from .music import make_music
+from .mute import make_muter
+from .scorebug import BugLibrary, learn
+from .screen import draw_corners, find_screen, order_corners, warp
+from .sports import available_sports, load_sport
+
+log = logging.getLogger(__name__)
+
+LEARN_BUG_SECONDS = 30
+AD_BUTTON_HOLD = 10.0
+GAME_BUTTON_HOLD = 60.0
+FIND_FRAMES = 15
+
+
+class Actuator:
+    """Applies mute and music changes on its own thread so fades never stall the camera loop."""
+
+    def __init__(self, cfg: Config, data_dir: Path, store: StateStore):
+        self.store = store
+        self.muter = make_muter(cfg.mute, data_dir)
+        self.music = make_music(cfg.music)
+        self.applied = GAME
+        self.wanted: queue.Queue[str] = queue.Queue()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self) -> None:
+        if self.store.state.muted:
+            self._unmute()
+        self.thread.start()
+
+    def request(self, state: str) -> None:
+        self.wanted.put(state)
+
+    def _unmute(self) -> None:
+        try:
+            self.muter.unmute()
+            self.store.state.muted = False
+            self.store.save()
+        except Exception:
+            log.exception("Unmute failed")
+
+    def _run(self) -> None:
+        while True:
+            state = self.wanted.get()
+            while not self.wanted.empty():
+                state = self.wanted.get()
+            if state == self.applied:
+                continue
+            self.applied = state
+            if state == AD:
+                try:
+                    self.muter.mute()
+                    self.store.state.muted = True
+                    self.store.save()
+                except Exception:
+                    log.exception("Mute failed")
+                self.music.start()
+            else:
+                self.music.stop()
+                if self.store.state.muted:
+                    self._unmute()
+
+    def close(self) -> None:
+        if self.applied == AD:
+            self.music.stop()
+        if self.store.state.muted:
+            self._unmute()
+        self.music.close()
+
+
+class Controller:
+    def __init__(self, cfg: Config, data_dir: Path, camera, record_name: str | None = None):
+        self.cfg = cfg
+        self.data_dir = data_dir
+        self.camera = camera
+        self.store = StateStore(data_dir)
+        self.lock = threading.RLock()
+        self.stop_event = threading.Event()
+        self.record_name = record_name
+        self.event_log: EventLog | None = None
+        self.in_marked_ad = False
+        self.message = ""
+
+        state = self.store.state
+        self._load_sport(state.sport or cfg.detector.sport, state.preset or cfg.detector.preset)
+        self.corners = np.array(state.manual_corners, dtype=np.float32) if state.manual_corners else None
+        self.corners_found_at = 0.0
+        self.recent: deque[np.ndarray] = deque(maxlen=FIND_FRAMES)
+        self.latest_frame: np.ndarray | None = None
+        self.latest_flat: np.ndarray | None = None
+        self.latest_signals: Signals | None = None
+        self.learning: dict | None = None
+        self.actuator = Actuator(cfg, data_dir, self.store) if record_name is None else None
+
+    def _load_sport(self, sport_key: str, preset: str) -> None:
+        self.sport = load_sport(sport_key, self.data_dir)
+        self.library = BugLibrary(self.data_dir / "scorebugs" / sport_key)
+        self.detector = Detector(self.sport, self.library)
+        self.decider = Decider(self.sport, preset)
+
+    @property
+    def mode(self) -> str:
+        return "record" if self.record_name else "run"
+
+    def run(self) -> None:
+        if self.record_name:
+            path = self.data_dir / "recordings" / f"{self.record_name}.mkv"
+            self.event_log = EventLog(path.with_suffix(".labels.csv"))
+            self.camera.start_recording(path)
+            log.info("Recording to %s", path)
+        else:
+            self.camera.start()
+            self.actuator.start()
+        period = 1.0 / self.cfg.camera.process_fps
+        try:
+            while not self.stop_event.is_set():
+                started = time.monotonic()
+                try:
+                    self.step(self.camera.capture(), started)
+                except Exception:
+                    log.exception("Frame step failed")
+                time.sleep(max(0.0, period - (time.monotonic() - started)))
+        finally:
+            if self.actuator:
+                self.actuator.close()
+            self.camera.stop()
+
+    def step(self, frame: np.ndarray, now: float) -> None:
+        with self.lock:
+            self.latest_frame = frame
+            self.recent.append(frame)
+            manual = self.store.state.manual_corners is not None
+            stale = now - self.corners_found_at > self.cfg.screen.refind_minutes * 60
+            if not manual and (self.corners is None or stale) and len(self.recent) >= FIND_FRAMES:
+                found = find_screen(list(self.recent))
+                if found is not None:
+                    self.corners = found
+                    self.corners_found_at = now
+                elif self.corners is None:
+                    self.message = "Looking for the TV. Make sure the game is on, or set the corners by hand."
+            if self.corners is None:
+                return
+            flat = warp(frame, self.corners)
+            self.latest_flat = flat
+            self._learn_step(flat, now)
+            signals = self.detector.analyze(flat, now)
+            self.latest_signals = signals
+            previous = self.decider.state
+            state = self.decider.update(signals)
+            if self.actuator:
+                self.actuator.request(state if self.store.state.enabled else GAME)
+            if state != previous:
+                log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
+
+    def _learn_step(self, flat: np.ndarray, now: float) -> None:
+        if not self.learning:
+            return
+        self.learning["frames"].append(flat)
+        if now < self.learning["until"]:
+            return
+        template = learn(self.learning["frames"], self.learning["name"])
+        if template is None:
+            self.message = "Could not find a score bug. Try again while the game is on with the score showing."
+        else:
+            saved = self.library.add(template)
+            self.message = f"Learned score bug '{saved}'."
+        self.learning = None
+
+    def status(self) -> dict:
+        with self.lock:
+            s = self.latest_signals
+            bug_ok, field_ok = self.decider.evidence(s) if s else (False, False)
+            recording = None
+            if self.record_name and self.camera.recording_started is not None:
+                recording = {
+                    "name": self.record_name,
+                    "seconds": round(time.monotonic() - self.camera.recording_started, 1),
+                    "in_ad": self.in_marked_ad,
+                }
+            return {
+                "mode": self.mode,
+                "enabled": self.store.state.enabled,
+                "state": self.decider.state,
+                "reason": self.decider.reason,
+                "sport": self.sport.key,
+                "sports": [{"key": k, "name": v.name} for k, v in sorted(available_sports(self.data_dir).items())],
+                "preset": self.decider.preset_name,
+                "presets": list(PRESETS),
+                "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
+                "signals": asdict(s) | {"bug_ok": bug_ok, "field_ok": field_ok} if s else None,
+                "score_bugs": [t.name for t in self.library.templates],
+                "field_learned": self.detector.field.learned,
+                "learning": None if not self.learning else max(0, round(self.learning["until"] - time.monotonic())),
+                "recording": recording,
+                "message": self.message,
+            }
+
+    def set_enabled(self, enabled: bool) -> None:
+        with self.lock:
+            self.store.state.enabled = enabled
+            self.store.save()
+            if self.actuator and not enabled:
+                self.actuator.request(GAME)
+
+    def set_preset(self, preset: str) -> None:
+        with self.lock:
+            self.decider.set_preset(preset)
+            self.store.state.preset = preset
+            self.store.save()
+
+    def set_sport(self, sport_key: str) -> None:
+        with self.lock:
+            self._load_sport(sport_key, self.decider.preset_name)
+            self.store.state.sport = sport_key
+            self.store.save()
+            if self.actuator:
+                self.actuator.request(GAME)
+
+    def override(self, label: str) -> None:
+        with self.lock:
+            now = time.monotonic()
+            if label == "ad":
+                self.decider.force(AD, now, AD_BUTTON_HOLD)
+            elif label == "game":
+                self.decider.force(GAME, now, GAME_BUTTON_HOLD)
+            else:
+                raise ValueError("label must be 'ad' or 'game'")
+            if self.actuator:
+                self.actuator.request(self.decider.state if self.store.state.enabled else GAME)
+            self._save_example(label)
+
+    def _save_example(self, label: str) -> None:
+        if self.latest_flat is None:
+            return
+        folder = self.data_dir / "examples" / label
+        folder.mkdir(parents=True, exist_ok=True)
+        stem = datetime.now().strftime("%Y%m%d-%H%M%S")
+        cv2.imwrite(str(folder / f"{stem}.jpg"), self.latest_flat)
+        if self.latest_signals:
+            (folder / f"{stem}.json").write_text(json.dumps(asdict(self.latest_signals)))
+
+    def set_corners(self, points: list | None) -> None:
+        with self.lock:
+            if points is None:
+                self.store.state.manual_corners = None
+                self.corners = None
+                self.corners_found_at = 0.0
+                self.message = "Finding the TV automatically."
+            else:
+                corners = order_corners(np.array(points, dtype=np.float32))
+                self.store.state.manual_corners = corners.tolist()
+                self.corners = corners
+                self.message = "TV corners saved."
+            self.store.save()
+
+    def start_learning(self, name: str) -> None:
+        with self.lock:
+            if self.corners is None:
+                raise RuntimeError("The TV hasn't been found yet")
+            self.learning = {"name": name or "scorebug", "frames": [], "until": time.monotonic() + LEARN_BUG_SECONDS}
+            self.message = f"Watching the game for {LEARN_BUG_SECONDS} seconds to learn the score bug."
+
+    def mark(self, event: str) -> None:
+        with self.lock:
+            if not self.event_log or self.camera.recording_started is None:
+                raise RuntimeError("Not recording")
+            if event not in ("ad_start", "game_back"):
+                raise ValueError("event must be ad_start or game_back")
+            self.event_log.add(time.monotonic() - self.camera.recording_started, event)
+            self.in_marked_ad = event == "ad_start"
+
+    def jpeg(self, which: str) -> bytes | None:
+        with self.lock:
+            if which == "camera" and self.latest_frame is not None:
+                image = draw_corners(self.latest_frame, self.corners)
+            elif which == "flat" and self.latest_flat is not None:
+                image = self.latest_flat
+            else:
+                return None
+        ok, buffer = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])
+        return buffer.tobytes() if ok else None
+
+    def stop(self) -> None:
+        self.stop_event.set()
+
+
+def serve(controller: Controller, port: int) -> None:
+    from .web import create_app
+
+    app = create_app(controller)
+    threading.Thread(target=lambda: app.run(host="0.0.0.0", port=port, threaded=True), daemon=True).start()
+    signal.signal(signal.SIGTERM, lambda *_: controller.stop())
+    try:
+        controller.run()
+    except KeyboardInterrupt:
+        controller.stop()

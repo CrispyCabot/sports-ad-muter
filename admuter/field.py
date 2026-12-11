@@ -1,0 +1,90 @@
+import cv2
+import numpy as np
+
+from .sports import SportProfile
+
+HIST_DECAY = 0.995
+MIN_OBSERVATIONS = 20
+
+
+def to_hsv(flat_bgr: np.ndarray) -> np.ndarray:
+    """HSV with brightness scaled so the frame's median sits mid-range, so a dim or bright TV reads the same."""
+    hsv = cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2HSV)
+    median = float(np.median(hsv[:, :, 2]))
+    if median > 10:
+        hsv[:, :, 2] = np.clip(hsv[:, :, 2].astype(np.float32) * (128.0 / median), 0, 255).astype(np.uint8)
+    return hsv
+
+
+class FieldModel:
+    """Tracks this game's field color, starting from the sport's default range."""
+
+    def __init__(self, sport: SportProfile):
+        self.sport = sport
+        self.hue_lo, self.hue_hi = sport.field.hue
+        self.sat_min = sport.field.sat_min
+        self.hist = np.zeros(180, dtype=np.float64)
+        self.observations = 0
+
+    @property
+    def learned(self) -> bool:
+        return self.observations >= MIN_OBSERVATIONS
+
+    def observe(self, hsv: np.ndarray) -> None:
+        if not self.sport.field.learn:
+            return
+        h, w = hsv.shape[:2]
+        center = hsv[int(h * 0.15):int(h * 0.78), int(w * 0.05):int(w * 0.95)].reshape(-1, 3)
+        usable = center[(center[:, 1] >= 40) & (center[:, 2] >= 40) & (center[:, 2] <= 245)]
+        if len(usable) < 500:
+            return
+        counts = np.bincount(usable[:, 0], minlength=180)[:180].astype(np.float64)
+        self.hist = self.hist * HIST_DECAY + counts / len(usable)
+        self.observations += 1
+        if self.learned:
+            self._fit(usable)
+
+    def _fit(self, usable: np.ndarray) -> None:
+        smooth = np.convolve(np.concatenate([self.hist[-5:], self.hist, self.hist[:5]]), np.ones(5) / 5, "same")[5:-5]
+        peak = int(np.argmax(smooth))
+        if smooth[peak] <= 0:
+            return
+        if smooth[max(0, peak - 15):peak + 16].sum() < 0.2 * smooth.sum():
+            return
+        cutoff = smooth[peak] * 0.2
+        lo = peak
+        while lo > 0 and smooth[lo - 1] > cutoff and peak - lo < 20:
+            lo -= 1
+        hi = peak
+        while hi < 179 and smooth[hi + 1] > cutoff and hi - peak < 20:
+            hi += 1
+        self.hue_lo, self.hue_hi = max(0, lo - 3), min(179, hi + 3)
+        on_field = usable[(usable[:, 0] >= self.hue_lo) & (usable[:, 0] <= self.hue_hi)]
+        if len(on_field) > 200:
+            self.sat_min = int(max(25, np.percentile(on_field[:, 1], 10) * 0.8))
+
+    def mask(self, hsv: np.ndarray) -> np.ndarray:
+        hue, sat, val = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        return ((hue >= self.hue_lo) & (hue <= self.hue_hi) & (sat >= self.sat_min) & (val >= 30)).astype(np.uint8)
+
+    def share(self, field_mask: np.ndarray) -> float:
+        return float(field_mask.mean())
+
+    def lines(self, hsv: np.ndarray, field_mask: np.ndarray) -> int:
+        cfg = self.sport.lines
+        if not cfg.enabled or field_mask.mean() < 0.05:
+            return 0
+        h, w = field_mask.shape
+        near_field = cv2.dilate(field_mask, np.ones((15, 15), np.uint8))
+        field_val = hsv[:, :, 2][field_mask > 0]
+        bright_cut = max(140.0, float(np.median(field_val)) + 45.0) if field_val.size else 180.0
+        white = ((hsv[:, :, 1] < 70) & (hsv[:, :, 2] > bright_cut) & (near_field > 0)).astype(np.uint8) * 255
+        found = cv2.HoughLinesP(white, 1, np.pi / 180, threshold=40, minLineLength=int(w * cfg.min_length), maxLineGap=6)
+        if found is None:
+            return 0
+        distinct = set()
+        for x1, y1, x2, y2 in found.reshape(-1, 4):
+            angle = int(np.degrees(np.arctan2(y2 - y1, x2 - x1)) // 10)
+            offset = int(((x1 + x2) / 2) // (w * 0.05))
+            distinct.add((angle, offset))
+        return min(len(distinct), 20)

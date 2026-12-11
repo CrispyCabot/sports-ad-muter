@@ -1,0 +1,81 @@
+import logging
+from importlib import resources
+
+from flask import Flask, Response, jsonify, request
+
+
+def create_app(controller) -> Flask:
+    app = Flask(__name__)
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    page = resources.files("admuter").joinpath("static/index.html").read_text()
+
+    def body() -> dict:
+        return request.get_json(silent=True) or {}
+
+    def ok():
+        return jsonify(controller.status())
+
+    @app.errorhandler(ValueError)
+    @app.errorhandler(RuntimeError)
+    def bad_request(error):
+        return jsonify({"error": str(error)}), 400
+
+    @app.get("/")
+    def index():
+        return Response(page, mimetype="text/html")
+
+    @app.get("/api/status")
+    def status():
+        return ok()
+
+    @app.post("/api/enabled")
+    def enabled():
+        controller.set_enabled(bool(body().get("enabled")))
+        return ok()
+
+    @app.post("/api/override")
+    def override():
+        controller.override(str(body().get("label")))
+        return ok()
+
+    @app.post("/api/preset")
+    def preset():
+        controller.set_preset(str(body().get("preset")))
+        return ok()
+
+    @app.post("/api/sport")
+    def sport():
+        controller.set_sport(str(body().get("sport")))
+        return ok()
+
+    @app.post("/api/corners")
+    def corners():
+        points = body().get("points")
+        if points is not None and (len(points) != 4 or any(len(p) != 2 for p in points)):
+            raise ValueError("Send four [x, y] points")
+        controller.set_corners(points)
+        return ok()
+
+    @app.post("/api/learn-bug")
+    def learn_bug():
+        controller.start_learning(str(body().get("name", "")).strip())
+        return ok()
+
+    @app.post("/api/mark")
+    def mark():
+        controller.mark(str(body().get("event")))
+        return ok()
+
+    @app.post("/api/stop")
+    def stop():
+        controller.stop()
+        return jsonify({"stopped": True})
+
+    @app.get("/<which>.jpg")
+    def image(which: str):
+        data = controller.jpeg(which) if which in ("camera", "flat") else None
+        if data is None:
+            return Response(status=404)
+        return Response(data, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    return app

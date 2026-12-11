@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+*.mkv
+*.mp4
+*.signals.csv
+*.timeline.csv
+*.timeline.png
