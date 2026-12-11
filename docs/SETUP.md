@@ -27,7 +27,7 @@ The steps, in order:
 
 - Raspberry Pi 4 kit (the CanaKit has the Pi, case, power supply, microSD card and a USB card reader)
 - Raspberry Pi Camera Module 3 and its ribbon cable
-- A Windows PC on the same Wi-Fi network (the commands below are for Windows; they are the same on a Mac)
+- A Windows PC on the same Wi-Fi network (the PC commands below are for PowerShell on Windows; on a Mac, see the note in step 4)
 - Your phone
 - Later: the BroadLink RM4C Mini IR blaster, and a speaker with an aux cable or Bluetooth
 
@@ -70,7 +70,7 @@ This wipes the microSD card and puts a fresh operating system on it.
    - **Operating system:** Raspberry Pi OS (64-bit), the first one in the list
    - **Storage:** the microSD card. Double-check it's the card and not another drive.
 4. Click **Next**. When it asks about OS customisation, choose **Edit settings** (newer versions of Imager show these as separate steps instead). Fill in:
-   - **Hostname:** `<lastname>-admuter`, with the recipient's last name. Every command in this guide that has `<lastname>` in it needs that same last name typed in.
+   - **Hostname:** `<lastname>-admuter`, with the recipient's last name. Step 4 saves this name on your PC once, so the PC commands in this guide can be copied and pasted as they are.
    - **Username:** `pi`
    - **Password:** pick one that is not the hostname, and keep it somewhere private, like a password manager or a note on the case. Never put it in this repository, which is public.
    - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command (step 15), with no need to write the card again.
@@ -87,17 +87,27 @@ This wipes the microSD card and puts a fresh operating system on it.
 2. Plug in the power supply. A red light comes on and a green light flickers.
 3. Wait about **5 minutes**. The first start sets things up and restarts once by itself.
 4. On the PC, open **PowerShell** (press the Windows key, type `powershell`, press Enter).
-5. Connect to the Pi:
+5. Save the Pi's address on the PC, so every PC command in this guide can be pasted without editing. Replace `<lastname>` in both lines, then paste them once:
 
    ```
-   ssh pi@<lastname>-admuter.local
+   [Environment]::SetEnvironmentVariable("ADMUTER_PI", "pi@<lastname>-admuter.local", "User")
+   $env:ADMUTER_PI = "pi@<lastname>-admuter.local"
+   ```
+
+   The first line keeps it for every PowerShell window you open from now on; the second sets it in this window. To check it, run `$env:ADMUTER_PI`; it prints the address.
+
+   On a Mac, run `echo 'export ADMUTER_PI="pi@<lastname>-admuter.local"' >> ~/.zshrc` once and open a new Terminal window. Then wherever this guide writes `$env:ADMUTER_PI` or `${env:ADMUTER_PI}`, write `${ADMUTER_PI}`, with the braces.
+6. Connect to the Pi:
+
+   ```
+   ssh $env:ADMUTER_PI
    ```
 
    - The first time, it asks `Are you sure you want to continue connecting?`. Type `yes` and press Enter.
    - Type the password you picked. Nothing shows on screen while you type it; that's normal. Press Enter.
    - When the prompt changes to `pi@<lastname>-admuter:~ $`, you're typing commands on the Pi.
-   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `<lastname>-admuter`) and use that instead, for example `ssh pi@192.168.1.37`.
-6. Bring the Pi up to date (this takes a few minutes):
+   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `<lastname>-admuter`) and save that instead, for example run the two lines above with `pi@192.168.1.37` in place of `pi@<lastname>-admuter.local`.
+7. Bring the Pi up to date (this takes a few minutes):
 
    ```
    sudo apt update && sudo apt full-upgrade -y
@@ -126,7 +136,7 @@ To leave the Pi's command line at any time, type `exit`. To stop a running comma
 3. Copy the photo to your PC to look at it. Open a **second** PowerShell window (this one stays on your PC) and run:
 
    ```
-   scp pi@<lastname>-admuter.local:test.jpg .
+   scp "${env:ADMUTER_PI}:test.jpg" .
    start test.jpg
    ```
 
@@ -191,7 +201,7 @@ On the phone page:
 
 Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
 
-For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp pi@<lastname>-admuter.local:admuter-data/snapshot-*.jpg .`
+For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp "${env:ADMUTER_PI}:admuter-data/snapshot-*.jpg" .`
 
 Only one program can use the camera at a time. If something says the camera is busy, stop the other one first (Ctrl+C, or `systemctl --user stop admuter` once it runs on its own from step 14).
 
@@ -289,8 +299,8 @@ This runs the detector over a recording and compares its decisions with your ad 
 
 ```
 mkdir $HOME\admuter-data -Force
-scp -r pi@<lastname>-admuter.local:admuter-data/recordings $HOME\admuter-data\
-scp -r pi@<lastname>-admuter.local:admuter-data/scorebugs $HOME\admuter-data\
+scp -r "${env:ADMUTER_PI}:admuter-data/recordings" $HOME\admuter-data\
+scp -r "${env:ADMUTER_PI}:admuter-data/scorebugs" $HOME\admuter-data\
 ```
 
 ### Run the test
@@ -342,7 +352,7 @@ The Pi plays music during ad breaks and fades it out when the game comes back.
    - **Your own songs:** copy a folder of music files (mp3, m4a, flac and similar) from the PC to the Pi's Music folder:
 
      ```
-     scp -r "C:\Users\<you>\Music\Game Day" pi@<lastname>-admuter.local:Music/
+     scp -r "$HOME\Music\Game Day" "${env:ADMUTER_PI}:Music/"
      ```
 
      Then in `config.toml` under `[music]`, set `source = "/home/pi/Music"`. Songs play shuffled and pick up where they left off at the next break.
