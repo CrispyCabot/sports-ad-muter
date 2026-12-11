@@ -70,7 +70,7 @@ This wipes the microSD card and puts a fresh operating system on it.
    - **Operating system:** Raspberry Pi OS (64-bit), the first one in the list
    - **Storage:** the microSD card. Double-check it's the card and not another drive.
 4. Click **Next**. When it asks about OS customisation, choose **Edit settings** (newer versions of Imager show these as separate steps instead). Fill in:
-   - **Hostname:** the Pi's name on the network, in the pattern `<lastname>-admuter`. This guide writes `admuter`; everywhere you see `admuter.local` or `pi@admuter`, use your Pi's name instead.
+   - **Hostname:** `<lastname>-admuter`, with the recipient's last name. Every command in this guide that has `<lastname>` in it needs that same last name typed in.
    - **Username:** `pi`
    - **Password:** pick one that is not the hostname, and keep it somewhere private, like a password manager or a note on the case. Never put it in this repository, which is public.
    - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command (step 15), with no need to write the card again.
@@ -90,13 +90,13 @@ This wipes the microSD card and puts a fresh operating system on it.
 5. Connect to the Pi:
 
    ```
-   ssh pi@admuter.local
+   ssh pi@<lastname>-admuter.local
    ```
 
    - The first time, it asks `Are you sure you want to continue connecting?`. Type `yes` and press Enter.
    - Type the password you picked. Nothing shows on screen while you type it; that's normal. Press Enter.
-   - When the prompt changes to `pi@admuter:~ $`, you're typing commands on the Pi.
-   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `admuter`) and use that instead, for example `ssh pi@192.168.1.37`.
+   - When the prompt changes to `pi@<lastname>-admuter:~ $`, you're typing commands on the Pi.
+   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `<lastname>-admuter`) and use that instead, for example `ssh pi@192.168.1.37`.
 6. Bring the Pi up to date (this takes a few minutes):
 
    ```
@@ -126,7 +126,7 @@ To leave the Pi's command line at any time, type `exit`. To stop a running comma
 3. Copy the photo to your PC to look at it. Open a **second** PowerShell window (this one stays on your PC) and run:
 
    ```
-   scp pi@admuter.local:test.jpg .
+   scp pi@<lastname>-admuter.local:test.jpg .
    start test.jpg
    ```
 
@@ -179,7 +179,7 @@ admuter run
 It prints a line with the phone page address. On your phone (on the same Wi-Fi), open:
 
 ```
-http://admuter.local:8080
+http://<lastname>-admuter.local:8080
 ```
 
 If the phone can't open it, use the Pi's number address instead. Find it by running `hostname -I` on the Pi (the first number, for example `http://192.168.1.37:8080`).
@@ -191,7 +191,7 @@ On the phone page:
 
 Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
 
-For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp pi@admuter.local:admuter-data/snapshot-*.jpg .`
+For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp pi@<lastname>-admuter.local:admuter-data/snapshot-*.jpg .`
 
 Only one program can use the camera at a time. If something says the camera is busy, stop the other one first (Ctrl+C, or `systemctl --user stop admuter` once it runs on its own from step 14).
 
@@ -238,7 +238,7 @@ Real game footage is the best way to tune it before Christmas. The plan: record 
    admuter record bengals-spot1
    ```
 
-4. Open the phone page (`http://admuter.local:8080`). It shows **Recording** with a timer.
+4. Open the phone page (`http://<lastname>-admuter.local:8080`). It shows **Recording** with a timer.
 5. Start the game playback on the TV.
 6. Each time an ad break starts, tap **Ad started**. When the game comes back, tap **Game back**. Being a second or two late is fine.
 7. When you're done, tap **Stop and save recording** (or press Ctrl+C in PowerShell). Always stop it this way rather than unplugging the Pi.
@@ -289,8 +289,8 @@ This runs the detector over a recording and compares its decisions with your ad 
 
 ```
 mkdir $HOME\admuter-data -Force
-scp -r pi@admuter.local:admuter-data/recordings $HOME\admuter-data\
-scp -r pi@admuter.local:admuter-data/scorebugs $HOME\admuter-data\
+scp -r pi@<lastname>-admuter.local:admuter-data/recordings $HOME\admuter-data\
+scp -r pi@<lastname>-admuter.local:admuter-data/scorebugs $HOME\admuter-data\
 ```
 
 ### Run the test
@@ -342,7 +342,7 @@ The Pi plays music during ad breaks and fades it out when the game comes back.
    - **Your own songs:** copy a folder of music files (mp3, m4a, flac and similar) from the PC to the Pi's Music folder:
 
      ```
-     scp -r "C:\Users\<you>\Music\Game Day" pi@admuter.local:Music/
+     scp -r "C:\Users\<you>\Music\Game Day" pi@<lastname>-admuter.local:Music/
      ```
 
      Then in `config.toml` under `[music]`, set `source = "/home/pi/Music"`. Songs play shuffled and pick up where they left off at the next break.
@@ -393,7 +393,7 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
    systemctl --user enable --now admuter
    ```
 
-2. On the phone, open `http://admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
+2. On the phone, open `http://<lastname>-admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 
 The phone page has:
 
@@ -437,7 +437,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 
 `rpi-connect signin` prints a link; open it on your PC and sign in with your Raspberry Pi ID. The Pi then shows up on that site with a **Remote shell** button.
 
-**Phone page.** Save `http://admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
+**Phone page.** Save `http://<lastname>-admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
 
 **Privacy.** It's a camera in their room. It only looks at the TV, nothing is recorded or sent anywhere unless someone runs `admuter record`, and the pictures stay on the Pi. It's worth telling them how it works.
 
@@ -445,7 +445,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 
 | Problem | What to try |
 | --- | --- |
-| `ssh: Could not resolve hostname admuter.local` | Wait a few minutes after power on. Otherwise use the Pi's address from your router's app. |
+| `ssh: Could not resolve hostname <lastname>-admuter.local` | Wait a few minutes after power on. Otherwise use the Pi's address from your router's app. |
 | `No cameras available` | Power off, unplug, reseat the ribbon cable with the contacts facing the right way (step 2). |
 | Camera is busy / `Device or resource busy` | Another `admuter` is using the camera. Stop it first (step 7). |
 | Phone page won't open | Phone must be on the same Wi-Fi. Try the number address from `hostname -I`. Check `admuter run` or the service is running. |
