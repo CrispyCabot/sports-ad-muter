@@ -70,9 +70,9 @@ This wipes the microSD card and puts a fresh operating system on it.
    - **Operating system:** Raspberry Pi OS (64-bit), the first one in the list
    - **Storage:** the microSD card. Double-check it's the card and not another drive.
 4. Click **Next**. When it asks about OS customisation, choose **Edit settings** (newer versions of Imager show these as separate steps instead). Fill in:
-   - **Hostname:** the Pi's name on the network, for example `<lastname>-admuter` (such as `dutle-admuter`). This guide writes `admuter`; everywhere you see `admuter.local`, use your name instead, for example `ssh pi@dutle-admuter.local`.
+   - **Hostname:** the Pi's name on the network, in the pattern `<lastname>-admuter`. This guide writes `admuter`; everywhere you see `admuter.local` or `pi@admuter`, use your Pi's name instead.
    - **Username:** `pi`
-   - **Password:** pick one and write it down
+   - **Password:** pick one that is not the hostname, and keep it somewhere private, like a password manager or a note on the case. Never put it in this repository, which is public.
    - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command (step 15), with no need to write the card again.
    - **Wireless LAN country:** US
    - **Locale / time zone:** America/New_York, keyboard `us`
