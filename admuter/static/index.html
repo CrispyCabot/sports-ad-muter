@@ -96,11 +96,16 @@
       </div>
     </details>
   </section>
+
+  <section class="panel">
+    <button id="power-off" style="width:100%">Turn off</button>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 let status = null;
 let taps = [];
+let poweringOff = false;
 
 async function api(path, data) {
   const res = await fetch(path, { method: data === undefined ? "GET" : "POST", headers: { "Content-Type": "application/json" }, body: data === undefined ? undefined : JSON.stringify(data) });
@@ -180,6 +185,13 @@ $("stop-rec").onclick = async () => {
   $("state-title").textContent = "Recording saved";
   $("record-panel").hidden = true;
 };
+$("power-off").onclick = async () => {
+  if (!confirm("Turn off the ad muter? To turn it back on, unplug it and plug it back in.")) return;
+  poweringOff = true;
+  await fetch("/api/power-off", { method: "POST" });
+  $("state-title").textContent = "Turning off";
+  $("message").textContent = "Wait 30 seconds, then it's safe to unplug.";
+};
 $("sport").onchange = e => api("/api/sport", { sport: e.target.value });
 $("preset").onchange = e => api("/api/preset", { preset: e.target.value });
 $("learn-bug").onclick = () => api("/api/learn-bug", { name: $("bug-name").value });
@@ -196,7 +208,7 @@ $("save-corners").onclick = async () => {
 };
 $("auto-corners").onclick = () => { taps = []; api("/api/corners", { points: null }); };
 
-setInterval(() => api("/api/status"), 1000);
+setInterval(() => poweringOff || api("/api/status"), 1000);
 setInterval(refreshImages, 2000);
 api("/api/status");
 </script>

@@ -71,6 +71,11 @@ def create_app(controller) -> Flask:
         controller.stop()
         return jsonify({"stopped": True})
 
+    @app.post("/api/power-off")
+    def power_off():
+        controller.power_off()
+        return jsonify({"powering_off": True})
+
     @app.get("/<which>.jpg")
     def image(which: str):
         data = controller.jpeg(which) if which in ("camera", "flat") else None

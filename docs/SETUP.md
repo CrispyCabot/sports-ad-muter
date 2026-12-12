@@ -427,6 +427,7 @@ The phone page has:
 - **Ad muting switch:** turns the whole thing on or off.
 - **This is an ad:** mutes now. It unmutes when the game is back.
 - **This is the game:** unmutes now and won't mute again for a minute.
+- **Turn off** (at the bottom): shuts the Pi down properly. After 30 seconds it's safe to unplug. To turn it back on, unplug it and plug it back in.
 - Each of those two buttons also saves the current picture as a labeled example (in `~/admuter-data/examples/`) for tuning later.
 
 Useful commands:
@@ -439,7 +440,7 @@ Useful commands:
 | `systemctl --user stop admuter` | Stops it, for example before recording or `admuter snapshot` |
 | `systemctl --user disable admuter` | Stops it from starting on boot |
 
-To turn the Pi off safely: `sudo poweroff`, wait for the green light to stop, then unplug.
+To turn the Pi off safely, tap **Turn off** on the phone page or run `sudo poweroff`, then wait 30 seconds and unplug it. Unplugging it without that is usually fine, but it can damage a file the Pi was saving at that moment.
 
 ## 15. Move it to its new home
 

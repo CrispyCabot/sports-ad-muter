@@ -2,6 +2,7 @@ import json
 import logging
 import queue
 import signal
+import subprocess
 import threading
 import time
 from collections import deque
@@ -94,6 +95,7 @@ class Controller:
         self.store = StateStore(data_dir)
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
+        self.power_off_requested = False
         self.record_name = record_name
         self.event_log: EventLog | None = None
         self.in_marked_ad = False
@@ -301,6 +303,11 @@ class Controller:
     def stop(self) -> None:
         self.stop_event.set()
 
+    def power_off(self) -> None:
+        log.info("Turning the Pi off from the phone page")
+        self.power_off_requested = True
+        self.stop()
+
 
 def serve(controller: Controller, port: int) -> None:
     from .web import create_app
@@ -312,3 +319,5 @@ def serve(controller: Controller, port: int) -> None:
         controller.run()
     except KeyboardInterrupt:
         controller.stop()
+    if controller.power_off_requested:
+        subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "poweroff"], check=False)

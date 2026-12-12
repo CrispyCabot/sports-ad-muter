@@ -67,3 +67,11 @@ def test_record_marks(tmp_path):
     client.post("/api/mark", json={"event": "game_back"})
     lines = (tmp_path / "recordings" / "spot1.labels.csv").read_text().splitlines()
     assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")
+
+
+def test_power_off_stops_controller(tmp_path):
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    assert client.post("/api/power-off").json == {"powering_off": True}
+    assert controller.power_off_requested
+    assert controller.stop_event.is_set()
