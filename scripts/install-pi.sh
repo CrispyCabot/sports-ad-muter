@@ -21,9 +21,7 @@ if [ ! -f "$data/config.toml" ]; then
   cp "$repo/config.example.toml" "$data/config.toml"
 fi
 
-if ! grep -q 'admuter-venv/bin' "$HOME/.bashrc"; then
-  echo 'export PATH="$HOME/admuter-venv/bin:$PATH"' >> "$HOME/.bashrc"
-fi
+sudo ln -sf "$venv/bin/admuter" /usr/local/bin/admuter
 
 mkdir -p "$HOME/.config/systemd/user"
 cp "$repo/deploy/admuter.service" "$HOME/.config/systemd/user/admuter.service"
@@ -31,5 +29,5 @@ sudo loginctl enable-linger "$USER"
 systemctl --user daemon-reload
 
 echo
-echo "Done. Close this window and reconnect (or run: source ~/.bashrc) so the admuter command is found."
+echo "Done. Run: admuter --help"
 echo "Settings live in $data/config.toml"

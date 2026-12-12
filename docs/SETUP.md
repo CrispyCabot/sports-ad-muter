@@ -106,7 +106,8 @@ This wipes the microSD card and puts a fresh operating system on it.
    - The first time, it asks `Are you sure you want to continue connecting?`. Type `yes` and press Enter.
    - Type the password you picked. Nothing shows on screen while you type it; that's normal. Press Enter.
    - When the prompt changes to `pi@<lastname>-admuter:~ $`, you're typing commands on the Pi.
-   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `<lastname>-admuter`) and save that instead, for example run the two lines above with `pi@192.168.1.37` in place of `pi@<lastname>-admuter.local`.
+   - If it says the host can't be found, wait two more minutes and try again. If it still fails, find the Pi's address in your router's app (it shows up as `<lastname>-admuter`) and save that instead, for example run the two lines above with `pi@192.168.1.37` in place of `pi@<lastname>-admuter.local`. Some PCs never find the Pi by name, and the number address always works. Reserve that address for the Pi in your router's settings so it doesn't change.
+   - If the Pi isn't in your router's app at all after 10 minutes, it didn't join the Wi-Fi. See "If the Pi never joins the Wi-Fi" below.
 7. Bring the Pi up to date (this takes a few minutes):
 
    ```
@@ -115,6 +116,23 @@ This wipes the microSD card and puts a fresh operating system on it.
    ```
 
    The connection closes while it restarts. Wait a minute, then connect again with the same `ssh` command.
+
+### If the Pi never joins the Wi-Fi
+
+Sometimes Imager's Wi-Fi setting doesn't take, even though the hostname and password did. With a monitor plugged in, the sign of it is the Pi's Wi-Fi list showing your network but asking for its password. To fix it without a keyboard:
+
+1. Power the Pi off, take out the card and put it in the PC. Open the small drive named `bootfs`.
+2. Open `user-data` in Notepad. At the very end of the file, paste these three lines, keeping the two spaces before each `-`. Put your Wi-Fi name and password in place of `YOUR-WIFI-NAME` and `YOUR-WIFI-PASSWORD`, keeping the single quotes around them:
+
+   ```
+     - [ sh, -c, "rfkill unblock wifi; nmcli radio wifi on || true" ]
+     - [ sh, -c, "nmcli connection add type wifi con-name home-wifi ifname wlan0 ssid 'YOUR-WIFI-NAME' wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'YOUR-WIFI-PASSWORD' connection.autoconnect yes" ]
+     - [ sh, -c, "nmcli connection up home-wifi || true" ]
+   ```
+
+   If the Wi-Fi name or password has a `'`, `"` or `\` in it, this form won't work; plug the Pi into the router with a network cable instead.
+3. Open `cmdline.txt`. It's one long line ending in something like `ds=nocloud;i=rpi-imager-1797025610776`. Add 1 to the last digit (`...776` becomes `...777`). That makes the Pi run its first-start setup again. Keep it all on one line.
+4. Save both files, eject the card, put it back in the Pi and power on. After about 5 minutes it shows up in your router's app. A monitor shows a sign-in screen after this; that's normal, and you can leave it there.
 
 To leave the Pi's command line at any time, type `exit`. To stop a running command, press **Ctrl+C**.
 
@@ -150,7 +168,6 @@ On the Pi:
 git clone https://github.com/CrispyCabot/sports-ad-muter.git
 cd sports-ad-muter
 ./scripts/install-pi.sh
-source ~/.bashrc
 admuter --help
 ```
 
@@ -455,7 +472,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 
 | Problem | What to try |
 | --- | --- |
-| `ssh: Could not resolve hostname <lastname>-admuter.local` | Wait a few minutes after power on. Otherwise use the Pi's address from your router's app. |
+| `ssh: Could not resolve hostname <lastname>-admuter.local` | Wait a few minutes after power on. If the Pi is in your router's app, save its number address instead (step 4). If it isn't, see "If the Pi never joins the Wi-Fi" (step 4). |
 | `No cameras available` | Power off, unplug, reseat the ribbon cable with the contacts facing the right way (step 2). |
 | Camera is busy / `Device or resource busy` | Another `admuter` is using the camera. Stop it first (step 7). |
 | Phone page won't open | Phone must be on the same Wi-Fi. Try the number address from `hostname -I`. Check `admuter run` or the service is running. |
@@ -464,4 +481,4 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | Mutes during replays or close-ups | Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13). |
 | No music | Check the speaker with the `mpv` test in step 12, and that `source` in `config.toml` points at a folder that has songs. |
-| `admuter: command not found` | Run `source ~/.bashrc`, or reconnect with `ssh`. |
+| `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |
