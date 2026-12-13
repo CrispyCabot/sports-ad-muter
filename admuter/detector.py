@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .field import FieldModel, to_hsv
+from .field import FieldModel, brightness, to_hsv
 from .scorebug import BugLibrary, BugTemplate, best_trusted, directed_edges
 from .sports import SportProfile
 
@@ -40,11 +40,10 @@ class Detector:
         scores = self.library.scores(directed_edges(flat_bgr))
         self.last_scores = scores
         bug_score, bug_name = best_trusted(scores)
-        brightness = float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean())
-        hsv = to_hsv(flat_bgr)
+        hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)
         if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
-            self.field.observe(hsv)
-        field_mask = self.field.mask(hsv)
+            self.field.observe(hsv, bright)
+        field_mask = self.field.mask(hsv, bright)
         field_share = self.field.share(field_mask)
         self._weigh_extras(scores, field_share, t)
         return Signals(
@@ -53,7 +52,7 @@ class Detector:
             bug_name=bug_name,
             field_share=round(field_share, 3),
             lines=self.field.lines(hsv, field_mask),
-            brightness=round(brightness, 1),
+            brightness=round(float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean()), 1),
             field_learned=self.field.learned or not self.sport.field.learn,
         )
 
@@ -76,7 +75,7 @@ class Detector:
     def field_view(self, flat_bgr: np.ndarray) -> np.ndarray:
         """The flattened view with what counts as field tinted green and the found field lines in red."""
         hsv = to_hsv(flat_bgr)
-        field_mask = self.field.mask(hsv)
+        field_mask = self.field.mask(hsv, brightness(flat_bgr))
         view = flat_bgr.copy()
         view[field_mask > 0] = (view[field_mask > 0] * 0.4 + np.array([0, 255, 0]) * 0.6).astype(np.uint8)
         for x1, y1, x2, y2 in self.field.line_segments(hsv, field_mask):

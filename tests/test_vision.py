@@ -2,12 +2,12 @@ import cv2
 import numpy as np
 
 from admuter.detector import Detector
-from admuter.field import FieldModel, to_hsv
+from admuter.field import FieldModel, brightness, to_hsv
 from admuter.scorebug import BugLibrary, directed_edges, learn_overlays
 from admuter.screen import MOVE_LOOKS, ScreenTracker, find_screen, order_corners, warp
 from admuter.sports import load_sport
 from synthetic import (BUG_BOX, CAMERA_GREEN, TICKER_BUG_BOX, TRUE_CORNERS, ad_screen, busy_screen, copy_bug, corner_logo,
-                       film, game_screen, living_room, moved_camera, ticker_game)
+                       film, game_screen, living_room, moved_camera, plant, ticker_game)
 
 
 def learn(flats, name):
@@ -123,9 +123,9 @@ def test_score_bug_matches_over_a_busy_picture():
 
 def test_default_field_range_covers_grass_as_the_camera_sees_it():
     field = FieldModel(load_sport("football"))
-    for hue in (76, 85, 94):
+    for hue in (76, 85, 94, 98):
         patch = cv2.cvtColor(np.full((360, 640, 3), (hue, 180, 128), np.uint8), cv2.COLOR_HSV2BGR)
-        assert field.share(field.mask(to_hsv(patch))) == 1.0
+        assert field.share(field.mask(to_hsv(patch), brightness(patch))) == 1.0
 
 
 def test_learned_field_leaves_out_blue_and_cyan():
@@ -136,14 +136,28 @@ def test_learned_field_leaves_out_blue_and_cyan():
     hsv[:, 380:, 0] = rng.integers(96, 112, (360, 260))
     field = FieldModel(load_sport("football"))
     for _ in range(30):
-        field.observe(hsv)
+        field.observe(hsv, _evenly(128))
     assert field.learned
-    assert field.share(field.mask(_solid_hsv(86))) == 1.0
-    assert field.share(field.mask(_solid_hsv(102))) == 0.0
+    assert field.share(field.mask(_solid_hsv(86), _evenly(128))) == 1.0
+    assert field.share(field.mask(_solid_hsv(105), _evenly(128))) == 0.0
 
 
 def _solid_hsv(hue):
     return np.full((360, 640, 3), (hue, 180, 128), np.uint8)
+
+
+def _evenly(value):
+    return np.full((360, 640), value, np.uint8)
+
+
+def test_learned_field_leaves_out_the_same_color_when_much_brighter():
+    grass = np.random.default_rng(1).integers(150, 230, (360, 640)).astype(np.uint8)
+    field = FieldModel(load_sport("football"))
+    assert field.share(field.mask(_solid_hsv(94), _evenly(255))) == 1.0
+    for _ in range(30):
+        field.observe(_solid_hsv(94), grass)
+    assert field.share(field.mask(_solid_hsv(94), grass)) > 0.85
+    assert field.share(field.mask(_solid_hsv(94), _evenly(255))) == 0.0
 
 
 def test_lines_found_when_grass_color_bleeds_into_them():
@@ -152,7 +166,7 @@ def test_lines_found_when_grass_color_bleeds_into_them():
         cv2.line(screen, (x, 20), (x + 60, 290), (185, 190, 120), 3)
     field = FieldModel(load_sport("football"))
     hsv = to_hsv(screen)
-    assert field.lines(hsv, field.mask(hsv)) >= 3
+    assert field.lines(hsv, field.mask(hsv, brightness(screen))) >= 3
 
 
 def test_no_lines_on_plain_grass_or_at_its_edge():
@@ -160,7 +174,7 @@ def test_no_lines_on_plain_grass_or_at_its_edge():
     screen[:120] = (250, 250, 250)
     field = FieldModel(load_sport("football"))
     hsv = to_hsv(screen)
-    assert field.lines(hsv, field.mask(hsv)) == 0
+    assert field.lines(hsv, field.mask(hsv, brightness(screen))) == 0
 
 
 def test_finds_tv_next_to_a_bright_doorway():
@@ -204,6 +218,13 @@ def test_score_bug_matches_when_corners_are_slightly_off():
     template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "test")
     off = TRUE_CORNERS + np.float32([[35, 0], [0, 0], [20, 14], [-25, 10]])
     scores = [template.score(directed_edges(warp(film(game_screen(t), seed=1), off))) for t in (20.1, 31.7, 44.2)]
+    assert min(scores) > 0.6
+
+
+def test_score_bug_matches_when_learned_with_corners_set_lower():
+    template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "test")
+    lower = TRUE_CORNERS + np.float32([0, 24])
+    scores = [template.score(directed_edges(warp(film(game_screen(t), seed=1), lower))) for t in (20.1, 31.7, 44.2)]
     assert min(scores) > 0.6
 
 
@@ -271,6 +292,24 @@ def test_learns_the_corner_logo_along_with_the_score_bug():
     assert [o.extra for o in overlays] == [False, True]
     x, y, w, h = overlays[1].box
     assert x > 480 and y < 40
+
+
+def test_a_plant_in_front_of_the_tv_is_not_learned_as_a_logo():
+    with_plant = _flats(lambda t: plant(game_screen(t)), np.arange(0, 15, 0.5))
+    assert [o.name for o in learn_overlays(with_plant, "cbs")] == ["cbs"]
+    with_logo = learn_overlays(_flats(lambda t: plant(_logo_game(t)), np.arange(0, 15, 0.5)), "cbs")
+    assert [o.name for o in with_logo] == ["cbs", "cbs-logo"]
+    assert with_logo[1].box[0] > 480
+
+
+def test_a_logo_touching_the_top_of_the_picture_is_still_learned():
+    def raised_logo(t):
+        screen = game_screen(t)
+        screen[:40, 480:] = corner_logo(game_screen(t))[8:48, 480:]
+        return screen
+
+    overlays = learn_overlays(_flats(raised_logo, np.arange(0, 15, 0.5)), "cbs")
+    assert [o.name for o in overlays] == ["cbs", "cbs-logo"]
 
 
 def _watch(detector, screen_fn, start, seconds):

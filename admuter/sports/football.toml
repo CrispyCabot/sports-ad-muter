@@ -1,9 +1,9 @@
 name = "Football"
 
 [field]
-# OpenCV hue runs 0-180. Grass is 35-85 in a photo, but filmed off a bright TV it reads 76-94.
-# The learned color stays inside this range; blue and cyan start just above it.
-hue = [35, 94]
+# OpenCV hue runs 0-180. Grass is 35-85 in a photo, but filmed off a bright TV it reads 76-100.
+# The learned color stays inside this range; much of the blue in ads starts just above it.
+hue = [35, 100]
 sat_min = 90
 learn = true
 min_share = 0.25

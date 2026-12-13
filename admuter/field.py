@@ -5,6 +5,7 @@ from .sports import SportProfile
 
 HIST_DECAY = 0.995
 MIN_OBSERVATIONS = 20
+BRIGHTEST_SHARE = 0.9
 LINE_MAX_SAT = 110
 LINE_CONTRAST = 35
 
@@ -18,6 +19,10 @@ def to_hsv(flat_bgr: np.ndarray) -> np.ndarray:
     return hsv
 
 
+def brightness(flat_bgr: np.ndarray) -> np.ndarray:
+    return flat_bgr.max(axis=2)
+
+
 class FieldModel:
     """Tracks this game's field color, starting from the sport's default range."""
 
@@ -26,13 +31,15 @@ class FieldModel:
         self.hue_lo, self.hue_hi = sport.field.hue
         self.sat_min = sport.field.sat_min
         self.hist = np.zeros(180, dtype=np.float64)
+        self.bright_max = 255
+        self.bright_hist = np.zeros(256, dtype=np.float64)
         self.observations = 0
 
     @property
     def learned(self) -> bool:
         return self.observations >= MIN_OBSERVATIONS
 
-    def observe(self, hsv: np.ndarray) -> None:
+    def observe(self, hsv: np.ndarray, bright: np.ndarray) -> None:
         if not self.sport.field.learn:
             return
         h, w = hsv.shape[:2]
@@ -45,6 +52,7 @@ class FieldModel:
         self.observations += 1
         if self.learned:
             self._fit(usable)
+        self._fit_brightness(bright[self._field_colored(hsv)])
 
     def _fit(self, usable: np.ndarray) -> None:
         smooth = np.convolve(np.concatenate([self.hist[-5:], self.hist, self.hist[:5]]), np.ones(5) / 5, "same")[5:-5]
@@ -66,9 +74,19 @@ class FieldModel:
         if len(on_field) > 200:
             self.sat_min = int(max(25, np.percentile(on_field[:, 1], 10) * 0.8))
 
-    def mask(self, hsv: np.ndarray) -> np.ndarray:
+    def _fit_brightness(self, on_field: np.ndarray) -> None:
+        """Sky and graphics in ads can share the grass's hue, but they glow much brighter than grass does."""
+        self.bright_hist = self.bright_hist * HIST_DECAY + np.bincount(on_field, minlength=256)
+        if self.learned:
+            total = np.cumsum(self.bright_hist)
+            self.bright_max = int(np.searchsorted(total, BRIGHTEST_SHARE * total[-1]))
+
+    def _field_colored(self, hsv: np.ndarray) -> np.ndarray:
         hue, sat, val = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
-        return ((hue >= self.hue_lo) & (hue <= self.hue_hi) & (sat >= self.sat_min) & (val >= 30)).astype(np.uint8)
+        return (hue >= self.hue_lo) & (hue <= self.hue_hi) & (sat >= self.sat_min) & (val >= 30)
+
+    def mask(self, hsv: np.ndarray, bright: np.ndarray) -> np.ndarray:
+        return (self._field_colored(hsv) & (bright <= self.bright_max)).astype(np.uint8)
 
     def share(self, field_mask: np.ndarray) -> float:
         return float(field_mask.mean())

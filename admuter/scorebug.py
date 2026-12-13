@@ -9,12 +9,12 @@ import numpy as np
 from .screen import FLAT_H, FLAT_W
 
 SCALES = (0.95, 1.0, 1.05)
-SEARCH_MARGIN = 0.045
+SEARCH_MARGIN = 28
 MIN_LEARN_FRAMES = 8
 EDGE_CAP = 400.0
 PIECES = 2
 SMALL_WIDTH = 160
-SMALL_PENALTY = 1.35
+SMALL_PENALTY = 1.7
 STILL_TOLERANCE = 14.0
 MIN_STILL_SHARE = 0.6
 MAX_BUG_WIDTH = 0.8
@@ -46,8 +46,7 @@ def directed_edges(image: np.ndarray) -> np.ndarray:
 def _best_match(frame: np.ndarray, box: tuple[int, int, int, int], edges: np.ndarray, support: np.ndarray) -> float:
     """Best agreement over the supported pixels only, so the picture behind the overlay doesn't count."""
     x, y, w, h = box
-    mx, my = int(FLAT_W * SEARCH_MARGIN), int(FLAT_H * SEARCH_MARGIN)
-    window = frame[max(0, y - my):y + h + my, max(0, x - mx):x + w + mx]
+    window = frame[max(0, y - SEARCH_MARGIN):y + h + SEARCH_MARGIN, max(0, x - SEARCH_MARGIN):x + w + SEARCH_MARGIN]
     across, down = window[:, :, 0].copy(), window[:, :, 1].copy()
     energy = across ** 2 + down ** 2
     best = 0.0
@@ -171,11 +170,15 @@ def learn_overlays(flats: list[np.ndarray], name: str) -> list[BugTemplate]:
         x, y, w, h, area = stats[i]
         if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H) or w > MAX_BUG_WIDTH * FLAT_W or h < MIN_BUG_HEIGHT:
             continue
-        strength = int(static[labels == i].sum())
+        own = (static > 0) & (labels == i)
+        strength = int(own.sum())
         if strength >= MIN_STRENGTH:
-            found.append((strength, (int(x), int(y), int(w), int(h))))
+            reaches_side = bool(own[:, [border_x, -border_x - 1]].any())
+            found.append((strength, (int(x), int(y), int(w), int(h)), reaches_side))
     found.sort(reverse=True)
-    boxes = [box for _, box in found[:1]] + [box for _, box in found[1:] if in_corner(box)][:1]
+    # Networks keep logos clear of the picture's sides; what reaches one is in front of the TV, like a plant.
+    logos = [box for _, box, reaches_side in found[1:] if in_corner(box) and not reaches_side]
+    boxes = [box for _, box, _ in found[:1]] + logos[:1]
     kept = cv2.dilate(static, np.ones((5, 5), np.uint8))
     overlays = []
     for i, (x, y, w, h) in enumerate(boxes):

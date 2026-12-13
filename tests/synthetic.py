@@ -112,3 +112,11 @@ def corner_logo(img: np.ndarray) -> np.ndarray:
     cv2.putText(img, "TV SPORTS", (525, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
     cv2.putText(img, "WEEK 13", (540, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 2)
     return img
+
+
+def plant(img: np.ndarray) -> np.ndarray:
+    """Leaves hanging in front of the TV's upper left corner, reaching in from outside the screen."""
+    for i, x in enumerate(range(0, 91, 15)):
+        tip = (x + (-8, 6, 10)[i % 3], (40, 52, 46)[i % 3])
+        cv2.fillPoly(img, [np.array([(x - 6, 0), tip, (x + 6, 0)], np.int32)], (10, 25, 15))
+    return img

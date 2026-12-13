@@ -1,7 +1,11 @@
+from pathlib import Path
+
 import cv2
+import numpy as np
 
 from admuter.cli import main
-from synthetic import TRUE_CORNERS, ad_screen, film, game_screen
+from admuter.evaluate import learn_bug_from_video
+from synthetic import TRUE_CORNERS, ad_screen, corner_logo, film, game_screen
 
 FPS = 10
 
@@ -41,3 +45,22 @@ def test_export_parts_evaluate_with_their_offset(tmp_path, capsys):
     main(["--data", str(tmp_path / "data"), "evaluate", str(second), "--learn-bug-at", "0:01", "--preset", "balanced"])
     out = capsys.readouterr().out
     assert "TV-only export" in out and "Ad breaks marked: 1" in out, out
+
+
+def test_learning_finishes_when_the_video_seek_lands_late(monkeypatch):
+    def promo_game(t):
+        screen = corner_logo(game_screen(t))
+        screen[290:345, 90:290] = screen[200:255, 90:290]
+        cv2.putText(screen, "SATURDAY", (250, 180), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 3)
+        return screen
+
+    def late_frames(video, sample_fps, start, end=float("inf")):
+        for t in np.arange(start + 1.5, start + 130, 0.5):
+            if t > end:
+                return
+            yield t, film(promo_game(t) if t < start + 40 else corner_logo(game_screen(t)))
+
+    monkeypatch.setattr("admuter.evaluate.video_frames", late_frames)
+    overlays = learn_bug_from_video(Path("clip.mkv"), 10, 30, "cbs", corners=TRUE_CORNERS)
+    assert len(overlays) == 2
+    assert all(o.box[1] < 60 or o.box[1] > 270 for o in overlays)
