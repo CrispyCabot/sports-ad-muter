@@ -469,7 +469,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 
 **Phone page.** Save `http://<lastname>-admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
 
-**Privacy.** It's a camera in their room. It only looks at the TV, nothing is recorded or sent anywhere unless someone runs `admuter record`, and the pictures stay on the Pi. It's worth telling them how it works.
+**Privacy.** It's a camera in their room. It only looks at the TV, nothing is recorded or sent anywhere unless someone starts a test recording on the phone page, and the pictures stay on the Pi. It's worth telling them how it works.
 
 ## 16. Troubleshooting
 
