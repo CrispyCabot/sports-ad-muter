@@ -34,9 +34,11 @@ class Detector:
         self.library = library
         self.field = FieldModel(sport)
         self.last_t: float | None = None
+        self.last_scores: list[tuple[BugTemplate, float]] = []
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         scores = self.library.scores(directed_edges(flat_bgr))
+        self.last_scores = scores
         bug_score, bug_name = best_trusted(scores)
         brightness = float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean())
         hsv = to_hsv(flat_bgr)

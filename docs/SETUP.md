@@ -270,6 +270,8 @@ Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`,
 
 The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, day and night games all work. It only looks among greens, so blue and cyan ads don't count as field. The field only counts once its color is learned (**Field color learned: yes** in **What it sees**). A wrong score bug teaches it the wrong colors, so a score bug that matched during 2 or more ads teaches it nothing, and after deleting one, restart the ad muter to start the field color fresh.
 
+**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug and logo, then a few plain sentences: how much game evidence the score bug gives, how much the field and field lines give, and the decision those add up to, including how many seconds until it switches when the evidence changes.
+
 **Field check.** **What it sees** has a second picture: what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
 ## 10. Record test footage

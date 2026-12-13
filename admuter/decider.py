@@ -83,6 +83,51 @@ class Decider:
             self._switch(GAME, "score bug back" if self._bug(s) >= ENOUGH else "field back")
         return self.state
 
+    def explain(self, s: Signals, now: float) -> list[str]:
+        """Plain sentences on how each signal adds up to the current decision."""
+        bug, field = self._bug(s), self._field(s)
+        return [self._explain_bug(s, bug), self._explain_field(s, field), self._explain_decision(s, bug, field, now)]
+
+    def _explain_bug(self, s: Signals, bug: float) -> str:
+        if not s.bug_name:
+            return "Score bug: none learned for this sport, so it gives no game evidence."
+        low, high = (self.preset.bug_threshold + d for d in BUG_RAMP)
+        counts = low + ENOUGH * (high - low)
+        return (f"Score bug: best match is {s.bug_name} at {s.bug_score:.2f}. It counts from {counts:.2f} and is full proof "
+                f"of the game at {high:.2f}, so {bug:.0%} game evidence.")
+
+    def _explain_field(self, s: Signals, field: float) -> str:
+        if not s.field_learned:
+            return "Field: its color isn't learned yet, so it gives no game evidence. It's learned while the score bug shows."
+        f, lines = self.sport.field, self.sport.lines
+        min_share, strong_share = (v * self.preset.field_scale for v in (f.min_share, f.strong_share))
+        counts = min_share / 2 + ENOUGH * (strong_share - min_share / 2)
+        text = f"Field: {s.field_share:.0%} of the screen"
+        if lines.enabled:
+            text += f" with {s.lines} field lines"
+            if s.lines >= lines.min_count and s.field_share >= min_share:
+                return text + f". {lines.min_count} or more lines with at least {min_share:.0%} field is full proof of the game."
+        return text + f". Field counts from {counts:.0%} and is full proof at {strong_share:.0%}, so {field:.0%} game evidence."
+
+    def _explain_decision(self, s: Signals, bug: float, field: float, now: float) -> str:
+        if self._forced is not None and now < self._forced_until:
+            return f"Decision: {self.state}, held by a button press for {self._forced_until - now:.0f} more seconds."
+        if s.dark:
+            return f"Decision: {self.state}. The screen is dark, and after {DARK_RESET_SECONDS:.0f} seconds dark it goes back to game."
+        rate = self._rate(s)
+        if self.state == GAME:
+            shown = 1 - (1 - bug) * (1 - field)
+            if shown >= ENOUGH:
+                return f"Decision: game. Together that's {shown:.0%} game evidence, at least the {ENOUGH:.0%} needed."
+            return (f"Decision: game for now. Together that's {shown:.0%} game evidence, under the {ENOUGH:.0%} needed, "
+                    f"so it calls an ad in {self.level / -rate:.1f} seconds unless that changes.")
+        if bug >= ENOUGH:
+            return f"Decision: ad for now. The score bug is back, so it calls the game in {(1 - self.level) / rate:.1f} seconds."
+        if field >= ENOUGH:
+            return (f"Decision: ad for now. The field is back without the score bug, so it calls the game slowly, "
+                    f"in {(1 - self.level) / rate:.1f} seconds, since ads can be full of grass.")
+        return "Decision: ad. Neither the score bug nor the field counts."
+
     def _switch(self, state: str, reason: str) -> None:
         self.state, self.reason = state, reason
         self.level = 1.0 if state == GAME else 0.0

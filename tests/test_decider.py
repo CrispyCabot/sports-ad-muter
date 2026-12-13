@@ -80,3 +80,19 @@ def test_long_steady_field_unmutes_without_a_score_bug():
 def test_skipped_frames_count_as_little_time():
     d = Decider(load_sport("football"), "balanced")
     assert run(d, [sig(0, bug=0.8), sig(30)])[-1] == GAME
+
+
+def test_explain_names_each_factor_and_the_time_to_switch():
+    d = Decider(load_sport("football"), "balanced")
+    playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120)
+    d.update(playing)
+    bug, field, decision = d.explain(playing, now=0.0)
+    assert "cbs at 0.70" in bug and "100% game evidence" in bug
+    assert "4 field lines" in field and "full proof" in field
+    assert decision.startswith("Decision: game.")
+
+    blank = sig(1.0)
+    d.update(blank)
+    assert "calls an ad in 2.0 seconds" in d.explain(blank, now=1.0)[2]
+    run(d, [sig(1 + t / 3) for t in range(1, 15)])
+    assert d.explain(sig(6.0), now=6.0)[2] == "Decision: ad. Neither the score bug nor the field counts."

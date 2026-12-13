@@ -70,6 +70,7 @@
       <label>Field check (green is counted as field, red lines are field lines, boxes are score bugs)</label>
       <img id="field-img" alt="Field detection view">
       <table id="signals"></table>
+      <ul id="explanation"></ul>
     </details>
   </section>
 
@@ -190,9 +191,11 @@ function render(s) {
   renderBugs(s.score_bug_details);
   const g = s.signals;
   const yn = v => `<span class="${v ? "yes" : "no"}">${v ? "yes" : "no"}</span>`;
+  $("explanation").innerHTML = s.explanation.map(line => `<li>${line}</li>`).join("");
   $("signals").innerHTML = g ? `
     <tr><td>TV found</td><td>${s.screen}</td></tr>
     <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
+    ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " ignored, stays up during ads" : ""}</td></tr>`).join("")}
     <tr><td>Field showing</td><td>${Math.round(g.field_share * 100)}% ${yn(g.field_ok)}</td></tr>
     <tr><td>Field lines</td><td>${g.lines}</td></tr>
     <tr><td>Field color learned</td><td>${yn(s.field_learned)}</td></tr>

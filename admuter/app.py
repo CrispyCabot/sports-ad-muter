@@ -210,6 +210,12 @@ class Controller:
                 "presets": list(PRESETS),
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
                 "signals": asdict(s) | {"bug_ok": bug_ok, "field_ok": field_ok} if s else None,
+                "bug_matches": sorted(
+                    ({"name": t.name, "score": round(score, 2), "logo": t.extra, "ignored": not t.trusted}
+                     for t, score in self.detector.last_scores),
+                    key=lambda m: -m["score"],
+                ),
+                "explanation": self.decider.explain(s, time.monotonic()) if s else [],
                 "score_bugs": [t.name for t in self.library.templates],
                 "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not t.trusted} for t in self.library.templates],
                 "field_learned": self.detector.field.learned,
