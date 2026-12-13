@@ -301,11 +301,7 @@ A full recording is large (about 300 MB for 20 minutes), too big to send to some
 admuter export clip-20261212-1952
 ```
 
-Use your recording's name. It takes a few minutes and makes a folder `~/admuter-data/recordings/clip-20261212-1952-tv` with the parts, a copy of the ad break marks and one camera photo showing where it found the TV. Copy that folder to the PC with:
-
-```
-scp -r "${env:ADMUTER_PI}:admuter-data/recordings/clip-20261212-1952-tv" $HOME\admuter-data\
-```
+Use your recording's name. It takes a few minutes and makes a folder `~/admuter-data/recordings/clip-20261212-1952-tv` with the parts, a copy of the ad break marks and one camera photo showing where it found the TV. The copy script in step 11 brings it to the PC with everything else.
 
 `admuter evaluate` works on a part directly and knows where in the recording it starts.
 
@@ -344,11 +340,15 @@ This runs the detector over a recording and compares its decisions with your ad 
 
 ### Copy the recordings and score bugs to the PC
 
+From the `sports-ad-muter` folder on the PC, after the recording has stopped:
+
 ```
-mkdir $HOME\admuter-data -Force
-scp -r "${env:ADMUTER_PI}:admuter-data/recordings" $HOME\admuter-data\
+git pull
+powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
 scp -r "${env:ADMUTER_PI}:admuter-data/scorebugs" $HOME\admuter-data\
 ```
+
+The script copies every recording and folder in the Pi's `~/admuter-data/recordings` that isn't in `$HOME\admuter-data\recordings` on the PC yet, and skips the rest. A file copied while it was still recording stays cut short, so delete it on the PC and run the script again.
 
 ### Run the test
 
