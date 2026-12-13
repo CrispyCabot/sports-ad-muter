@@ -448,7 +448,7 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
 
    Stop any copy you started with `admuter run` first (Ctrl+C in its window), since only one can use the camera.
 
-   Each time it starts, it first gets the latest version from GitHub and reruns the installer if anything changed. Updating can add a few minutes to that start, and with no internet it starts on the version it has. To see what the update did, run `journalctl --user -u admuter -b`.
+   Each time it starts, it first gets the latest version from GitHub and reruns the installer if anything changed. Updating can add a few minutes to that start, and with no internet it starts on the version it has after a minute. The installer turns off sudo's password prompt for your Pi user so this can run with nobody there, which is how Raspberry Pi OS used to come set up. To see what the update did, run `journalctl --user -u admuter -b`.
 
 2. On the phone, open `http://<lastname>-admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 

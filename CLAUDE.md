@@ -26,7 +26,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
-| `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed (only the pip install if sudo needs a password) |
+| `scripts/update.sh` | Run by the service before each start: waits up to 60 s for the network, fast-forwards to `origin/main` and reruns the installer when it changed. A failure here doesn't stop the start. |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
 ## Detection details
@@ -48,6 +48,7 @@ Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock
 ## Pi specifics
 
 - NumPy, OpenCV, Flask, Picamera2 and cryptography come from apt; the venv uses `--system-site-packages`. Don't pip-install NumPy or OpenCV on the Pi, since they would shadow the apt builds Picamera2 is compiled against. `opencv-python-headless` is only in the `desktop` and `dev` extras.
+- The installer gives the Pi user passwordless sudo (`/etc/sudoers.d/admuter-nopasswd`) so the update before each start can rerun it unattended, and so the phone page's Turn off works.
 - Runs as a systemd **user** service with lingering enabled, so PipeWire audio (headphone jack or Bluetooth) works without a desktop login.
 - Picamera2 `RGB888` arrays are BGR order, which OpenCV expects.
 - Only one process can hold the camera; `record` and `snapshot` need the service stopped.

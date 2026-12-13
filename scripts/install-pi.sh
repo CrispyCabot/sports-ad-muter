@@ -23,10 +23,9 @@ fi
 
 sudo ln -sf "$venv/bin/admuter" /usr/local/bin/admuter
 
-poweroff_rule="$USER ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff"
-echo "$poweroff_rule" | sudo tee /etc/sudoers.d/admuter-poweroff >/dev/null
-sudo chmod 440 /etc/sudoers.d/admuter-poweroff
-sudo visudo -cf /etc/sudoers.d/admuter-poweroff >/dev/null
+echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/admuter-nopasswd >/dev/null
+sudo chmod 440 /etc/sudoers.d/admuter-nopasswd
+sudo visudo -cf /etc/sudoers.d/admuter-nopasswd >/dev/null
 
 mkdir -p "$HOME/.config/systemd/user"
 sed "s|@REPO@|$repo|" "$repo/deploy/admuter.service" > "$HOME/.config/systemd/user/admuter.service"
