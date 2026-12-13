@@ -29,6 +29,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
 | `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
+| `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case (base, lid with fan and tilt hinge ears, camera pod); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
 ## Detection details

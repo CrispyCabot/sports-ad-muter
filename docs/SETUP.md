@@ -196,6 +196,8 @@ Once it runs on its own (step 14), it updates itself every time it starts, so re
 
 ## 7. Aim the camera at the TV
 
+The camera has to stay perfectly still. A 3D printed case that holds it at a set tilt is in [CASE.md](CASE.md).
+
 The Pi finds the TV's four corners by itself and straightens the picture, so the exact distance and angle mostly don't matter. A few things help a lot:
 
 - Put the camera **across the room, facing the TV as straight on as you can**, roughly level with the middle of the screen. A shelf, the back of the couch, or a 3D printed bracket on the back wall all work.
