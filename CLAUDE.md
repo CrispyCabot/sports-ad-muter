@@ -28,7 +28,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
-| `scripts/update.sh` | Run by the service before each start: waits up to 60 s for the network, fast-forwards to `origin/main` and reruns the installer when it changed. A failure here doesn't stop the start. |
+| `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
 ## Detection details
