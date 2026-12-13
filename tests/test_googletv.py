@@ -84,16 +84,34 @@ def test_needs_pairing_first(tmp_path):
         make_muter(MuteConfig(backend="googletv"), tmp_path)
 
 
-def test_empty_host_uses_the_only_tv_found(monkeypatch):
+def test_host_is_an_address_a_tv_name_or_the_only_tv_found(monkeypatch):
     monkeypatch.setattr(googletv, "find_tvs", lambda: {"Living Room TV": "10.0.0.9"})
     assert googletv.resolve_host("") == "10.0.0.9"
+    assert googletv.resolve_host("Living Room TV") == "10.0.0.9"
     assert googletv.resolve_host("10.0.0.5") == "10.0.0.5"
+    with pytest.raises(RuntimeError, match="named Den TV"):
+        googletv.resolve_host("Den TV")
     monkeypatch.setattr(googletv, "find_tvs", lambda: {})
     with pytest.raises(RuntimeError, match="No Google TV"):
         googletv.resolve_host("")
     monkeypatch.setattr(googletv, "find_tvs", lambda: {"Den": "10.0.0.9", "Bedroom": "10.0.0.10"})
     with pytest.raises(RuntimeError, match="more than one"):
         googletv.resolve_host("")
+    assert googletv.resolve_host("Bedroom") == "10.0.0.10"
+
+
+def test_discovery_runs_off_the_event_loop(monkeypatch, tmp_path):
+    def find_tvs():
+        with pytest.raises(RuntimeError):
+            asyncio.get_running_loop()
+        return {"Living Room TV": "10.0.0.9"}
+
+    monkeypatch.setattr(googletv, "find_tvs", find_tvs)
+    monkeypatch.setattr(androidtvremote2, "AndroidTVRemote", FakeTv)
+    monkeypatch.setattr("builtins.input", lambda prompt: "ABC123")
+    FakeTv.instances = []
+    asyncio.run(googletv.pair("", tmp_path))
+    assert FakeTv.instances[0].host == "10.0.0.9"
 
 
 def test_pair_saves_a_certificate_and_rejects_a_wrong_code(monkeypatch, tmp_path):

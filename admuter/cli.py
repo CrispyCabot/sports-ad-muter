@@ -400,7 +400,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     tv = sub.add_parser("tv", help="pair with and test a Google TV, which mutes over Wi-Fi")
     tv.add_argument("tv_command", choices=["find", "pair", "test"])
-    tv.add_argument("--host", help="TV IP address (default: [mute] host in config.toml, or the only Google TV found)")
+    tv.add_argument("--host", help="TV name or IP address (default: [mute] host in config.toml, or the only Google TV found)")
     tv.set_defaults(func=cmd_tv)
     return parser
 

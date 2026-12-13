@@ -11,7 +11,7 @@ preset = "balanced"
 [mute]
 # "none" only logs what it would do. "broadlink" mutes through the IR blaster; "googletv" mutes a Google TV over Wi-Fi.
 backend = "none"
-# BroadLink or Google TV IP address, from: admuter ir find, or admuter tv find. Empty finds it each start.
+# BroadLink IP address, or Google TV name or address, from: admuter ir find, or admuter tv find. Empty finds it each start.
 host = ""
 # BroadLink only. "toggle" presses the remote's mute button; "volume" presses volume down, then the same number of volume up.
 mode = "toggle"

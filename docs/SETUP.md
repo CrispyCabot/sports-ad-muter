@@ -482,7 +482,7 @@ A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way
    admuter tv find
    ```
 
-   It prints the TV's name and address. If it finds exactly one Google TV, you can leave `mute.host` empty. If the house has more than one, set the right one with `admuter config set mute.host <address>`.
+   It prints each TV's name and address. If it finds only one, you can leave `mute.host` empty. If the house has more than one, set the right one by name, in quotes, for example `admuter config set mute.host "Living Room TV"`. A name keeps working if the router gives the TV a new address; an address works too.
 3. Pair the Pi with the TV (once per TV):
 
    ```

@@ -1,4 +1,5 @@
 import asyncio
+import ipaddress
 import logging
 import threading
 import time
@@ -34,21 +35,32 @@ def find_tvs(seconds: float = 3.0) -> dict[str, str]:
 
 
 def resolve_host(host: str) -> str:
-    if host:
+    try:
+        ipaddress.ip_address(host)
         return host
+    except ValueError:
+        pass
     tvs = find_tvs()
+    if host:
+        if host not in tvs:
+            raise RuntimeError(f"No Google TV named {host} found. Is it on and on the same Wi-Fi as the Pi?")
+        return tvs[host]
     if not tvs:
         raise RuntimeError("No Google TV found on the network. Is the TV on and on the same Wi-Fi as the Pi?")
     if len(tvs) > 1:
-        raise RuntimeError(f"Found more than one Google TV ({', '.join(tvs)}). Set one with: admuter config set mute.host <address>")
+        raise RuntimeError(f"Found more than one Google TV ({', '.join(tvs)}). Pick one with: admuter config set mute.host \"<name>\"")
     return next(iter(tvs.values()))
+
+
+async def resolve_host_off_loop(host: str) -> str:
+    return await asyncio.get_running_loop().run_in_executor(None, resolve_host, host)
 
 
 async def pair(host: str, data_dir: Path) -> None:
     from androidtvremote2 import AndroidTVRemote, InvalidAuth
 
     data_dir.mkdir(parents=True, exist_ok=True)
-    remote = AndroidTVRemote(CLIENT_NAME, *cert_paths(data_dir), resolve_host(host))
+    remote = AndroidTVRemote(CLIENT_NAME, *cert_paths(data_dir), await resolve_host_off_loop(host))
     await remote.async_generate_cert_if_missing()
     await remote.async_start_pairing()
     code = await asyncio.get_running_loop().run_in_executor(None, input, "Type the code shown on the TV: ")
@@ -80,7 +92,7 @@ class GoogleTvMuter:
     async def _connect(self) -> None:
         from androidtvremote2 import AndroidTVRemote
 
-        remote = AndroidTVRemote(CLIENT_NAME, self.certfile, self.keyfile, resolve_host(self.cfg.host))
+        remote = AndroidTVRemote(CLIENT_NAME, self.certfile, self.keyfile, await resolve_host_off_loop(self.cfg.host))
         await remote.async_connect()
         remote.keep_reconnecting(lambda: log.error("The TV no longer accepts the Pi. Pair again with: admuter tv pair"))
         self.remote = remote
