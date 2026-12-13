@@ -78,7 +78,7 @@ class Labeler:
 def create_labeler_app(labeler: Labeler) -> Flask:
     app = Flask(__name__)
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
-    page = resources.files("admuter").joinpath("static/labels.html").read_text()
+    page = resources.files("admuter").joinpath("static/labels.html").read_text(encoding="utf-8")
 
     @app.errorhandler(ValueError)
     def bad_request(error):
