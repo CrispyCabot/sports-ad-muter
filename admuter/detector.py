@@ -45,3 +45,16 @@ class Detector:
             lines=self.field.lines(hsv, field_mask),
             brightness=round(brightness, 1),
         )
+
+    def field_view(self, flat_bgr: np.ndarray) -> np.ndarray:
+        """The flattened view with what counts as field tinted green and the found field lines in red."""
+        hsv = to_hsv(flat_bgr)
+        field_mask = self.field.mask(hsv)
+        view = flat_bgr.copy()
+        view[field_mask > 0] = (view[field_mask > 0] * 0.4 + np.array([0, 255, 0]) * 0.6).astype(np.uint8)
+        for x1, y1, x2, y2 in self.field.line_segments(hsv, field_mask):
+            cv2.line(view, (int(x1), int(y1)), (int(x2), int(y2)), (0, 0, 255), 2)
+        for template in self.library.templates:
+            x, y, w, h = template.box
+            cv2.rectangle(view, (x, y), (x + w, y + h), (255, 200, 0), 1)
+        return view

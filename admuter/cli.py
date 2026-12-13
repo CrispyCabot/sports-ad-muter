@@ -163,6 +163,26 @@ def cmd_sports(args, cfg, data_dir: Path) -> None:
         print(f"{key}: {sport.name}{marker}")
 
 
+def cmd_bugs(args, cfg, data_dir: Path) -> None:
+    from .config import StateStore
+    from .scorebug import BugLibrary
+
+    sport = args.sport or StateStore(data_dir).state.sport or cfg.detector.sport
+    library = BugLibrary(data_dir / "scorebugs" / sport)
+    if args.action == "delete":
+        if not args.name:
+            raise SystemExit("admuter bugs delete needs a name, see: admuter bugs")
+        library.remove(args.name)
+        print(f"Deleted score bug '{args.name}' for {sport}.")
+        _restart_service_if_running()
+        return
+    if not library.templates:
+        print(f"No score bugs learned for {sport}.")
+    for template in library.templates:
+        note = f"  (matched during {template.ad_matches} ads)" if template.ad_matches else ""
+        print(f"{template.name}{note}")
+
+
 def _restart_service_if_running() -> None:
     import subprocess
 
@@ -279,6 +299,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--corners", help="TV corners in the video as x1,y1,...,x4,y4 if it isn't found automatically")
     ev.add_argument("--reuse-signals", action="store_true", help="reuse the last analysis and only redo the decisions")
     ev.set_defaults(func=cmd_evaluate)
+
+    bugs = sub.add_parser("bugs", help="list or delete learned score bugs, like: admuter bugs delete cbs")
+    bugs.add_argument("action", nargs="?", default="list", choices=["list", "delete"])
+    bugs.add_argument("name", nargs="?")
+    bugs.add_argument("--sport", help="sport whose score bugs to use (default: the selected sport)")
+    bugs.set_defaults(func=cmd_bugs)
 
     conf = sub.add_parser("config", help="show or change settings, like: admuter config set music.volume 60")
     conf.add_argument("action", nargs="?", default="show", choices=["show", "get", "set", "reset"])

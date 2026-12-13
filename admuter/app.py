@@ -19,7 +19,7 @@ from .detector import Detector, Signals
 from .labels import EventLog
 from .music import make_music
 from .mute import make_muter
-from .scorebug import BugLibrary, learn
+from .scorebug import BugLibrary, gradient, learn
 from .screen import draw_corners, find_screen, order_corners, warp
 from .sports import available_sports, load_sport
 
@@ -209,6 +209,7 @@ class Controller:
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
                 "signals": asdict(s) | {"bug_ok": bug_ok, "field_ok": field_ok} if s else None,
                 "score_bugs": [t.name for t in self.library.templates],
+                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches} for t in self.library.templates],
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else max(0, round(self.learning["until"] - time.monotonic())),
                 "recording": recording,
@@ -241,6 +242,7 @@ class Controller:
             now = time.monotonic()
             if label == "ad":
                 self.decider.force(AD, now, AD_BUTTON_HOLD)
+                self._note_bugs_during_ad()
             elif label == "game":
                 self.decider.force(GAME, now, GAME_BUTTON_HOLD)
             else:
@@ -248,6 +250,27 @@ class Controller:
             if self.actuator:
                 self.actuator.request(self.decider.state if self.store.state.enabled else GAME)
             self._save_example(label)
+
+    def _note_bugs_during_ad(self) -> None:
+        if self.latest_flat is None:
+            return
+        hits = self.library.note_ad(gradient(self.latest_flat), self.decider.preset.bug_threshold)
+        if hits:
+            self.message = (
+                f"Score bug '{hits[0]}' still matches during this ad, so it may be something else on screen. "
+                "If this keeps happening, delete it in Settings."
+            )
+
+    def delete_bug(self, name: str) -> None:
+        with self.lock:
+            self.library.remove(name)
+            self.message = f"Deleted score bug '{name}'."
+
+    def bug_preview(self, name: str) -> bytes | None:
+        path = self.library.folder / f"{name}.png"
+        if name not in {t.name for t in self.library.templates} or not path.exists():
+            return None
+        return path.read_bytes()
 
     def _save_example(self, label: str) -> None:
         if self.latest_flat is None:
@@ -295,6 +318,8 @@ class Controller:
                 image = draw_corners(self.latest_frame, self.corners)
             elif which == "flat" and self.latest_flat is not None:
                 image = self.latest_flat
+            elif which == "field" and self.latest_flat is not None:
+                image = self.detector.field_view(self.latest_flat)
             else:
                 return None
         ok, buffer = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 80])

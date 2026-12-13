@@ -71,20 +71,23 @@ class FieldModel:
         return float(field_mask.mean())
 
     def lines(self, hsv: np.ndarray, field_mask: np.ndarray) -> int:
+        segments = self.line_segments(hsv, field_mask)
+        h, w = field_mask.shape
+        distinct = set()
+        for x1, y1, x2, y2 in segments:
+            angle = int(np.degrees(np.arctan2(y2 - y1, x2 - x1)) // 10)
+            offset = int(((x1 + x2) / 2) // (w * 0.05))
+            distinct.add((angle, offset))
+        return min(len(distinct), 20)
+
+    def line_segments(self, hsv: np.ndarray, field_mask: np.ndarray) -> np.ndarray:
         cfg = self.sport.lines
         if not cfg.enabled or field_mask.mean() < 0.05:
-            return 0
+            return np.empty((0, 4), dtype=np.int32)
         h, w = field_mask.shape
         near_field = cv2.dilate(field_mask, np.ones((15, 15), np.uint8))
         field_val = hsv[:, :, 2][field_mask > 0]
         bright_cut = max(140.0, float(np.median(field_val)) + 45.0) if field_val.size else 180.0
         white = ((hsv[:, :, 1] < 70) & (hsv[:, :, 2] > bright_cut) & (near_field > 0)).astype(np.uint8) * 255
         found = cv2.HoughLinesP(white, 1, np.pi / 180, threshold=40, minLineLength=int(w * cfg.min_length), maxLineGap=6)
-        if found is None:
-            return 0
-        distinct = set()
-        for x1, y1, x2, y2 in found.reshape(-1, 4):
-            angle = int(np.degrees(np.arctan2(y2 - y1, x2 - x1)) // 10)
-            offset = int(((x1 + x2) / 2) // (w * 0.05))
-            distinct.add((angle, offset))
-        return min(len(distinct), 20)
+        return np.empty((0, 4), dtype=np.int32) if found is None else found.reshape(-1, 4)

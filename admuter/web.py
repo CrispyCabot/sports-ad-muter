@@ -61,6 +61,18 @@ def create_app(controller) -> Flask:
         controller.start_learning(str(body().get("name", "")).strip())
         return ok()
 
+    @app.post("/api/delete-bug")
+    def delete_bug():
+        controller.delete_bug(str(body().get("name", "")))
+        return ok()
+
+    @app.get("/scorebug/<name>.png")
+    def bug_preview(name: str):
+        data = controller.bug_preview(name)
+        if data is None:
+            return Response(status=404)
+        return Response(data, mimetype="image/png", headers={"Cache-Control": "no-store"})
+
     @app.post("/api/mark")
     def mark():
         controller.mark(str(body().get("event")))
@@ -78,7 +90,7 @@ def create_app(controller) -> Flask:
 
     @app.get("/<which>.jpg")
     def image(which: str):
-        data = controller.jpeg(which) if which in ("camera", "flat") else None
+        data = controller.jpeg(which) if which in ("camera", "flat", "field") else None
         if data is None:
             return Response(status=404)
         return Response(data, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})

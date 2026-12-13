@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 
 from admuter.detector import Detector
@@ -49,3 +50,32 @@ def test_field_share_and_lines(tmp_path):
     assert game.field_share > 0.5
     assert game.lines >= 2
     assert ad.field_share < 0.1
+
+
+def _ticker_screen(t):
+    img = game_screen(t)
+    img[325:350, 8:632] = (90, 20, 20)
+    cv2.putText(img, "NFL NETWORK  LATEST NEWS", (20, 343), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    return img
+
+
+def test_learn_skips_full_width_ticker_and_tolerates_hidden_bug():
+    times = np.arange(0, 15, 0.5)
+    flats = [warp(film(_ticker_screen(t) if i % 4 else ad_screen(t), seed=i), TRUE_CORNERS) for i, t in enumerate(times)]
+    template = learn(flats, "test")
+    assert template is not None
+    x, y, w, h = template.box
+    bx, by, bw, bh = BUG_BOX
+    assert w < 0.8 * 640
+    assert min(x + w, bx + bw) - max(x, bx) > 0.7 * bw
+
+
+def test_delete_and_ad_matches(tmp_path):
+    template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "cbs")
+    library = BugLibrary(tmp_path)
+    name = library.add(template)
+    assert library.note_ad(gradient(_flats(game_screen, [30.0])[0]), 0.5) == [name]
+    assert BugLibrary(tmp_path).templates[0].ad_matches == 1
+    library.remove(name)
+    assert not BugLibrary(tmp_path).templates
+    assert not list(tmp_path.iterdir())

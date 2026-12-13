@@ -11,6 +11,10 @@ from .screen import FLAT_H, FLAT_W
 SCALES = (0.9, 1.0, 1.1)
 SEARCH_MARGIN = 0.06
 MIN_LEARN_FRAMES = 8
+STILL_TOLERANCE = 14.0
+MIN_STILL_SHARE = 0.6
+MAX_BUG_WIDTH = 0.8
+TICKER_COVER = 0.65
 
 
 def gradient(flat_bgr: np.ndarray) -> np.ndarray:
@@ -27,6 +31,7 @@ class BugTemplate:
     box: tuple[int, int, int, int]
     edges: np.ndarray
     preview: np.ndarray
+    ad_matches: int = 0
 
     def score(self, frame_edges: np.ndarray) -> float:
         x, y, w, h = self.box
@@ -47,28 +52,38 @@ class BugTemplate:
         return best
 
 
+def _ticker_rows(static: np.ndarray) -> np.ndarray:
+    """Rows where still edges run across most of the screen, like a news ticker under the score bug."""
+    cover = cv2.dilate(static, np.ones((1, 25), np.uint8)).mean(axis=1) > TICKER_COVER
+    return cv2.dilate(cover.astype(np.uint8).reshape(-1, 1), np.ones((5, 1), np.uint8)).ravel() > 0
+
+
 def learn(flats: list[np.ndarray], name: str) -> BugTemplate | None:
-    """Finds the overlay that stays put while the game moves underneath it."""
+    """Finds the overlay that stays put while the game moves underneath it.
+
+    A pixel counts as still when it matches the median in most frames, so the bug may
+    disappear for part of the window. Overlays spanning nearly the full width are tickers.
+    """
     if len(flats) < MIN_LEARN_FRAMES:
         return None
     grays = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(np.float32) for f in flats])
-    spread = grays.std(axis=0)
     median = np.median(grays, axis=0)
+    still_share = (np.abs(grays - median) < STILL_TOLERANCE).mean(axis=0)
     edges = gradient(median)
     edge_cut = max(float(np.percentile(edges, 90)), 8.0)
-    still_cut = min(10.0, float(np.percentile(spread, 30)) + 2.0)
-    static = ((spread < still_cut) & (edges > edge_cut)).astype(np.uint8)
+    static = ((still_share >= MIN_STILL_SHARE) & (edges > edge_cut)).astype(np.uint8)
     border_x, border_y = int(FLAT_W * 0.02), int(FLAT_H * 0.02)
     static[:border_y, :] = 0
     static[-border_y:, :] = 0
     static[:, :border_x] = 0
     static[:, -border_x:] = 0
+    static[_ticker_rows(static)] = 0
     grouped = cv2.dilate(static, cv2.getStructuringElement(cv2.MORPH_RECT, (25, 11)))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
     best, best_strength = None, 0
     for i in range(1, count):
         x, y, w, h, area = stats[i]
-        if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H):
+        if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H) or w > MAX_BUG_WIDTH * FLAT_W:
             continue
         strength = int(static[labels == i].sum())
         if strength > best_strength:
@@ -104,7 +119,13 @@ class BugLibrary:
             meta = json.loads(meta_path.read_text())
             data = np.load(npz_path)
             self.templates.append(
-                BugTemplate(name=meta["name"], box=tuple(meta["box"]), edges=data["edges"], preview=data["preview"])
+                BugTemplate(
+                    name=meta["name"],
+                    box=tuple(meta["box"]),
+                    edges=data["edges"],
+                    preview=data["preview"],
+                    ad_matches=meta.get("ad_matches", 0),
+                )
             )
 
     def add(self, template: BugTemplate) -> str:
@@ -116,9 +137,35 @@ class BugLibrary:
         template.name = stem
         np.savez_compressed(self.folder / f"{stem}.npz", edges=template.edges, preview=template.preview)
         cv2.imwrite(str(self.folder / f"{stem}.png"), template.preview)
-        (self.folder / f"{stem}.json").write_text(json.dumps({"name": stem, "box": list(template.box)}))
-        self.templates.append(template)
+        self._save_meta(template)
+        self.templates = [*self.templates, template]
         return stem
+
+    def _save_meta(self, template: BugTemplate) -> None:
+        meta = {"name": template.name, "box": list(template.box), "ad_matches": template.ad_matches}
+        (self.folder / f"{template.name}.json").write_text(json.dumps(meta))
+
+    def get(self, name: str) -> BugTemplate:
+        for template in self.templates:
+            if template.name == name:
+                return template
+        raise ValueError(f"No score bug named '{name}'")
+
+    def remove(self, name: str) -> None:
+        self.get(name)
+        self.templates = [t for t in self.templates if t.name != name]
+        for suffix in (".json", ".npz", ".png"):
+            (self.folder / f"{name}{suffix}").unlink(missing_ok=True)
+
+    def note_ad(self, frame_edges: np.ndarray, threshold: float) -> list[str]:
+        """Counts the bugs that still match while someone says an ad is on; those are likely not score bugs."""
+        hits = []
+        for template in self.templates:
+            if template.score(frame_edges) >= threshold:
+                template.ad_matches += 1
+                self._save_meta(template)
+                hits.append(template.name)
+        return hits
 
     def best(self, frame_edges: np.ndarray) -> tuple[float, str]:
         best_score, best_name = 0.0, ""

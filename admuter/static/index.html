@@ -66,6 +66,8 @@
       <summary>What it sees</summary>
       <label>TV view (flattened)</label>
       <img id="flat-img" alt="Flattened TV view">
+      <label>Field check (green is counted as field, red lines are field lines, boxes are score bugs)</label>
+      <img id="field-img" alt="Field detection view">
       <table id="signals"></table>
     </details>
   </section>
@@ -81,6 +83,7 @@
       <input id="bug-name" placeholder="Network name, for example CBS">
       <button id="learn-bug" style="margin-top:8px; width:100%">Learn score bug</button>
       <p id="bug-list" style="color:var(--muted)"></p>
+      <div id="bug-items"></div>
     </details>
   </section>
 
@@ -157,7 +160,8 @@ function render(s) {
   fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
   fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
   $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
-    (s.score_bugs.length ? "Known score bugs: " + s.score_bugs.join(", ") : "No score bugs learned yet for this sport.");
+    (s.score_bugs.length ? "Known score bugs:" : "No score bugs learned yet for this sport.");
+  renderBugs(s.score_bug_details);
   const g = s.signals;
   const yn = v => `<span class="${v ? "yes" : "no"}">${v ? "yes" : "no"}</span>`;
   $("signals").innerHTML = g ? `
@@ -169,8 +173,30 @@ function render(s) {
     <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : `<tr><td>TV found</td><td>${s.screen}</td></tr>`;
 }
 
+let bugKey = "";
+function renderBugs(bugs) {
+  const key = JSON.stringify(bugs);
+  if (key === bugKey) return;
+  bugKey = key;
+  $("bug-items").innerHTML = bugs.map(b => `
+    <div style="margin:10px 0">
+      <img src="/scorebug/${encodeURIComponent(b.name)}.png?t=${Date.now()}" alt="${b.name}" style="max-height:48px; width:auto">
+      <div class="row" style="align-items:center">
+        <span>${b.name}${b.ad_matches ? ` <span class="no">matched during ${b.ad_matches} ad${b.ad_matches > 1 ? "s" : ""}</span>` : ""}</span>
+        <button data-delete-bug="${b.name}">Delete</button>
+      </div>
+    </div>`).join("");
+}
+$("bug-items").onclick = e => {
+  const name = e.target.dataset.deleteBug;
+  if (name && confirm(`Delete score bug '${name}'?`)) api("/api/delete-bug", { name });
+};
+
 function refreshImages() {
-  if ($("flat-img").closest("details").open) $("flat-img").src = "/flat.jpg?t=" + Date.now();
+  if ($("flat-img").closest("details").open) {
+    $("flat-img").src = "/flat.jpg?t=" + Date.now();
+    $("field-img").src = "/field.jpg?t=" + Date.now();
+  }
   if ($("corners-details").open && taps.length === 0) $("corner-img").src = "/camera.jpg?t=" + Date.now();
 }
 

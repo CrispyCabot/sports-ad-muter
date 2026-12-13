@@ -54,6 +54,10 @@ def test_phone_page_flow(tmp_path):
     assert client.post("/api/corners", json={"points": None}).json["screen"] == "not found"
     assert client.get("/camera.jpg").status_code == 200
     assert client.post("/api/mark", json={"event": "ad_start"}).status_code == 400
+    assert client.get("/field.jpg").status_code == 200
+    assert client.get("/scorebug/cbs.png").status_code == 200
+    assert client.post("/api/delete-bug", json={"name": "cbs"}).json["score_bugs"] == []
+    assert client.post("/api/delete-bug", json={"name": "cbs"}).status_code == 400
 
 
 def test_record_marks(tmp_path):

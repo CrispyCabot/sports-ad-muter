@@ -249,14 +249,18 @@ The score bug is the box with the score and clock that the network shows during 
 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
-3. Keep the game on screen for 30 seconds. Normal play is best; avoid commercials and replays during those 30 seconds.
-4. The page shows **Known score bugs: cbs** when it's done. **What it sees** then shows the score bug match score, which should be high (above 0.5) while the game is on and low during ads.
+3. Keep the game on screen for 30 seconds. Normal play is best. The score bug can disappear for a few seconds (a replay or a close-up), as long as it's showing most of the time.
+4. The page lists the learned score bug with a picture of what it learned. Check that the picture is the score and clock, not a news ticker or a logo. **What it sees** then shows the score bug match score, which should be high (above 0.5) while the game is on and low during ads.
+
+**Bad learning.** Each learned score bug in **Settings** has a **Delete** button. When you tap **This is an ad** and a score bug still matches, it's counted next to that score bug ("matched during 2 ads"); that usually means it learned something that stays on screen during ads, like a ticker, so delete it and learn again. From the Pi's command line, `admuter bugs` lists them and `admuter bugs delete cbs` deletes one. Bars that run across the whole screen, like news tickers, are skipped when learning.
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
-The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, snow and night games all work.
+The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, snow and night games all work. A wrong score bug teaches it the wrong colors, so after deleting one, restart the ad muter to start the field color fresh.
+
+**Field check.** **What it sees** has a second picture: what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
 ## 10. Record test footage
 
