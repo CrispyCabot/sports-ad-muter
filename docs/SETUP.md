@@ -253,7 +253,7 @@ The score bug is the box with the score and clock that the network shows during 
 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
-3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped.
+3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped. To stop and start over, tap **Cancel learning**; nothing is saved.
 4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and the corner logo as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. If the network shows a corner logo and no `-logo` was learned, learn once more at another moment in the game. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score or logo is showing and low (mostly under 0.4) during ads.
 
 **Learn one before relying on it.** With no score bug learned, the field color can't be learned either, so nothing counts as the game and everything gets muted.

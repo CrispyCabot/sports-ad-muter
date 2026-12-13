@@ -61,6 +61,11 @@ def create_app(controller) -> Flask:
         controller.start_learning(str(body().get("name", "")).strip())
         return ok()
 
+    @app.post("/api/cancel-learn-bug")
+    def cancel_learn_bug():
+        controller.cancel_learning()
+        return ok()
+
     @app.post("/api/delete-bug")
     def delete_bug():
         controller.delete_bug(str(body().get("name", "")))

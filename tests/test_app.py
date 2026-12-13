@@ -61,6 +61,17 @@ def test_phone_page_flow(tmp_path):
     assert client.post("/api/delete-bug", json={"name": "cbs"}).status_code == 400
 
 
+def test_cancel_learning_saves_nothing(tmp_path):
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    feed(controller, game_screen, 0, 6)
+    assert client.post("/api/learn-bug", json={"name": "CBS"}).json["learning"] is not None
+    feed(controller, game_screen, 6, 5)
+    status = client.post("/api/cancel-learn-bug", json={}).json
+    assert status["learning"] is None and status["score_bugs"] == []
+    assert client.post("/api/cancel-learn-bug", json={}).status_code == 400
+
+
 def test_recordings_from_phone_page(tmp_path):
     camera = FakeCamera()
     camera.stop_recording = lambda: None

@@ -83,6 +83,7 @@
       <label for="bug-name">Teach the score bug (while the game is on, with the score showing)</label>
       <input id="bug-name" placeholder="Network name, for example CBS">
       <button id="learn-bug" style="margin-top:8px; width:100%">Learn score bug</button>
+      <button id="cancel-learn-bug" style="margin-top:8px; width:100%" hidden>Cancel learning</button>
       <p id="bug-list" style="color:var(--muted)"></p>
       <div id="bug-items"></div>
     </details>
@@ -182,6 +183,8 @@ function render(s) {
   }
   fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
   fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
+  $("learn-bug").hidden = s.learning !== null;
+  $("cancel-learn-bug").hidden = s.learning === null;
   $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
     (s.score_bugs.length ? "Known score bugs:" : "No score bugs learned yet for this sport.");
   renderBugs(s.score_bug_details);
@@ -263,6 +266,7 @@ $("power-off").onclick = async () => {
 $("sport").onchange = e => api("/api/sport", { sport: e.target.value });
 $("preset").onchange = e => api("/api/preset", { preset: e.target.value });
 $("learn-bug").onclick = () => api("/api/learn-bug", { name: $("bug-name").value });
+$("cancel-learn-bug").onclick = () => api("/api/cancel-learn-bug", {});
 $("corner-img").onclick = e => {
   const img = e.target, rect = img.getBoundingClientRect();
   if (taps.length >= 4) taps = [];

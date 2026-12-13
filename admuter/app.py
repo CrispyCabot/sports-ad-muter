@@ -309,6 +309,13 @@ class Controller:
             self.learning = OverlayLearner(name or "scorebug")
             self.message = "Learning the score bug and corner logo. Keep the game on for 2 minutes."
 
+    def cancel_learning(self) -> None:
+        with self.lock:
+            if not self.learning:
+                raise RuntimeError("Not learning a score bug")
+            self.learning = None
+            self.message = "Stopped learning. Nothing was saved."
+
     def mark(self, event: str) -> None:
         with self.lock:
             if not self.recording:
