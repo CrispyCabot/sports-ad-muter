@@ -16,7 +16,6 @@ end = "2:19.5"
 expect = "game"
 within = 0
 what = "no score bug before the break"
-open = true
 
 [[moment]]
 recording = "clip-20261212-1952"
@@ -198,8 +197,111 @@ what = "promo for the next game"
 
 [[moment]]
 recording = "clip-20261213-1451"
+start = "37:24"
+end = "37:38"
+expect = "ad"
+within = 0
+what = "blue neon phone ad"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1451"
 start = "38:30"
 end = "38:36"
 expect = "ad"
 within = 0
 what = "NFL ad with football footage"
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "1:36"
+end = "1:48"
+expect = "game"
+within = 0
+what = "full-screen player stats"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "7:13"
+end = "7:23"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "9:25.2"
+end = "9:41"
+expect = "game"
+within = 3
+what = "stadium and announcers' booth after the break"
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "13:59"
+end = "14:03.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "15:05"
+end = "15:13"
+expect = "ad"
+within = 0
+what = "football footage in a bank ad"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "15:26"
+end = "15:44"
+expect = "ad"
+within = 0
+what = "promo for another game with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "17:42"
+end = "17:55"
+expect = "game"
+within = 0
+what = "coaches' booth with drive stats"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "27:13.9"
+end = "27:42"
+expect = "game"
+within = 3
+what = "sponsors shown inside the stadium picture after the break"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "31:26"
+end = "31:34.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "47:05"
+end = "47:16"
+expect = "game"
+within = 0
+what = "dark close-ups and team graphic before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1634"
+start = "49:19.1"
+end = "49:39"
+expect = "game"
+within = 3
+what = "sponsors shown over holiday scenes after the break"

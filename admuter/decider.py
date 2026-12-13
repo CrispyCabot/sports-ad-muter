@@ -14,6 +14,12 @@ BUG_WEIGHT = 6.0
 PICTURE_CAP = 6.0
 GAME_LEAN = 1.0
 GAME_NEEDS = 6.0
+# Mean brightness. Networks often go black between ads and at both ends of a break, but never during play.
+BLACK = 30.0
+BLACK_AD_EVIDENCE = 3.0
+LONG_BLACK_LOOKS = 2
+LONG_BLACK_GAME_LEAN = 3.0
+LONG_BLACK_COUNTS_SECONDS = 5.0
 FIELD_COUNTS = 0.3
 FIELD_EVIDENCE = ((0.0, FIELD_COUNTS, 1.0), (-2.67, -1.0, -0.67))
 
@@ -46,6 +52,8 @@ class Decider:
         self.level = 1.0
         self._last_t: float | None = None
         self._dark_since: float | None = None
+        self._black_looks = 0
+        self._long_black_until = 0.0
         self._forced: str | None = None
         self._forced_until = 0.0
 
@@ -80,12 +88,20 @@ class Decider:
         else:
             self._dark_since = None
 
+        self._watch_black(s)
         self.level = min(1.0, max(0.0, self.level + elapsed * self._rate(s)))
         if self.state == GAME and self.level <= 0:
             self._switch(AD, "looks like an ad")
         elif self.state == AD and self.level >= 1:
             self._switch(GAME, "score bug back" if s.bug_score > BUG_RAMP[0] else "looks like the game")
         return self.state
+
+    def _watch_black(self, s: Signals) -> None:
+        self._black_looks = self._black_looks + 1 if s.brightness < BLACK else 0
+        if self._black_looks and self.state == GAME:
+            self.level -= BLACK_AD_EVIDENCE / self.preset.ad_needs
+        elif self._black_looks >= LONG_BLACK_LOOKS:
+            self._long_black_until = s.t + LONG_BLACK_COUNTS_SECONDS
 
     def explain(self, s: Signals, now: float) -> list[str]:
         """Plain sentences on how each signal adds up to the current decision."""
@@ -111,7 +127,8 @@ class Decider:
             return f"Decision: {self.state}, held by a button press for {self._forced_until - now:.0f} more seconds."
         if s.dark:
             return f"Decision: {self.state}. The screen is dark, and after {DARK_RESET_SECONDS:.0f} seconds dark it goes back to game."
-        rate, total = self._rate(s), f"With {GAME_LEAN:+.1f} in favor of the game that's {self._total(s):+.1f}"
+        after_black = f" and {LONG_BLACK_GAME_LEAN:+.1f} for the long black before it" if self._long_black(s) else ""
+        rate, total = self._rate(s), f"With {GAME_LEAN:+.1f} in favor of the game{after_black} that's {self._total(s):+.1f}"
         if self.state == GAME and rate < 0:
             return f"Decision: game for now. {total}, so it calls an ad in {self.level / -rate:.1f} seconds unless that changes."
         if self.state == AD and rate > 0:
@@ -127,7 +144,13 @@ class Decider:
         return total / (GAME_NEEDS if total > 0 else self.preset.ad_needs)
 
     def _total(self, s: Signals) -> float:
-        return GAME_LEAN + self._bug(s) + self._scene(s)
+        return GAME_LEAN + self._long_black(s) + self._bug(s) + self._scene(s)
+
+    def _long_black(self, s: Signals) -> float:
+        """A game coming back after a long black is often a wide shot or booth the picture is unsure about."""
+        if s.picture is None or self.state == GAME or s.brightness < BLACK or s.t >= self._long_black_until:
+            return 0.0
+        return LONG_BLACK_GAME_LEAN
 
     def _bug(self, s: Signals) -> float:
         return BUG_WEIGHT * ramp(s.bug_score, *BUG_RAMP)

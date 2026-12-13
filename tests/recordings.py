@@ -17,10 +17,11 @@ from admuter.sports import SportProfile, load_sport
 
 DATA = Path.home() / "admuter-data"
 RECORDINGS = DATA / "recordings"
-PI_BUGS = DATA / "scorebugs-20261213" / "football"
+PI_BUGS = DATA / "scorebugs-20261213-cbs" / "football"
 REAL = Path(__file__).parent / "real"
 PI = "pi"
-LEARN_AT = {"clip-20261212-1952": "8:10", "clip-20261213-1337": "8:00", "clip-20261213-1451": "5:00"}
+LEARN_AT = {"clip-20261212-1952": "8:10", "clip-20261213-1337": "8:00", "clip-20261213-1451": "5:00",
+            "clip-20261213-1634": "10:00"}
 SAMPLE_FPS = 3.0
 REFIND_MINUTES = 5.0
 DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "learner", "picture", "scorebug", "screen"]

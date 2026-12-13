@@ -133,3 +133,51 @@ def test_picture_of_the_game_unmutes_without_a_score_bug():
     run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)])
     states = run(d, [sig(5 + t / 3, picture=4.0) for t in range(0, 15)])
     assert 0.6 <= states.index(GAME) / 3 <= 2
+
+
+def black(t):
+    return sig(t, brightness=12, picture=-9.0)
+
+
+def test_a_black_frame_makes_a_break_mute_sooner():
+    def muted_after(first):
+        states = run(Decider(load_sport("football"), "balanced"),
+                     [sig(0, picture=3.0), first] + [sig(1 + t / 3, picture=-3.0) for t in range(0, 15)])
+        return states.index(AD)
+    assert muted_after(black(2 / 3)) < muted_after(sig(2 / 3, picture=-9.0))
+
+
+def test_a_black_frame_alone_does_not_mute_the_game():
+    d = Decider(load_sport("football"), "balanced")
+    frames = [sig(0, picture=3.0), black(1 / 3)] + [sig(2 / 3 + t / 3, picture=3.0) for t in range(0, 30)]
+    assert set(run(d, frames)) == {GAME}
+
+
+def after_black_in_an_ad(looks, picture):
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)])
+    run(d, [black(5 + t / 3) for t in range(0, looks)])
+    return run(d, [sig(5 + (looks + t) / 3, picture=picture) for t in range(0, 9)])[-1]
+
+
+def test_a_long_black_brings_an_unclear_game_picture_back():
+    assert after_black_in_an_ad(3, picture=0.0) == GAME
+    assert after_black_in_an_ad(1, picture=0.0) == AD
+
+
+def test_a_long_black_between_ads_stays_muted():
+    assert after_black_in_an_ad(3, picture=-5.0) == AD
+
+
+def test_explain_names_the_black_before_the_game():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)] + [black(5), black(5.33)])
+    back = sig(5.67, picture=0.5)
+    d.update(back)
+    assert "+3.0 for the long black before it" in d.explain(back, now=5.67)[2]
+
+
+def test_a_long_black_between_ads_stays_muted_without_a_picture_model():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3) for t in range(0, 15)] + [sig(5 + t / 3, brightness=12) for t in range(0, 3)])
+    assert set(run(d, [sig(6 + t / 3) for t in range(0, 30)])) == {AD}

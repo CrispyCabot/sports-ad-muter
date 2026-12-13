@@ -274,7 +274,7 @@ Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and s
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
-**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), and the decision those add up to, including how many seconds until it switches.
+**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), a bonus for the game when the screen was just black for a moment, and the decision those add up to, including how many seconds until it switches.
 
 **Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
