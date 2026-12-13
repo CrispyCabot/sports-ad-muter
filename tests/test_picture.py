@@ -1,0 +1,22 @@
+import numpy as np
+
+from admuter.picture import FEATURES, PictureModel, fit
+from admuter.sports import load_sport
+from synthetic import ad_screen, game_screen
+
+
+def test_fit_separates_game_from_ad_pictures():
+    rng = np.random.default_rng(0)
+    features = rng.normal(size=(400, FEATURES)).astype(np.float32)
+    game = features[:, 7] > 0
+    weights = fit(features, game)
+    assert weights.shape == (FEATURES + 1,)
+    score = features @ weights[:-1] + weights[-1]
+    assert ((score > 0) == game).mean() > 0.95
+
+
+def test_trained_weights_score_a_picture():
+    model = PictureModel(load_sport("football").picture)
+    features = model.features(game_screen(1.0))
+    assert features.shape == (FEATURES,) and abs(np.linalg.norm(features) - 1) < 1e-4
+    assert model.score(game_screen(1.0)) != model.score(ad_screen(1.0))

@@ -20,8 +20,8 @@ admuter = "admuter.cli:main"
 packages = ["admuter", "admuter.sports"]
 
 [tool.setuptools.package-data]
-admuter = ["static/*"]
-"admuter.sports" = ["*.toml"]
+admuter = ["static/*", "models/*"]
+"admuter.sports" = ["*.toml", "*.npy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -192,7 +192,7 @@ class Controller:
     def status(self) -> dict:
         with self.lock:
             s = self.latest_signals
-            bug_ok, field_ok = self.decider.evidence(s) if s else (False, False)
+            evidence = self.decider.evidence(s) if s else {}
             recording = None
             if self.recording:
                 recording = {
@@ -211,15 +211,16 @@ class Controller:
                 "preset": self.decider.preset_name,
                 "presets": list(PRESETS),
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
-                "signals": asdict(s) | {"bug_ok": bug_ok, "field_ok": field_ok} if s else None,
+                "signals": asdict(s) | evidence if s else None,
                 "bug_matches": sorted(
-                    ({"name": t.name, "score": round(score, 2), "logo": t.extra, "ignored": not t.trusted}
+                    ({"name": t.name, "score": round(score, 2), "logo": t.extra, "ignored": not self.detector.counts(t)}
                      for t, score in self.detector.last_scores),
                     key=lambda m: -m["score"],
                 ),
                 "explanation": self.decider.explain(s, time.monotonic()) if s else [],
                 "score_bugs": [t.name for t in self.library.templates],
-                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not t.trusted} for t in self.library.templates],
+                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not self.detector.counts(t)}
+                                      for t in self.library.templates],
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,
@@ -268,7 +269,7 @@ class Controller:
     def _note_bugs_during_ad(self) -> None:
         if self.latest_flat is None:
             return
-        hits = self.library.note_ad(directed_edges(self.latest_flat), self.decider.preset.bug_threshold)
+        hits = self.library.note_ad(directed_edges(self.latest_flat))
         if hits:
             self.message = (
                 f"Score bug '{hits[0]}' still matches during this ad, so it may be something else on screen. "

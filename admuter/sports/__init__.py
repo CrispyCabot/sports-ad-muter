@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
+import numpy as np
+
 
 @dataclass(frozen=True)
 class FieldProfile:
@@ -26,9 +28,10 @@ class SportProfile:
     name: str
     field: FieldProfile
     lines: LinesProfile
+    picture: np.ndarray | None = None
 
 
-def _parse(key: str, text: str) -> SportProfile:
+def _parse(key: str, text: str, picture: np.ndarray | None = None) -> SportProfile:
     raw = tomllib.loads(text)
     f = raw["field"]
     lines = raw.get("lines", {})
@@ -47,6 +50,7 @@ def _parse(key: str, text: str) -> SportProfile:
             min_length=float(lines.get("min_length", 0.12)),
             min_count=int(lines.get("min_count", 2)),
         ),
+        picture=picture,
     )
 
 
@@ -55,7 +59,8 @@ def available_sports(data_dir: Path | None = None) -> dict[str, SportProfile]:
     for entry in resources.files(__package__).iterdir():
         if entry.name.endswith(".toml"):
             key = entry.name.removesuffix(".toml")
-            sports[key] = _parse(key, entry.read_text())
+            weights = Path(__file__).with_name(f"{key}.npy")
+            sports[key] = _parse(key, entry.read_text(), np.load(weights) if weights.exists() else None)
     if data_dir and (data_dir / "sports").is_dir():
         for path in sorted((data_dir / "sports").glob("*.toml")):
             sports[path.stem] = _parse(path.stem, path.read_text())

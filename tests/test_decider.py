@@ -3,8 +3,8 @@ from admuter.detector import Signals
 from admuter.sports import load_sport
 
 
-def sig(t, bug=0.0, field=0.0, lines=0, brightness=120):
-    return Signals(t=t, bug_score=bug, bug_name="", field_share=field, lines=lines, brightness=brightness)
+def sig(t, bug=0.0, field=0.0, lines=0, brightness=120, picture=None):
+    return Signals(t=t, bug_score=bug, bug_name="", field_share=field, lines=lines, brightness=brightness, picture=picture)
 
 
 def run(decider, frames):
@@ -84,15 +84,52 @@ def test_skipped_frames_count_as_little_time():
 
 def test_explain_names_each_factor_and_the_time_to_switch():
     d = Decider(load_sport("football"), "balanced")
-    playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120)
+    playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120, picture=2.0)
     d.update(playing)
-    bug, field, decision = d.explain(playing, now=0.0)
-    assert "cbs at 0.70" in bug and "100% game evidence" in bug
-    assert "4 field lines" in field and "full proof" in field
-    assert decision.startswith("Decision: game.")
+    bug, scene, decision = d.explain(playing, now=0.0)
+    assert "cbs at 0.70" in bug and "adds 6.0" in bug
+    assert "looks like the game" in scene and "+2.0" in scene
+    assert decision.startswith("Decision: game.") and "+9.0" in decision
 
-    blank = sig(1.0)
-    d.update(blank)
-    assert "calls an ad in 2.0 seconds" in d.explain(blank, now=1.0)[2]
-    run(d, [sig(1 + t / 3) for t in range(1, 15)])
-    assert d.explain(sig(6.0), now=6.0)[2] == "Decision: ad. Neither the score bug nor the field counts."
+    ad = sig(0.5, picture=-6.0)
+    d.update(ad)
+    assert "calls an ad in 0.5 seconds" in d.explain(ad, now=0.5)[2]
+    run(d, [sig(1 + t / 3, picture=-6.0) for t in range(0, 6)])
+    assert d.explain(sig(4.0, picture=-6.0), now=4.0)[2].startswith("Decision: ad.")
+    assert "Field: 60%" in d.explain(sig(4.0, field=0.6), now=4.0)[1]
+
+
+def seconds_to_mute(preset, picture):
+    states = run(Decider(load_sport("football"), preset), [sig(t / 3, picture=picture) for t in range(0, 60)])
+    return states.index(AD) / 3
+
+
+def test_picture_of_an_ad_mutes_faster_the_surer_it_is():
+    assert seconds_to_mute("balanced", -6) < 1.5 < seconds_to_mute("balanced", -2.5) < 4
+
+
+def test_presets_ask_for_more_or_less_evidence():
+    assert seconds_to_mute("aggressive", -4) < seconds_to_mute("balanced", -4) < seconds_to_mute("conservative", -4)
+
+
+def test_picture_of_the_game_never_mutes_without_a_score_bug():
+    d = Decider(load_sport("football"), "balanced")
+    assert set(run(d, [sig(t / 3, picture=2.0) for t in range(0, 90)])) == {GAME}
+
+
+def test_score_bug_outweighs_a_picture_that_looks_like_an_ad():
+    d = Decider(load_sport("football"), "balanced")
+    assert set(run(d, [sig(t / 3, bug=0.75, picture=-6.0) for t in range(0, 90)])) == {GAME}
+
+
+def test_weak_match_during_a_clear_ad_stays_muted():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)])
+    assert set(run(d, [sig(5 + t / 3, bug=0.5, picture=-5.0) for t in range(0, 30)])) == {AD}
+
+
+def test_picture_of_the_game_unmutes_without_a_score_bug():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)])
+    states = run(d, [sig(5 + t / 3, picture=4.0) for t in range(0, 15)])
+    assert 0.6 <= states.index(GAME) / 3 <= 2

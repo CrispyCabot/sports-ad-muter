@@ -4,7 +4,9 @@ import cv2
 import numpy as np
 
 from admuter.cli import main
-from admuter.evaluate import learn_bug_from_video
+from admuter.decider import AD, GAME
+from admuter.detector import Signals
+from admuter.evaluate import learn_bug_from_video, score
 from synthetic import TRUE_CORNERS, ad_screen, corner_logo, film, game_screen
 
 FPS = 10
@@ -64,3 +66,27 @@ def test_learning_finishes_when_the_video_seek_lands_late(monkeypatch):
     overlays = learn_bug_from_video(Path("clip.mkv"), 10, 30, "cbs", corners=TRUE_CORNERS)
     assert len(overlays) == 2
     assert all(o.box[1] < 60 or o.box[1] > 270 for o in overlays)
+
+
+def scored(switches, breaks, seconds=100, ignored=()):
+    """Scores a run that flips state at each of the given times, starting in the game."""
+    times = [i / 4 for i in range(seconds * 4)]
+    signals = [Signals(t, 0, "", 0, 0, 100) for t in times]
+    states = [AD if sum(s <= t for s in switches) % 2 else GAME for t in times]
+    return score(signals, states, breaks, "balanced", ignored)
+
+
+def test_score_counts_a_mute_well_before_the_break_as_wrong():
+    assert scored([30, 62], [(40, 60)]).wrong_mutes == [30]
+    assert scored([39.5, 62], [(40, 60)]).wrong_mutes == []
+
+
+def test_score_counts_an_unmute_inside_the_break_as_wrong():
+    report = scored([42, 50, 52, 61], [(40, 60)])
+    assert report.wrong_unmutes == [50]
+    assert report.mute_delays == [2] and report.unmute_delays == [1]
+
+
+def test_score_leaves_out_ignored_stretches():
+    report = scored([10, 20, 41, 60], [(40, 60)], ignored=[(5, 25)])
+    assert report.wrong_mutes == [] and report.false_mute_seconds == 0

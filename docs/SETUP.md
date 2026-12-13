@@ -235,7 +235,7 @@ Only one program can use the camera at a time. If something says the camera is b
 
 ## 8. Choose the sport
 
-The detector is built around sport profiles. Each profile says what the playing field looks like (its color and whether to look for field lines), and each sport keeps its own learned score bugs. Football is the first and the default.
+The detector is built around sport profiles. Each profile says what the sport looks like on screen, and each sport keeps its own learned score bugs. Football is the first and the default.
 
 - See the available sports: `admuter sports`
 - Change it for good: `admuter config set detector.sport football`. This also clears a sport picked on the phone page.
@@ -245,22 +245,20 @@ A new sport is added with a new profile file; see "Adding a sport" in the README
 
 The **Sensitivity** setting next to it picks how eager it is:
 
-- **Conservative:** waits about 5 seconds before muting; fewest wrong mutes.
-- **Balanced:** about 3 seconds. Start here.
-- **Aggressive:** about 2 seconds; catches ads sooner but mutes by mistake more often.
+- **Conservative:** mutes about 3 to 4 seconds into an ad break; fewest wrong mutes.
+- **Balanced:** about 2 seconds. Start here.
+- **Aggressive:** about 1 second; catches ads sooner but mutes by mistake more often.
 
 ## 9. Teach it the score bug
 
-The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves. It learns a small network logo in a corner the same way, if there is one. The logo often stays up during replays, crowd shots and close-ups when the score is hidden, so it prevents most wrong mutes.
+The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves. While the score is hidden, as in replays, crowd shots and the announcers' booth, the ad muter goes by the whole picture instead, which it has been trained to tell apart from ads.
 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
 3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped. To stop and start over, tap **Cancel learning**; nothing is saved.
-4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and the corner logo as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. Also delete any `-logo` that isn't the network's logo, like a player's stats, closed captions or something standing in front of the TV, since those can show up during ads too. If the network shows a corner logo and no `-logo` was learned, learn once more at another moment in the game. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score or logo is showing and low (mostly under 0.4) during ads.
+4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and a corner logo, if it found one, as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. Corner logos are marked "not counted" for football, so a wrong or missing one doesn't matter. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score is showing and low (mostly under 0.4) during ads.
 
-**Learn one before relying on it.** With no score bug learned, the field color can't be learned either, so nothing counts as the game and everything gets muted.
-
-**Logos that stay up during ads.** A logo that turns out to stay on screen through ad breaks is marked "ignored, stays up during ads" and stops counting. Nothing needs to be done about it.
+**Without a score bug.** The picture alone still catches the ads, but with a few more mistakes, so learn one for each network.
 
 **Bad learning.** Each learned score bug in **Settings** has a **Delete** button. When you tap **This is an ad** and a score bug still matches, it's counted next to that score bug ("matched during 2 ads"); that usually means it learned something that stays on screen during ads, like a ticker, so delete it and learn again. From the Pi's command line, `admuter bugs` lists them and `admuter bugs delete cbs` deletes one. Bars that run across the whole screen, like the NFL Network ticker, are skipped when learning, along with everything between them and the edge of the screen.
 
@@ -268,11 +266,9 @@ Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and s
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
-The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, day and night games all work. It only looks among greens and blue-greens, and leaves out anything much brighter than the grass, so blue and cyan ads rarely count as field. The field only counts once its color is learned (**Field color learned: yes** in **What it sees**). A wrong score bug teaches it the wrong colors, so a score bug that matched during 2 or more ads teaches it nothing, and after deleting one, restart the ad muter to start the field color fresh.
+**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), and the decision those add up to, including how many seconds until it switches.
 
-**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug and logo, then a few plain sentences: how much game evidence the score bug gives, how much the field and field lines give, and the decision those add up to, including how many seconds until it switches when the evidence changes.
-
-**Field check.** **What it sees** has a second picture: what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
+**Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
 ## 10. Record test footage
 
@@ -376,7 +372,7 @@ Mark booth shots and other game moments without a score bug as game. Every chang
 admuter evaluate $HOME\admuter-data\recordings\bengals-spot1.mkv
 ```
 
-If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the game is on with the score showing, at least 2 minutes before an ad break; it learns the score bug and corner logo from the recording first. Without it, one is learned 30 seconds into the first stretch of game. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
+If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the game is on with the score showing, at least 2 minutes before an ad break; it learns the score bug from the recording first. Without it, one is learned 30 seconds into the first stretch of game. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
 
 The score bug it learns is saved and used again in later runs. To start over, delete it with `admuter bugs delete <name>` (`admuter bugs` lists the names).
 
@@ -386,15 +382,18 @@ It prints a table with a row for each sensitivity setting:
 | --- | --- |
 | ad time muted | Share of the ad time it had the TV muted. Higher is better. |
 | game time muted | Game time it muted by mistake. Lower is better. |
-| false mutes | Times it muted during the game. Lower is better. |
+| wrong mutes | Times it muted during the game, including early, over a second before the break. Lower is better. |
+| wrong unmutes | Times it unmuted in the middle of a break. Lower is better. |
 | breaks caught | Ad breaks it muted at some point, out of all marked breaks. |
 | mute delay | Average seconds from the ad starting to muting. |
 | unmute delay | Average seconds from the game coming back to unmuting. |
 
 It also writes two files next to the video:
 
-- `bengals-spot1.timeline.png`: a picture of the whole recording. Red is ad, green is game. The top row is your marks; the rows under it are each sensitivity setting; then the score bug match and the field share over time.
+- `bengals-spot1.timeline.png`: a picture of the whole recording. Red is ad, green is game. The top row is your marks; the rows under it are each sensitivity setting; then the score bug match, the picture (above the line looks like the game) and the field share over time.
 - `bengals-spot1.timeline.csv`: the same, second by second, for digging into a specific moment.
+
+The football picture weights in this repo were trained on the recordings listed in `CLAUDE.md`, so results on those look better than on a new game.
 
 Run it for each spot. To try the decisions again without re-analyzing the video (for example after changing sensitivity code), add `--reuse-signals`.
 
@@ -539,8 +538,8 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | A recording saves only the `.labels.csv`, with no `.mkv` video | The phone page shows **Video problem** while recording when the video isn't being written. Stop the ad muter (Ctrl+C, or `systemctl --user stop admuter`), then run `python3 ~/sports-ad-muter/scripts/check-recording.py`. It records 5 seconds and prints any error. |
 | Score bug match stays low during the game | Check the flattened view is straight (step 7), then delete the score bug and learn it again for that network (step 9). |
 | Ads never get muted | Look at the score bug's picture in **Settings**. If it isn't the score and clock, delete it and learn again (step 9). |
-| Everything gets muted, even the game | No good score bug is learned yet, or the field color isn't (**Field color learned** in **What it sees**). Learn the score bug (step 9). |
-| Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and no grass shows, like a crowd shot. Check in **Settings** that a corner logo was learned (a name ending in `-logo`) if the network shows one, and learn again if not (step 9). Otherwise try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
+| Everything gets muted, even the game | Check in **What it sees** that the flattened picture is the whole TV, then learn the score bug (step 9). |
+| Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and the picture looks like an ad, like a promo for another show. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13). |
 | No music | Check the speaker with the `mpv` test in step 12, and that `admuter config get music.source` shows a folder that has songs. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |

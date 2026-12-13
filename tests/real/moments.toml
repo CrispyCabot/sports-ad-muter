@@ -1,0 +1,205 @@
+# Stretches of the labeled recordings with a known answer. Times are m:ss in the recording.
+# "within" is how many seconds the decision may take to arrive; it has to hold until "end".
+# "open" marks a moment that still goes wrong; its test starts failing once it is fixed, so the mark gets removed.
+# Ignored stretches are fine either way and count in no score.
+
+[[ignore]]
+recording = "clip-20261213-1337"
+start = "34:55"
+end = "35:16"
+what = "studio segment"
+
+[[moment]]
+recording = "clip-20261212-1952"
+start = "2:15"
+end = "2:19.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261212-1952"
+start = "5:05.4"
+end = "5:21"
+expect = "game"
+within = 3
+what = "no score bug after the break"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "5:11"
+end = "5:18.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "11:24"
+end = "11:38"
+expect = "game"
+within = 0
+what = "show promo inside the stadium picture"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "24:22"
+end = "24:33"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "26:48.9"
+end = "27:08"
+expect = "game"
+within = 3
+what = "announcers' booth just after the break"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "31:47"
+end = "31:57"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "33:48"
+end = "34:12"
+expect = "ad"
+within = 0
+what = "football footage in an ad"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "37:26"
+end = "37:41"
+expect = "game"
+within = 0
+what = "full-screen graphic, score bug and logos gone"
+
+[[moment]]
+recording = "clip-20261213-1337"
+start = "37:46"
+end = "37:56"
+expect = "game"
+within = 0
+what = "player stats"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "4:02"
+end = "4:14"
+expect = "game"
+within = 0
+what = "full-screen graphic"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "8:57"
+end = "9:18"
+expect = "game"
+within = 0
+what = "touchdown replay without a score bug"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "9:41"
+end = "9:51.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "18:08"
+end = "18:20"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "20:35.8"
+end = "20:47"
+expect = "game"
+within = 3
+what = "no score bug after the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "21:12"
+end = "21:30"
+expect = "game"
+within = 0
+what = "announcers' booth"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "21:55"
+end = "22:14"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "22:44"
+end = "22:54"
+expect = "ad"
+within = 0
+what = "soccer footage in an ad"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "24:30.5"
+end = "24:40"
+expect = "game"
+within = 3
+what = "no score bug after the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "25:07"
+end = "25:33"
+expect = "game"
+within = 0
+what = "stats graphic around a replay"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "32:40"
+end = "32:45.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "35:01.4"
+end = "35:18"
+expect = "game"
+within = 3
+what = "no score bug after the break"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "35:47"
+end = "36:07"
+expect = "game"
+within = 0
+what = "promo for the next game"
+
+[[moment]]
+recording = "clip-20261213-1451"
+start = "38:30"
+end = "38:36"
+expect = "ad"
+within = 0
+what = "NFL ad with football footage"

@@ -2,8 +2,7 @@ from collections import deque
 
 import numpy as np
 
-from .decider import PRESETS
-from .scorebug import BugTemplate, directed_edges, in_corner, learn_overlays
+from .scorebug import SHOWS, BugTemplate, directed_edges, in_corner, learn_overlays
 
 WINDOW_SECONDS = 30.0
 STEP_SECONDS = 10.0
@@ -44,8 +43,7 @@ class OverlayLearner:
 
     def _game_still_on(self, t: float) -> bool:
         recent = [directed_edges(f) for at, f in self.frames if t - at <= STEP_SECONDS]
-        threshold = PRESETS["balanced"].bug_threshold
-        shown = [any(o.score(edges) >= threshold for o in self.overlays) for edges in recent]
+        shown = [any(o.score(edges) >= SHOWS for o in self.overlays) for edges in recent]
         return sum(shown) >= len(shown) / 2
 
     def _merge(self, found: list[BugTemplate]) -> None:

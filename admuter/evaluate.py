@@ -1,5 +1,5 @@
 import csv
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -7,13 +7,15 @@ import cv2
 import numpy as np
 
 from .camera import video_frames
-from .decider import AD, PRESETS, Decider
+from .decider import AD, PICTURE_CAP, Decider
 from .detector import Detector, Signals
 from .labels import format_time, in_break
 from .learner import OverlayLearner
-from .scorebug import BugLibrary, BugTemplate
+from .scorebug import SHOWS, BugLibrary, BugTemplate
 from .screen import FIND_FRAMES, SETTLE_LOOKS, ScreenTracker, warp
 from .sports import SportProfile
+
+LABEL_SLACK = 1.0
 
 
 def find_corners_in_video(video: Path, at: float, sample_fps: float) -> np.ndarray | None:
@@ -70,7 +72,8 @@ def load_signals(path: Path) -> list[Signals]:
         return [
             Signals(t=float(r["t"]), bug_score=float(r["bug_score"]), bug_name=r["bug_name"],
                     field_share=float(r["field_share"]), lines=int(r["lines"]), brightness=float(r["brightness"]),
-                    field_learned=r.get("field_learned", "True") == "True")
+                    field_learned=r["field_learned"] == "True",
+                    picture=float(r["picture"]) if r["picture"] else None)
             for r in csv.DictReader(handle)
         ]
 
@@ -86,58 +89,58 @@ class Report:
     ad_seconds: float
     ad_muted_seconds: float
     false_mute_seconds: float
-    false_mutes: int
-    breaks: int
-    missed_breaks: int
-    mute_delays: list[float]
-    unmute_delays: list[float]
+    wrong_mutes: list[float]
+    wrong_unmutes: list[float]
+    mute_delays: list[float | None]
+    unmute_delays: list[float | None]
+
+    @property
+    def ad_muted_share(self) -> float:
+        return 100 * self.ad_muted_seconds / self.ad_seconds
 
     def row(self) -> list[str]:
-        def avg(v):
-            return f"{sum(v) / len(v):.1f}s" if v else "-"
-        share = 100 * self.ad_muted_seconds / self.ad_seconds if self.ad_seconds else 0
+        caught = [d for d in self.mute_delays if d is not None]
         return [
-            self.preset, f"{share:.0f}%", format_time(self.false_mute_seconds), str(self.false_mutes),
-            f"{self.breaks - self.missed_breaks}/{self.breaks}", avg(self.mute_delays), avg(self.unmute_delays),
+            self.preset, f"{self.ad_muted_share:.0f}%", format_time(self.false_mute_seconds),
+            str(len(self.wrong_mutes)), str(len(self.wrong_unmutes)), f"{len(caught)}/{len(self.mute_delays)}",
+            _average(self.mute_delays), _average(self.unmute_delays),
         ]
 
 
-HEADERS = ["preset", "ad time muted", "game time muted", "false mutes", "breaks caught", "mute delay", "unmute delay"]
+def _average(delays: list[float | None]) -> str:
+    known = [d for d in delays if d is not None]
+    return f"{sum(known) / len(known):.1f}s" if known else "-"
 
 
-def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, float]], preset: str) -> Report:
+HEADERS = ["preset", "ad time muted", "game time muted", "wrong mutes", "wrong unmutes", "breaks caught",
+           "mute delay", "unmute delay"]
+
+
+def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, float]], preset: str,
+          ignored: Sequence[tuple[float, float]] = ()) -> Report:
     times = [s.t for s in signals]
-    steps = np.diff(times + [times[-1] + (times[-1] - times[-2] if len(times) > 1 else 0.33)]) if times else []
     ad_seconds = ad_muted = false_mute = 0.0
-    for t, dt, state in zip(times, steps, states):
-        truth = in_break(t, breaks)
-        ad_seconds += dt if truth else 0
-        ad_muted += dt if truth and state == AD else 0
-        false_mute += dt if not truth and state == AD else 0
+    for t, dt, state in zip(times, np.diff(times), states):
+        if in_break(t, breaks):
+            ad_seconds += dt
+            ad_muted += dt if state == AD else 0
+        elif state == AD and not in_break(t, ignored):
+            false_mute += dt
 
-    segments = []
-    start = None
-    for t, state in zip(times, states):
-        if state == AD and start is None:
-            start = t
-        elif state != AD and start is not None:
-            segments.append((start, t))
-            start = None
-    if start is not None:
-        segments.append((start, times[-1]))
-    false_mutes = sum(1 for s, e in segments if not any(bs < e and s < be for bs, be in breaks))
+    switches = [(t, state) for t, before, state in zip(times[1:], states, states[1:]) if state != before]
+    # A switch just before the mark is the mark being a little late, not a mistake.
+    mute_ok = [*((start - LABEL_SLACK, end) for start, end in breaks), *ignored]
+    unmute_wrong = [(start, end - LABEL_SLACK) for start, end in breaks]
+    wrong_mutes = [t for t, state in switches if state == AD and not in_break(t, mute_ok)]
+    wrong_unmutes = [t for t, state in switches if state != AD and in_break(t, unmute_wrong)]
 
-    mute_delays, unmute_delays, missed = [], [], 0
-    for bs, be in breaks:
-        muted_at = next((t for t, st in zip(times, states) if bs <= t < be and st == AD), None)
-        if muted_at is None:
-            missed += 1
-            continue
-        mute_delays.append(muted_at - bs)
-        back_at = next((t for t, st in zip(times, states) if t >= be and st != AD), None)
-        if back_at is not None:
-            unmute_delays.append(back_at - be)
-    return Report(preset, ad_seconds, ad_muted, false_mute, false_mutes, len(breaks), missed, mute_delays, unmute_delays)
+    mute_delays, unmute_delays = [], []
+    for start, end in breaks:
+        muted_at = next((t for t, state in zip(times, states) if start <= t < end and state == AD), None)
+        back_at = next((t for t, state in zip(times, states) if t >= end and state != AD), None)
+        mute_delays.append(None if muted_at is None else muted_at - start)
+        unmute_delays.append(None if muted_at is None or back_at is None else back_at - end)
+    return Report(preset, ad_seconds, ad_muted, false_mute, wrong_mutes, wrong_unmutes, mute_delays, unmute_delays)
 
 
 def write_timeline_csv(path: Path, signals: list[Signals], results: dict[str, list[str]], breaks) -> None:
@@ -152,7 +155,7 @@ def write_timeline_csv(path: Path, signals: list[Signals], results: dict[str, li
 def draw_timeline(path: Path, signals: list[Signals], results: dict[str, list[str]], breaks, sport: SportProfile) -> None:
     width, row_h, chart_h, pad = 1600, 26, 90, 150
     rows = (["truth"] if breaks else []) + list(results)
-    height = pad // 3 + row_h * len(rows) + 2 * (chart_h + 20) + 40
+    height = pad // 3 + row_h * len(rows) + 3 * (chart_h + 20) + 40
     img = np.full((height, width + pad, 3), 255, np.uint8)
     end = signals[-1].t if signals else 1.0
     x_of = lambda t: pad + int(t / max(end, 1e-6) * (width - 10))
@@ -177,7 +180,8 @@ def draw_timeline(path: Path, signals: list[Signals], results: dict[str, list[st
             cv2.rectangle(img, (x_of(a), y), (max(x_of(b), x_of(a) + 1), y + row_h - 6), (60, 60, 220), -1)
         y += row_h
     for label, values, line in (
-        ("score bug", [s.bug_score for s in signals], PRESETS["balanced"].bug_threshold),
+        ("score bug", [s.bug_score for s in signals], SHOWS),
+        ("picture", [0.5 + (s.picture or 0) / (2 * PICTURE_CAP) for s in signals], 0.5),
         ("field share", [s.field_share for s in signals], sport.field.min_share),
     ):
         y += 20

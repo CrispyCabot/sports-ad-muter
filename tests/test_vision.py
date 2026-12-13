@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import cv2
 import numpy as np
 
@@ -44,8 +46,8 @@ def test_learns_and_matches_score_bug(tmp_path):
     library = BugLibrary(tmp_path)
     library.add(template)
     reloaded = BugLibrary(tmp_path)
-    game_scores = [reloaded.best(directed_edges(f))[0] for f in _flats(game_screen, [20.1, 31.7, 44.2])]
-    ad_scores = [reloaded.best(directed_edges(f))[0] for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
+    game_scores = [max(score for _, score in reloaded.scores(directed_edges(f))) for f in _flats(game_screen, [20.1, 31.7, 44.2])]
+    ad_scores = [max(score for _, score in reloaded.scores(directed_edges(f))) for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
     assert min(game_scores) > 0.6
     assert max(ad_scores) < 0.4
 
@@ -81,7 +83,7 @@ def test_delete_and_ad_matches(tmp_path):
     template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "cbs")
     library = BugLibrary(tmp_path)
     name = library.add(template)
-    assert library.note_ad(directed_edges(_flats(game_screen, [30.0])[0]), 0.5) == [name]
+    assert library.note_ad(directed_edges(_flats(game_screen, [30.0])[0])) == [name]
     assert BugLibrary(tmp_path).templates[0].ad_matches == 1
     library.remove(name)
     assert not BugLibrary(tmp_path).templates
@@ -326,15 +328,18 @@ def _logo_library(folder):
     return library
 
 
+FIELD_ONLY = replace(load_sport("football"), picture=None)
+
+
 def test_logo_shows_the_game_while_the_score_is_hidden(tmp_path):
-    detector = Detector(load_sport("football"), _logo_library(tmp_path))
+    detector = Detector(FIELD_ONLY, _logo_library(tmp_path))
     signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 0, 10)
     assert signals.bug_name == "cbs-logo" and signals.bug_score > 0.5
 
 
 def test_logo_that_stays_up_through_an_ad_break_stops_counting(tmp_path):
     library = _logo_library(tmp_path)
-    detector = Detector(load_sport("football"), library)
+    detector = Detector(FIELD_ONLY, library)
     _watch(detector, _logo_game, 0, 10)
     signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 10, 60)
     assert signals.bug_score < 0.5
@@ -344,7 +349,7 @@ def test_logo_that_stays_up_through_an_ad_break_stops_counting(tmp_path):
 
 def test_logo_that_leaves_during_ads_stays_trusted(tmp_path):
     library = _logo_library(tmp_path)
-    detector = Detector(load_sport("football"), library)
+    detector = Detector(FIELD_ONLY, library)
     _watch(detector, ad_screen, 0, 70)
     signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 70, 55)
     assert signals.bug_score > 0.5
@@ -364,3 +369,9 @@ def test_logo_is_told_apart_from_other_text_in_the_same_corner(tmp_path):
     others = [logo.score(directed_edges(f)) for f in _flats(other_text, [3.2, 4.2, 5.2])]
     assert min(shown) > 0.6
     assert max(others) < 0.5
+
+
+def test_logo_does_not_count_beside_the_picture_model(tmp_path):
+    detector = Detector(load_sport("football"), _logo_library(tmp_path))
+    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 0, 10)
+    assert signals.bug_name == "cbs" and signals.bug_score < 0.5 and signals.picture is not None

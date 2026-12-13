@@ -4,12 +4,12 @@ import cv2
 import numpy as np
 
 from .field import FieldModel, brightness, to_hsv
-from .scorebug import BugLibrary, BugTemplate, best_trusted, directed_edges
+from .picture import PictureModel
+from .scorebug import SHOWS, BugLibrary, BugTemplate, directed_edges
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.55
 DOUBTFUL_BUG_AD_MATCHES = 2
-SHOWING = 0.5
 GONE = 0.45
 
 
@@ -22,6 +22,7 @@ class Signals:
     lines: int
     brightness: float
     field_learned: bool = True
+    picture: float | None = None
 
     @property
     def dark(self) -> bool:
@@ -33,13 +34,18 @@ class Detector:
         self.sport = sport
         self.library = library
         self.field = FieldModel(sport)
+        self.picture = PictureModel(sport.picture) if sport.picture is not None else None
         self.last_t: float | None = None
         self.last_scores: list[tuple[BugTemplate, float]] = []
+
+    def counts(self, template: BugTemplate) -> bool:
+        """The picture model already knows the game without a score bug, where a corner logo would only add mistakes."""
+        return template.trusted if self.picture is None else not template.extra
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         scores = self.library.scores(directed_edges(flat_bgr))
         self.last_scores = scores
-        bug_score, bug_name = best_trusted(scores)
+        bug_score, bug_name = max(((score, t.name) for t, score in scores if self.counts(t)), default=(0.0, ""))
         hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)
         if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
             self.field.observe(hsv, bright)
@@ -54,6 +60,7 @@ class Detector:
             lines=self.field.lines(hsv, field_mask),
             brightness=round(float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean()), 1),
             field_learned=self.field.learned or not self.sport.field.learn,
+            picture=round(self.picture.score(flat_bgr), 2) if self.picture else None,
         )
 
     def _weigh_extras(self, scores: list[tuple[BugTemplate, float]], field_share: float, t: float) -> None:
@@ -61,10 +68,10 @@ class Detector:
         elapsed = min(1.0, max(0.0, t - self.last_t)) if self.last_t is not None else 0.0
         self.last_t = t
         field_shows = self.field.learned and field_share >= self.sport.field.min_share
-        if field_shows or any(score >= SHOWING for template, score in scores if not template.extra):
+        if field_shows or any(score >= SHOWS for template, score in scores if not template.extra):
             return
         for template, score in scores:
-            if template.extra and score >= SHOWING:
+            if template.extra and score >= SHOWS:
                 template.alone_seconds += elapsed
             elif template.extra and score < GONE:
                 template.gone_seconds += elapsed

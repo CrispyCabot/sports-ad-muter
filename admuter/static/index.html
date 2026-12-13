@@ -197,7 +197,8 @@ function render(s) {
   $("signals").innerHTML = g ? `
     <tr><td>TV found</td><td>${s.screen}</td></tr>
     <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
-    ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " ignored, stays up during ads" : ""}</td></tr>`).join("")}
+    ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " not counted" : ""}</td></tr>`).join("")}
+    ${g.picture === null ? "" : `<tr><td>Picture looks like</td><td>${g.picture > 0 ? "game" : "ad"} (${g.picture.toFixed(1)})</td></tr>`}
     <tr><td>Field showing</td><td>${Math.round(g.field_share * 100)}% ${yn(g.field_ok)}</td></tr>
     <tr><td>Field lines</td><td>${g.lines}</td></tr>
     <tr><td>Field color learned</td><td>${yn(s.field_learned)}</td></tr>
@@ -237,7 +238,7 @@ function renderBugs(bugs) {
     <div style="margin:10px 0">
       <img src="/scorebug/${encodeURIComponent(b.name)}.png?t=${Date.now()}" alt="${b.name}" style="max-height:48px; width:auto">
       <div class="row" style="align-items:center">
-        <span>${b.name}${b.ad_matches ? ` <span class="no">matched during ${b.ad_matches} ad${b.ad_matches > 1 ? "s" : ""}</span>` : ""}${b.ignored ? ` <span class="no">ignored, stays up during ads</span>` : ""}</span>
+        <span>${b.name}${b.ad_matches ? ` <span class="no">matched during ${b.ad_matches} ad${b.ad_matches > 1 ? "s" : ""}</span>` : ""}${b.ignored ? ` <span class="no">not counted</span>` : ""}</span>
         <button data-delete-bug="${b.name}">Delete</button>
       </div>
     </div>`).join("");

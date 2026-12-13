@@ -8,6 +8,7 @@ import numpy as np
 
 from .screen import FLAT_H, FLAT_W
 
+SHOWS = 0.5
 SCALES = (0.95, 1.0, 1.05)
 SEARCH_MARGIN = 28
 MIN_LEARN_FRAMES = 8
@@ -203,11 +204,6 @@ def safe_name(name: str) -> str:
     return cleaned or "scorebug"
 
 
-def best_trusted(scores: list[tuple[BugTemplate, float]]) -> tuple[float, str]:
-    trusted = [(score, template.name) for template, score in scores if template.trusted]
-    return max(trusted, default=(0.0, ""))
-
-
 class BugLibrary:
     def __init__(self, folder: Path):
         self.folder = folder
@@ -278,11 +274,11 @@ class BugLibrary:
         for suffix in (".json", ".npz", ".png"):
             (self.folder / f"{name}{suffix}").unlink(missing_ok=True)
 
-    def note_ad(self, frame: np.ndarray, threshold: float) -> list[str]:
+    def note_ad(self, frame: np.ndarray) -> list[str]:
         """Counts the bugs that still match while someone says an ad is on; those are likely not score bugs."""
         hits = []
         for template in self.templates:
-            if template.score(frame) >= threshold:
+            if template.score(frame) >= SHOWS:
                 template.ad_matches += 1
                 self._save_meta(template)
                 hits.append(template.name)
@@ -296,6 +292,3 @@ class BugLibrary:
 
     def scores(self, frame: np.ndarray) -> list[tuple[BugTemplate, float]]:
         return [(template, template.score(frame)) for template in self.templates]
-
-    def best(self, frame: np.ndarray) -> tuple[float, str]:
-        return best_trusted(self.scores(frame))
