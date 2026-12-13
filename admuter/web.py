@@ -33,6 +33,11 @@ def create_app(controller) -> Flask:
         controller.set_enabled(bool(body().get("enabled")))
         return ok()
 
+    @app.post("/api/upside-down")
+    def upside_down():
+        controller.set_upside_down(bool(body().get("upside_down")))
+        return ok()
+
     @app.post("/api/override")
     def override():
         controller.override(str(body().get("label")))

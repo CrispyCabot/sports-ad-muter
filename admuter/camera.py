@@ -14,21 +14,28 @@ class PiCamera:
 
         self.cfg = cfg
         self.picam2 = Picamera2()
-        config = self.picam2.create_video_configuration(
-            main={"size": (cfg.width, cfg.height), "format": "RGB888"},
-            controls={"FrameRate": float(cfg.record_fps)},
-        )
-        self.picam2.configure(config)
         self.recording_started: float | None = None
         self.output = None
         self.recording_error: str | None = None
 
-    def start(self) -> None:
+    def start(self, upside_down: bool) -> None:
+        from libcamera import Transform
+
+        config = self.picam2.create_video_configuration(
+            main={"size": (self.cfg.width, self.cfg.height), "format": "RGB888"},
+            controls={"FrameRate": float(self.cfg.record_fps)},
+            transform=Transform(hflip=upside_down, vflip=upside_down),
+        )
+        self.picam2.configure(config)
         self.picam2.start()
         try:
             self.picam2.set_controls({"AfMode": 2})
         except Exception:
             pass
+
+    def turn_around(self, upside_down: bool) -> None:
+        self.picam2.stop()
+        self.start(upside_down)
 
     def capture(self) -> np.ndarray:
         # Picamera2's RGB888 arrives in BGR byte order, which is what OpenCV expects.

@@ -47,7 +47,7 @@ def cmd_snapshot(args, cfg, data_dir: Path) -> None:
     from .screen import draw_corners, find_screen, warp
 
     camera = PiCamera(cfg.camera)
-    camera.start()
+    camera.start(StateStore(data_dir).state.upside_down)
     time.sleep(2)
     frames = []
     for _ in range(15):

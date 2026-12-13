@@ -118,6 +118,7 @@ class Controller:
         self.latest_signals: Signals | None = None
         self.learning: OverlayLearner | None = None
         self.trust_saved_at = 0.0
+        self.turn_around_to: bool | None = None
         self.actuator = Actuator(cfg, data_dir, self.store) if muting else None
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
@@ -134,13 +135,15 @@ class Controller:
         return self.store.state.enabled and self.recording is None
 
     def run(self) -> None:
-        self.camera.start()
+        self.camera.start(self.store.state.upside_down)
         if self.actuator:
             self.actuator.start()
         period = 1.0 / self.cfg.camera.process_fps
         try:
             while not self.stop_event.is_set():
                 started = time.monotonic()
+                if self.turn_around_to is not None:
+                    self._turn_around()
                 try:
                     self.step(self.camera.capture(), started)
                 except Exception:
@@ -204,6 +207,7 @@ class Controller:
             return {
                 "mode": self.mode,
                 "enabled": self.store.state.enabled,
+                "upside_down": self.store.state.upside_down if self.turn_around_to is None else self.turn_around_to,
                 "state": self.decider.state,
                 "reason": self.decider.reason,
                 "sport": self.sport.key,
@@ -311,6 +315,30 @@ class Controller:
                 self.corners = corners
                 self.message = "TV corners saved."
             self.store.save()
+
+    def set_upside_down(self, upside_down: bool) -> None:
+        with self.lock:
+            if self.recording:
+                raise ValueError("Stop the recording before turning the camera picture around.")
+            if upside_down != self.store.state.upside_down:
+                self.turn_around_to = upside_down
+
+    def _turn_around(self) -> None:
+        with self.lock:
+            upside_down, self.turn_around_to = self.turn_around_to, None
+            self.camera.turn_around(upside_down)
+            self.store.state.upside_down = upside_down
+            self.learning = None
+            if self.store.state.manual_corners:
+                size = np.array([self.cfg.camera.width, self.cfg.camera.height], dtype=np.float32)
+                corners = order_corners(size - np.array(self.store.state.manual_corners, dtype=np.float32))
+                self.store.state.manual_corners = corners.tolist()
+                self.tracker.pin(corners)
+            else:
+                self.tracker.reset()
+            self.corners = self.tracker.corners
+            self.store.save()
+            self.message = "Camera picture turned upside down." if upside_down else "Camera picture turned right side up."
 
     def start_learning(self, name: str) -> None:
         with self.lock:

@@ -213,6 +213,7 @@ The Pi finds the TV's four corners by itself and straightens the picture, so the
 - **Fix the camera firmly in place.** The Pi follows a slow sag or a small bump by watching the room around the TV, but not a camera that has been turned or moved to another spot.
 - Avoid lamps or windows that reflect in the screen.
 - Don't mount it right under or right over the TV; looking up or down at a steep angle makes the score hard to read.
+- It can be mounted upside down if that's easier. Then turn on **Camera is upside down** under Settings on the phone page, and the picture is turned right side up (hand-set TV corners move with it).
 - The camera focuses by itself.
 
 To check the placement, turn the TV on with a game (or any show), then on the Pi run:

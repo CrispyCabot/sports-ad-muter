@@ -10,9 +10,13 @@ from synthetic import ad_screen, film, game_screen
 
 class FakeCamera:
     recording_started = None
+    upside_down = None
 
-    def start(self):
-        pass
+    def start(self, upside_down):
+        self.upside_down = upside_down
+
+    def turn_around(self, upside_down):
+        self.upside_down = upside_down
 
     def start_recording(self, path):
         self.recording_started = time.monotonic()
@@ -114,3 +118,23 @@ def test_recording_without_video_is_reported(tmp_path):
     status = client.post("/api/record/stop", json={}).json
     assert "didn't save" in status["message"] and "disk full" in status["message"]
     assert not list((tmp_path / "recordings").iterdir())
+
+
+def test_turning_the_camera_around_moves_saved_corners_and_survives_restart(tmp_path):
+    cfg = Config()
+    camera = FakeCamera()
+    controller = Controller(cfg, tmp_path, camera)
+    client = create_app(controller).test_client()
+    client.post("/api/corners", json={"points": [[100, 50], [1100, 60], [1110, 650], [90, 640]]})
+    assert client.post("/api/upside-down", json={"upside_down": True}).json["upside_down"]
+    controller._turn_around()
+    assert camera.upside_down
+    assert controller.store.state.manual_corners == [[170, 70], [1190, 80], [1180, 670], [180, 660]]
+    assert controller.corners.tolist() == controller.store.state.manual_corners
+
+    restarted = Controller(cfg, tmp_path, FakeCamera())
+    assert restarted.store.state.upside_down
+    assert restarted.corners.tolist() == [[170, 70], [1190, 80], [1180, 670], [180, 660]]
+
+    client.post("/api/record/start", json={"name": "flip-test"})
+    assert client.post("/api/upside-down", json={"upside_down": False}).status_code == 400

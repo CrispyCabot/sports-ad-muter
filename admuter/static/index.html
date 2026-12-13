@@ -81,6 +81,8 @@
       <select id="sport"></select>
       <label for="preset">Sensitivity</label>
       <select id="preset"></select>
+      <div class="toggle" style="margin-top:12px"><span>Camera is upside down</span><button class="switch" id="upside-down" aria-label="Camera upside down on or off"></button></div>
+      <p style="color:var(--muted)">Turns the picture right side up when the camera is mounted upside down.</p>
       <label for="bug-name">Teach the score bug (while the game is on, with the score showing)</label>
       <input id="bug-name" placeholder="Network name, for example CBS">
       <button id="learn-bug" style="margin-top:8px; width:100%">Learn score bug</button>
@@ -176,6 +178,7 @@ function render(s) {
   $("free-space").textContent = `${s.free_gb} GB free. An hour of recording takes about 2 GB.`;
   renderRecordings(s.recordings);
   $("enabled").classList.toggle("on", s.enabled);
+  $("upside-down").classList.toggle("on", s.upside_down);
   if (s.recording) {
     $("rec-name").textContent = s.recording.name;
     $("rec-time").textContent = fmt(s.recording.seconds);
@@ -257,6 +260,7 @@ function refreshImages() {
 }
 
 $("enabled").onclick = () => api("/api/enabled", { enabled: !status.enabled });
+$("upside-down").onclick = () => api("/api/upside-down", { upside_down: !status.upside_down });
 $("say-ad").onclick = () => api("/api/override", { label: "ad" });
 $("say-game").onclick = () => api("/api/override", { label: "game" });
 $("mark-ad").onclick = () => api("/api/mark", { event: "ad_start" });

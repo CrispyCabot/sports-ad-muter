@@ -82,6 +82,7 @@ class RuntimeState:
     preset: str = ""
     manual_corners: list | None = None
     muted: bool = False
+    upside_down: bool = False
 
 
 class StateStore:
