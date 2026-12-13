@@ -65,7 +65,8 @@ def load_signals(path: Path) -> list[Signals]:
     with path.open(newline="") as handle:
         return [
             Signals(t=float(r["t"]), bug_score=float(r["bug_score"]), bug_name=r["bug_name"],
-                    field_share=float(r["field_share"]), lines=int(r["lines"]), brightness=float(r["brightness"]))
+                    field_share=float(r["field_share"]), lines=int(r["lines"]), brightness=float(r["brightness"]),
+                    field_learned=r.get("field_learned", "True") == "True")
             for r in csv.DictReader(handle)
         ]
 

@@ -258,7 +258,7 @@ Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and s
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
-The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, snow and night games all work. A wrong score bug teaches it the wrong colors, so after deleting one, restart the ad muter to start the field color fresh.
+The field color needs no teaching: during the first minutes of each game it samples the field while the score bug is showing, so turf, grass, snow and night games all work. The field only counts once its color is learned (**Field color learned: yes** in **What it sees**). A wrong score bug teaches it the wrong colors, so a score bug that matched during 2 or more ads teaches it nothing, and after deleting one, restart the ad muter to start the field color fresh.
 
 **Field check.** **What it sees** has a second picture: what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 

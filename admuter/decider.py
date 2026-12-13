@@ -56,7 +56,7 @@ class Decider:
         min_share = f.min_share * self.preset.field_scale
         strong_share = f.strong_share * self.preset.field_scale
         lines_ok = not self.sport.lines.enabled or s.lines >= self.sport.lines.min_count
-        field = s.field_share >= strong_share or (s.field_share >= min_share and lines_ok)
+        field = s.field_learned and (s.field_share >= strong_share or (s.field_share >= min_share and lines_ok))
         return bug, field
 
     def update(self, s: Signals) -> str:

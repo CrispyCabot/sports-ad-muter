@@ -8,6 +8,7 @@ from .scorebug import BugLibrary, gradient
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.6
+DOUBTFUL_BUG_AD_MATCHES = 2
 
 
 @dataclass
@@ -18,6 +19,7 @@ class Signals:
     field_share: float
     lines: int
     brightness: float
+    field_learned: bool = True
 
     @property
     def dark(self) -> bool:
@@ -34,7 +36,7 @@ class Detector:
         bug_score, bug_name = self.library.best(gradient(flat_bgr))
         brightness = float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean())
         hsv = to_hsv(flat_bgr)
-        if bug_score >= LEARN_FIELD_BUG_SCORE:
+        if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
             self.field.observe(hsv)
         field_mask = self.field.mask(hsv)
         return Signals(
@@ -44,7 +46,11 @@ class Detector:
             field_share=round(self.field.share(field_mask), 3),
             lines=self.field.lines(hsv, field_mask),
             brightness=round(brightness, 1),
+            field_learned=self.field.learned or not self.sport.field.learn,
         )
+
+    def _doubtful(self, bug_name: str) -> bool:
+        return any(t.name == bug_name and t.ad_matches >= DOUBTFUL_BUG_AD_MATCHES for t in self.library.templates)
 
     def field_view(self, flat_bgr: np.ndarray) -> np.ndarray:
         """The flattened view with what counts as field tinted green and the found field lines in red."""
