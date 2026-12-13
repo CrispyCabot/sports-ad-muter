@@ -24,6 +24,7 @@ from .mute import make_muter
 from .scorebug import BugLibrary, directed_edges
 from .screen import ScreenTracker, draw_corners, order_corners, warp
 from .sports import available_sports, load_sport
+from .version import version
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +105,7 @@ class Controller:
         self.recording: dict | None = None
         self.suggested_name = suggested_name
         self.message = ""
+        self.version = version()
 
         state = self.store.state
         self._load_sport(state.sport or cfg.detector.sport, state.preset or cfg.detector.preset)
@@ -225,6 +227,7 @@ class Controller:
                 "suggested_name": self.suggested_name,
                 "free_gb": round(shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9, 1),
                 "message": self.message,
+                "version": self.version,
             }
 
     def set_enabled(self, enabled: bool) -> None:

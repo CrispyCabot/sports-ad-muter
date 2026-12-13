@@ -15,6 +15,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/cli.py` | All commands (`run`, `record`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`) |
 | `admuter/app.py` | Live `Controller` (camera loop, state, phone page actions) and `Actuator` (mute and music on a worker thread) |
 | `admuter/web.py`, `admuter/static/index.html` | Flask phone page and JSON API |
+| `admuter/version.py` | Version shown at the bottom of the phone page: commit count and short hash of the git checkout (the Pi install is editable, so it runs from the repo) |
 | `admuter/camera.py` | Picamera2 wrapper (imported lazily so the PC needs no Picamera2) and video file frame reader |
 | `admuter/screen.py` | TV corner finding, corner ordering, perspective flattening to 640x360 |
 | `admuter/follow.py` | Measures camera movement from the still room around the TV |

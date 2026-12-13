@@ -31,6 +31,7 @@ def test_phone_page_flow(tmp_path):
     controller = Controller(Config(), tmp_path, FakeCamera())
     client = create_app(controller).test_client()
     assert b"Ad Muter" in client.get("/").data
+    assert client.get("/api/status").json["version"].split()[0].isdigit()
 
     feed(controller, game_screen, 0, 6)
     assert client.get("/api/status").json["screen"] == "found"
