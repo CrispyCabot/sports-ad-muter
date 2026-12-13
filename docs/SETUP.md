@@ -481,6 +481,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | Phone page won't open | Phone must be on the same Wi-Fi. Try the number address from `hostname -I`. Check `admuter run` or the service is running. |
 | Phone page opens on the PC but not the phone | The browser may be forcing `https://`. Try Chrome, or turn off Firefox's HTTPS-Only Mode. Also turn off any VPN on the phone. |
 | "Looking for the TV" stays up | Make sure the TV is on with a bright picture and fully in view, or tap the corners on the phone page. |
+| A recording saves only the `.labels.csv`, with no `.mkv` video | The phone page shows **Video problem** while recording when the video isn't being written. Check that ffmpeg is installed (`ffmpeg -version`), then look at the error with `journalctl --user -u admuter -n 60 --no-pager`, or in the terminal if you used `admuter run`. |
 | Score bug match stays low during the game | Learn the score bug again for that network (step 9) and check the flattened view is straight. |
 | Mutes during replays or close-ups | Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13). |

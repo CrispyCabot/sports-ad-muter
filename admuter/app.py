@@ -28,6 +28,7 @@ from .sports import available_sports, load_sport
 log = logging.getLogger(__name__)
 
 LEARN_BUG_SECONDS = 30
+VIDEO_CHECK_SECONDS = 15
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
 FIND_FRAMES = 15
@@ -199,6 +200,7 @@ class Controller:
                     "name": self.recording["name"],
                     "seconds": round(time.monotonic() - self.recording["started"], 1),
                     "in_ad": self.recording["in_ad"],
+                    "problem": self._recording_problem(),
                 }
             return {
                 "mode": self.mode,
@@ -331,6 +333,7 @@ class Controller:
             self.camera.start_recording(path)
             self.recording = {
                 "name": name,
+                "path": path,
                 "started": time.monotonic(),
                 "events": EventLog(path.with_suffix(".labels.csv")),
                 "in_ad": False,
@@ -344,16 +347,35 @@ class Controller:
         with self.lock:
             if not self.recording:
                 raise RuntimeError("Not recording")
+            problem = self._recording_problem(saving=True)
             self.camera.stop_recording()
-            self.message = f"Saved recording '{self.recording['name']}'."
-            log.info("Stopped recording %s", self.recording["name"])
+            path, name = self.recording["path"], self.recording["name"]
             self.recording = None
+            if path.exists() and path.stat().st_size > 0:
+                self.message = f"Saved recording '{name}'."
+                log.info("Stopped recording %s", name)
+                return
+            path.with_suffix(".labels.csv").unlink(missing_ok=True)
+            path.unlink(missing_ok=True)
+            self.message = f"The video for '{name}' didn't save, so its ad break marks were removed too. {problem or ''}".strip()
+            log.error("Recording %s saved no video: %s", name, problem)
+
+    def _recording_problem(self, saving: bool = False) -> str | None:
+        if not self.recording:
+            return None
+        problem = getattr(self.camera, "recording_problem", lambda: None)()
+        if problem:
+            return problem
+        path = self.recording["path"]
+        if (saving or time.monotonic() - self.recording["started"] > VIDEO_CHECK_SECONDS) and not (path.exists() and path.stat().st_size > 0):
+            return "No video has been written yet."
+        return None
 
     def delete_recording(self, name: str) -> None:
         with self.lock:
             if self.recording and self.recording["name"] == name:
                 raise RuntimeError("Stop this recording before deleting it")
-            if not RECORDING_NAME.match(name) or not (self.recordings_dir / f"{name}.mkv").exists():
+            if not RECORDING_NAME.match(name) or not list(self.recordings_dir.glob(f"{name}.*")):
                 raise ValueError(f"No recording named '{name}'")
             for path in self.recordings_dir.glob(f"{name}.*"):
                 path.unlink()

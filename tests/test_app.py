@@ -73,7 +73,7 @@ def test_recordings_from_phone_page(tmp_path):
     client.post("/api/mark", json={"event": "game_back"})
     assert client.post("/api/record/delete", json={"name": "spot1"}).status_code == 400
     status = client.post("/api/record/stop", json={}).json
-    assert status["recording"] is None and status["recordings"][0]["ad_breaks"] == 1
+    assert status["recording"] is None and status["recordings"][0]["ad_breaks"] == 1, status["message"]
     lines = (tmp_path / "recordings" / "spot1.labels.csv").read_text().splitlines()
     assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")
     assert client.post("/api/record/start", json={"name": "spot1"}).status_code == 400
@@ -87,3 +87,17 @@ def test_power_off_stops_controller(tmp_path):
     assert client.post("/api/power-off").json == {"powering_off": True}
     assert controller.power_off_requested
     assert controller.stop_event.is_set()
+
+
+def test_recording_without_video_is_reported(tmp_path):
+    camera = FakeCamera()
+    camera.stop_recording = lambda: None
+    camera.recording_problem = lambda: "The video writer (ffmpeg) quit with code 1"
+    controller = Controller(Config(), tmp_path, camera)
+    client = create_app(controller).test_client()
+    status = client.post("/api/record/start", json={"name": "spot1"}).json
+    assert "ffmpeg" in status["recording"]["problem"]
+    client.post("/api/mark", json={"event": "ad_start"})
+    status = client.post("/api/record/stop", json={}).json
+    assert "didn't save" in status["message"] and "ffmpeg" in status["message"]
+    assert not list((tmp_path / "recordings").iterdir())

@@ -20,6 +20,8 @@ class PiCamera:
         )
         self.picam2.configure(config)
         self.recording_started: float | None = None
+        self.output = None
+        self.recording_error: str | None = None
 
     def start(self) -> None:
         self.picam2.start()
@@ -37,13 +39,25 @@ class PiCamera:
         from picamera2.outputs import FfmpegOutput
 
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.picam2.start_encoder(H264Encoder(bitrate=self.cfg.record_bitrate), FfmpegOutput(str(path)))
+        self.recording_error = None
+        self.output = FfmpegOutput(str(path))
+        self.output.error_callback = lambda e: setattr(self, "recording_error", f"The video writer stopped ({e})")
+        self.picam2.start_encoder(H264Encoder(bitrate=self.cfg.record_bitrate), self.output)
         self.recording_started = time.monotonic()
+
+    def recording_problem(self) -> str | None:
+        if self.recording_error:
+            return self.recording_error
+        ffmpeg = getattr(self.output, "ffmpeg", None)
+        if ffmpeg is not None and ffmpeg.poll() is not None:
+            return f"The video writer (ffmpeg) quit with code {ffmpeg.returncode}"
+        return None
 
     def stop_recording(self) -> None:
         if self.recording_started is not None:
             self.picam2.stop_encoder()
             self.recording_started = None
+            self.output = None
 
     def stop(self) -> None:
         self.stop_recording()

@@ -50,6 +50,7 @@
       <button class="big" id="mark-game">Game back</button>
     </div>
     <p id="rec-status"></p>
+    <p id="rec-problem" style="color:#e66;font-weight:bold" hidden></p>
     <button id="stop-rec" style="width:100%">Stop and save recording</button>
   </section>
 
@@ -176,6 +177,8 @@ function render(s) {
     $("rec-name").textContent = s.recording.name;
     $("rec-time").textContent = fmt(s.recording.seconds);
     $("rec-status").textContent = s.recording.in_ad ? "Marked as ad break" : "Marked as game";
+    $("rec-problem").hidden = !s.recording.problem;
+    $("rec-problem").textContent = s.recording.problem ? `Video problem: ${s.recording.problem}` : "";
   }
   fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
   fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
