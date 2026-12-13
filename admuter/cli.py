@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import logging
 import sys
 import time
@@ -298,6 +299,32 @@ def cmd_ir(args, cfg, data_dir: Path) -> None:
         muter.unmute()
 
 
+def cmd_tv(args, cfg, data_dir: Path) -> None:
+    from .googletv import find_tvs, pair
+    from .mute import make_muter
+
+    host = args.host or cfg.mute.host
+    if args.tv_command == "find":
+        tvs = find_tvs()
+        if not tvs:
+            raise SystemExit("No Google TV found. Check the TV is on and on the same Wi-Fi as the Pi.")
+        for name, address in tvs.items():
+            print(f"Found {name} at {address}")
+    elif args.tv_command == "pair":
+        print("A code will show on the TV.")
+        asyncio.run(pair(host, data_dir))
+        print("Paired. Turn it on with: admuter config set mute.backend googletv")
+    elif args.tv_command == "test":
+        cfg.mute.backend = "googletv"
+        cfg.mute.host = host
+        muter = make_muter(cfg.mute, data_dir)
+        print("Muting...")
+        muter.mute()
+        time.sleep(4)
+        print("Unmuting...")
+        muter.unmute()
+
+
 def _hostname() -> str:
     import socket
 
@@ -370,6 +397,11 @@ def build_parser() -> argparse.ArgumentParser:
     ir.add_argument("code", nargs="?", default="mute", help="mute, volume_down or volume_up")
     ir.add_argument("--host", help="BroadLink IP address (default: [mute] host in config.toml)")
     ir.set_defaults(func=cmd_ir)
+
+    tv = sub.add_parser("tv", help="pair with and test a Google TV, which mutes over Wi-Fi")
+    tv.add_argument("tv_command", choices=["find", "pair", "test"])
+    tv.add_argument("--host", help="TV IP address (default: [mute] host in config.toml, or the only Google TV found)")
+    tv.set_defaults(func=cmd_tv)
     return parser
 
 

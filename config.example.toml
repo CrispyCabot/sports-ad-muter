@@ -9,11 +9,11 @@ sport = "football"
 preset = "balanced"
 
 [mute]
-# "none" only logs what it would do. Switch to "broadlink" once the IR blaster is set up.
+# "none" only logs what it would do. "broadlink" mutes through the IR blaster; "googletv" mutes a Google TV over Wi-Fi.
 backend = "none"
-# BroadLink IP address, from: admuter ir find
+# BroadLink or Google TV IP address, from: admuter ir find, or admuter tv find. Empty finds it each start.
 host = ""
-# "toggle" presses the remote's mute button; "volume" presses volume down, then the same number of volume up.
+# BroadLink only. "toggle" presses the remote's mute button; "volume" presses volume down, then the same number of volume up.
 mode = "toggle"
 volume_steps = 10
 

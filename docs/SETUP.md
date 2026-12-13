@@ -471,6 +471,34 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
 
 **Placement.** Put the BroadLink on or next to the sound bar, aimed at the TV's IR sensor (usually bottom center of the TV), or at the sound bar's sensor if you taught the sound bar remote.
 
+### Or mute a Google TV over Wi-Fi, with no BroadLink
+
+A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way the Google TV phone remote does it, so no BroadLink is needed. The TV also reports whether it's muted, so it can't end up backwards. If a sound bar is connected with HDMI ARC, muting the TV usually mutes the sound bar too.
+
+1. Turn the TV on. It has to be on the same Wi-Fi network as the Pi.
+2. Check that the Pi can find it:
+
+   ```
+   admuter tv find
+   ```
+
+   It prints the TV's name and address. If it finds exactly one Google TV, you can leave `mute.host` empty. If the house has more than one, set the right one with `admuter config set mute.host <address>`.
+3. Pair the Pi with the TV (once per TV):
+
+   ```
+   admuter tv pair
+   ```
+
+   A code shows on the TV. Type it in and press Enter. The pairing is saved in `~/admuter-data` (`googletv-cert.pem` and `googletv-key.pem`).
+4. Test it:
+
+   ```
+   admuter tv test
+   ```
+
+   The TV should mute, then unmute 4 seconds later.
+5. Turn it on: `admuter config set mute.backend googletv`.
+
 ## 14. Run it for real and start on boot
 
 1. Make the program start by itself whenever the Pi is powered on:
@@ -514,7 +542,7 @@ To turn the Pi off safely, tap **Turn off** on the phone page or run `sudo power
 sudo nmcli connection add type wifi con-name their-wifi ssid "<their Wi-Fi name>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<their Wi-Fi password>"
 ```
 
-**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you set a BroadLink address, clear it with `admuter config reset mute.host` so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`).
+**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you set a BroadLink address, clear it with `admuter config reset mute.host` so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`). With a Google TV, pair the Pi with their TV (`admuter tv pair`), and clear any TV address you set with `admuter config reset mute.host`.
 
 **Camera.** Set it across the room facing the TV. The corners are found by itself; if lamps or glare confuse it, tap the corners on the phone page once (step 7).
 

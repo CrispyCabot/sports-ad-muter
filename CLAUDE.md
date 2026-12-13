@@ -4,7 +4,7 @@ Also follow the global rules in CrispyCabot/agent-rules `CLAUDE.md`.
 
 ## What this is
 
-A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Nothing deploys from this repo; commits go straight to `main`.
+A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster, or over Wi-Fi on a Google TV, and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Nothing deploys from this repo; commits go straight to `main`.
 
 Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands, settings, file locations or the phone page change.
 
@@ -12,7 +12,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 
 | Path | Role |
 | --- | --- |
-| `admuter/cli.py` | All commands (`run`, `record`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`) |
+| `admuter/cli.py` | All commands (`run`, `record`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`, `tv`, `labels`) |
 | `admuter/app.py` | Live `Controller` (camera loop, state, phone page actions) and `Actuator` (mute and music on a worker thread) |
 | `admuter/web.py`, `admuter/static/index.html` | Flask phone page and JSON API |
 | `admuter/version.py` | Version shown at the bottom of the phone page: commit count and short hash of the git checkout (the Pi install is editable, so it runs from the repo) |
@@ -30,6 +30,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
 | `admuter/labeler.py`, `admuter/static/labels.html` | `admuter labels`: PC page to play recordings and edit their ad break marks. Remuxes each `.mkv` to an MP4 in `recordings/.label-previews/` (PyAV, no re-encode, time shifted to start at 0 as OpenCV reads it) so browsers can play and seek it. Saves `time,event` rows and keeps the first version as `<name>.labels.orig.csv`. |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
+| `admuter/googletv.py` | Google TV mute over Wi-Fi with androidtvremote2 (the Google TV phone remote's protocol): zeroconf discovery, pairing, and a muter that reads the TV's muted state and presses mute only when it differs, then waits for the TV to confirm |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
 | `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
 | `scripts/train-picture.py` | Run on the PC: trains `football.npy` on every labeled recording, plus `tests/real/<recording>.npy` trained without that recording |
@@ -54,7 +55,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 
 ## Data folder (`~/admuter-data`)
 
-`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted), `ir_codes.json`, `scorebugs/<sport>/`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
+`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted), `ir_codes.json`, `googletv-cert.pem` + `googletv-key.pem` (Google TV pairing), `scorebugs/<sport>/`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
 
 Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock timestamps from Picamera2's `FfmpegOutput`, so `video_frames` takes times from `CAP_PROP_POS_MSEC`. Evaluate writes `<video>.signals.csv` (cache for `--reuse-signals`), `.timeline.csv` and `.timeline.png` next to the video.
 

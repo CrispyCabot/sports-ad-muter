@@ -8,7 +8,7 @@ from .config import Config, StateStore, load_config
 
 PHONE_OVERRIDES = {("detector", "sport"): "sport", ("detector", "preset"): "preset"}
 FIXED_CHOICES = {
-    ("mute", "backend"): ("none", "broadlink"),
+    ("mute", "backend"): ("none", "broadlink", "googletv"),
     ("mute", "mode"): ("toggle", "volume"),
 }
 RANGES = {

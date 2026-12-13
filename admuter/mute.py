@@ -105,4 +105,8 @@ def make_muter(cfg: MuteConfig, data_dir: Path):
         if cfg.mode not in ("toggle", "volume"):
             raise ValueError("mute.mode must be 'toggle' or 'volume'")
         return BroadlinkMuter(cfg, data_dir / "ir_codes.json")
-    raise ValueError("mute.backend must be 'none' or 'broadlink'")
+    if cfg.backend == "googletv":
+        from .googletv import GoogleTvMuter
+
+        return GoogleTvMuter(cfg, data_dir)
+    raise ValueError("mute.backend must be 'none', 'broadlink' or 'googletv'")
