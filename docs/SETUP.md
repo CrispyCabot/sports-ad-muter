@@ -214,7 +214,7 @@ It prints a line with the phone page address. On your phone (on the same Wi-Fi),
 http://<lastname>-admuter.local:8080
 ```
 
-If the phone can't open it, use the Pi's number address instead. Find it by running `hostname -I` on the Pi (the first number, for example `http://192.168.1.37:8080`).
+Type the whole address, with `http://` at the start and `:8080` at the end. Chrome works best; Firefox's HTTPS-Only Mode blocks the page. If the phone can't open it, use the Pi's number address instead. Find it by running `hostname -I` on the Pi (the first number, for example `http://192.168.1.37:8080`).
 
 On the phone page:
 
@@ -482,6 +482,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | `No cameras available` | Power off, unplug, reseat the ribbon cable with the contacts facing the right way (step 2). |
 | Camera is busy / `Device or resource busy` | Another `admuter` is using the camera. Stop it first (step 7). |
 | Phone page won't open | Phone must be on the same Wi-Fi. Try the number address from `hostname -I`. Check `admuter run` or the service is running. |
+| Phone page opens on the PC but not the phone | The browser may be forcing `https://`. Try Chrome, or turn off Firefox's HTTPS-Only Mode. Also turn off any VPN on the phone. |
 | "Looking for the TV" stays up | Make sure the TV is on with a bright picture and fully in view, or tap the corners on the phone page. |
 | Score bug match stays low during the game | Learn the score bug again for that network (step 9) and check the flattened view is straight. |
 | Mutes during replays or close-ups | Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
