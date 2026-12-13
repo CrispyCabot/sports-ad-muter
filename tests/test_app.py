@@ -67,7 +67,7 @@ def test_recordings_from_phone_page(tmp_path):
     client = create_app(controller).test_client()
     assert client.post("/api/record/start", json={"name": "bad name!"}).status_code == 400
     assert client.post("/api/record/start", json={"name": "spot1"}).json["recording"]["name"] == "spot1"
-    (tmp_path / "recordings" / "spot1.mkv").write_bytes(b"video")
+    (tmp_path / "recordings" / "spot1.mkv").write_bytes(b"v" * 20_000)
     assert client.post("/api/record/start", json={"name": "spot2"}).status_code == 400
     client.post("/api/mark", json={"event": "ad_start"})
     client.post("/api/mark", json={"event": "game_back"})
@@ -92,12 +92,12 @@ def test_power_off_stops_controller(tmp_path):
 def test_recording_without_video_is_reported(tmp_path):
     camera = FakeCamera()
     camera.stop_recording = lambda: None
-    camera.recording_problem = lambda: "The video writer (ffmpeg) quit with code 1"
+    camera.recording_problem = lambda: "The video writer stopped (disk full)"
     controller = Controller(Config(), tmp_path, camera)
     client = create_app(controller).test_client()
     status = client.post("/api/record/start", json={"name": "spot1"}).json
-    assert "ffmpeg" in status["recording"]["problem"]
+    assert "disk full" in status["recording"]["problem"]
     client.post("/api/mark", json={"event": "ad_start"})
     status = client.post("/api/record/stop", json={}).json
-    assert "didn't save" in status["message"] and "ffmpeg" in status["message"]
+    assert "didn't save" in status["message"] and "disk full" in status["message"]
     assert not list((tmp_path / "recordings").iterdir())

@@ -7,7 +7,7 @@ data="$HOME/admuter-data"
 
 echo "Installing system packages (this takes a few minutes)..."
 sudo apt-get update
-sudo apt-get install -y python3-venv python3-picamera2 python3-opencv python3-numpy python3-flask \
+sudo apt-get install -y python3-venv python3-picamera2 python3-av python3-opencv python3-numpy python3-flask \
   python3-cryptography mpv ffmpeg git
 
 echo "Setting up the Python environment..."

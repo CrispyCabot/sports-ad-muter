@@ -36,11 +36,11 @@ class PiCamera:
 
     def start_recording(self, path: Path) -> None:
         from picamera2.encoders import H264Encoder
-        from picamera2.outputs import FfmpegOutput
+        from picamera2.outputs import PyavOutput
 
         path.parent.mkdir(parents=True, exist_ok=True)
         self.recording_error = None
-        self.output = FfmpegOutput(str(path))
+        self.output = PyavOutput(str(path), format="matroska")
         self.output.error_callback = lambda e: setattr(self, "recording_error", f"The video writer stopped ({e})")
         self.picam2.start_encoder(H264Encoder(bitrate=self.cfg.record_bitrate), self.output)
         self.recording_started = time.monotonic()
@@ -48,9 +48,6 @@ class PiCamera:
     def recording_problem(self) -> str | None:
         if self.recording_error:
             return self.recording_error
-        ffmpeg = getattr(self.output, "ffmpeg", None)
-        if ffmpeg is not None and ffmpeg.poll() is not None:
-            return f"The video writer (ffmpeg) quit with code {ffmpeg.returncode}"
         return None
 
     def stop_recording(self) -> None:

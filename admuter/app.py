@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 
 LEARN_BUG_SECONDS = 30
 VIDEO_CHECK_SECONDS = 15
+MIN_VIDEO_BYTES = 10_000
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
 FIND_FRAMES = 15
@@ -351,7 +352,7 @@ class Controller:
             self.camera.stop_recording()
             path, name = self.recording["path"], self.recording["name"]
             self.recording = None
-            if path.exists() and path.stat().st_size > 0:
+            if path.exists() and path.stat().st_size > MIN_VIDEO_BYTES:
                 self.message = f"Saved recording '{name}'."
                 log.info("Stopped recording %s", name)
                 return
@@ -367,7 +368,7 @@ class Controller:
         if problem:
             return problem
         path = self.recording["path"]
-        if (saving or time.monotonic() - self.recording["started"] > VIDEO_CHECK_SECONDS) and not (path.exists() and path.stat().st_size > 0):
+        if (saving or time.monotonic() - self.recording["started"] > VIDEO_CHECK_SECONDS) and not (path.exists() and path.stat().st_size > MIN_VIDEO_BYTES):
             return "No video has been written yet."
         return None
 
