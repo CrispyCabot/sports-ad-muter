@@ -10,7 +10,8 @@ from .camera import video_frames
 from .decider import AD, PRESETS, Decider
 from .detector import Detector, Signals
 from .labels import format_time, in_break
-from .scorebug import BugLibrary, learn
+from .learner import LIMIT_SECONDS, OverlayLearner
+from .scorebug import BugLibrary, BugTemplate
 from .screen import FIND_FRAMES, SETTLE_LOOKS, ScreenTracker, warp
 from .sports import SportProfile
 
@@ -24,12 +25,15 @@ def find_corners_in_video(video: Path, at: float, sample_fps: float) -> np.ndarr
 
 
 def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, sample_fps: float = 2.0,
-                         corners: np.ndarray | None = None):
+                         corners: np.ndarray | None = None) -> list[BugTemplate]:
     corners = corners if corners is not None else find_corners_in_video(video, start, sample_fps)
     if corners is None:
         raise RuntimeError(f"Could not find the TV in {video.name} at {format_time(start)}")
-    flats = [warp(f, corners) for _, f in video_frames(video, sample_fps, start=start, end=start + seconds)]
-    return learn(flats, name)
+    learner = OverlayLearner(name, window=seconds)
+    for t, frame in video_frames(video, sample_fps, start=start, end=start + max(seconds, LIMIT_SECONDS) + 1):
+        if learner.add(warp(frame, corners), t):
+            break
+    return learner.overlays
 
 
 def tv_frames(video: Path, sample_fps: float, refind_minutes: float,

@@ -11,11 +11,11 @@ def run(decider, frames):
     return [decider.update(s) for s in frames]
 
 
-def test_ad_after_four_seconds_without_bug_or_field():
+def test_ad_after_three_seconds_without_bug_or_field():
     d = Decider(load_sport("football"), "balanced")
     states = run(d, [sig(t / 3) for t in range(0, 15)])
     first_ad = next(i for i, s in enumerate(states) if s == AD) / 3
-    assert 3.9 <= first_ad <= 4.4
+    assert 2.9 <= first_ad <= 3.4
 
 
 def test_missing_bug_never_mutes_while_field_shows():
@@ -24,13 +24,13 @@ def test_missing_bug_never_mutes_while_field_shows():
     assert set(states) == {GAME}
 
 
-def test_game_back_after_two_seconds_of_bug():
+def test_game_back_after_a_second_of_bug():
     d = Decider(load_sport("football"), "balanced")
     run(d, [sig(t / 3) for t in range(0, 30)])
     assert d.state == AD
     states = run(d, [sig(10 + t / 3, bug=0.8) for t in range(0, 10)])
     back = next(i for i, s in enumerate(states) if s == GAME) / 3
-    assert 1.9 <= back <= 2.4
+    assert 0.6 <= back <= 1.4
 
 
 def test_brief_flicker_does_not_mute():
@@ -52,3 +52,31 @@ def test_button_hold():
     assert set(run(d, [sig(t) for t in range(0, 59)])) == {GAME}
     run(d, [sig(60 + t / 3) for t in range(0, 15)])
     assert d.state == AD
+
+
+def test_weak_stray_matches_do_not_stop_an_ad_from_muting():
+    d = Decider(load_sport("football"), "balanced")
+    states = run(d, [sig(t / 3, bug=0.52 if t % 6 == 5 else 0.2) for t in range(0, 30)])
+    assert states[-1] == AD
+
+
+def test_weak_but_steady_score_bug_never_mutes():
+    d = Decider(load_sport("football"), "balanced")
+    assert set(run(d, [sig(t / 3, bug=0.51) for t in range(0, 90)])) == {GAME}
+
+
+def test_grass_in_an_ad_does_not_unmute():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3) for t in range(0, 15)])
+    assert set(run(d, [sig(5 + t / 3, field=0.6, lines=4) for t in range(0, 24)])) == {AD}
+
+
+def test_long_steady_field_unmutes_without_a_score_bug():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3) for t in range(0, 15)])
+    assert run(d, [sig(5 + t / 3, field=0.6, lines=4) for t in range(0, 60)])[-1] == GAME
+
+
+def test_skipped_frames_count_as_little_time():
+    d = Decider(load_sport("football"), "balanced")
+    assert run(d, [sig(0, bug=0.8), sig(30)])[-1] == GAME

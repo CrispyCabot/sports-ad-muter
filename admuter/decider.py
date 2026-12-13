@@ -6,33 +6,41 @@ from .sports import SportProfile
 GAME = "game"
 AD = "ad"
 DARK_RESET_SECONDS = 20.0
+ENOUGH = 0.3
+BUG_RAMP = (-0.08, 0.15)
+MAX_STEP = 1.0
 
 
 @dataclass(frozen=True)
 class Preset:
     ad_after: float
     game_after: float
+    field_after: float
     bug_threshold: float
     field_scale: float
 
 
 PRESETS = {
-    "conservative": Preset(ad_after=6.0, game_after=1.5, bug_threshold=0.45, field_scale=0.8),
-    "balanced": Preset(ad_after=4.0, game_after=2.0, bug_threshold=0.5, field_scale=1.0),
-    "aggressive": Preset(ad_after=3.0, game_after=2.5, bug_threshold=0.55, field_scale=1.15),
+    "conservative": Preset(ad_after=5.0, game_after=1.0, field_after=10.0, bug_threshold=0.5, field_scale=0.9),
+    "balanced": Preset(ad_after=3.0, game_after=1.0, field_after=15.0, bug_threshold=0.5, field_scale=1.0),
+    "aggressive": Preset(ad_after=2.0, game_after=1.0, field_after=20.0, bug_threshold=0.5, field_scale=1.15),
 }
 
 
+def ramp(value: float, low: float, high: float) -> float:
+    return min(1.0, max(0.0, (value - low) / (high - low)))
+
+
 class Decider:
-    """Turns per-frame signals into game or ad, with time rules so single odd frames change nothing."""
+    """Keeps a 0 to 1 game level that signals fill and drain. Empty means ad, full means game."""
 
     def __init__(self, sport: SportProfile, preset: str):
         self.sport = sport
         self.set_preset(preset)
         self.state = GAME
         self.reason = "starting"
-        self._not_game_since: float | None = None
-        self._game_since: float | None = None
+        self.level = 1.0
+        self._last_t: float | None = None
         self._dark_since: float | None = None
         self._forced: str | None = None
         self._forced_until = 0.0
@@ -46,21 +54,15 @@ class Decider:
     def force(self, state: str, now: float, hold_seconds: float) -> None:
         self._forced = state
         self._forced_until = now + hold_seconds
-        self.state = state
-        self.reason = "button press"
-        self._not_game_since = self._game_since = None
+        self._switch(state, "button press")
 
     def evidence(self, s: Signals) -> tuple[bool, bool]:
-        bug = s.bug_score >= self.preset.bug_threshold
-        f = self.sport.field
-        min_share = f.min_share * self.preset.field_scale
-        strong_share = f.strong_share * self.preset.field_scale
-        lines_ok = not self.sport.lines.enabled or s.lines >= self.sport.lines.min_count
-        field = s.field_learned and (s.field_share >= strong_share or (s.field_share >= min_share and lines_ok))
-        return bug, field
+        return self._bug(s) >= ENOUGH, self._field(s) >= ENOUGH
 
     def update(self, s: Signals) -> str:
         now = s.t
+        elapsed = min(MAX_STEP, max(0.0, now - self._last_t)) if self._last_t is not None else 0.0
+        self._last_t = now
         if self._forced is not None:
             if now < self._forced_until:
                 return self.state
@@ -69,32 +71,46 @@ class Decider:
         if s.dark:
             self._dark_since = self._dark_since if self._dark_since is not None else now
             if now - self._dark_since >= DARK_RESET_SECONDS:
-                self.state, self.reason = GAME, "screen dark"
-                self._not_game_since = self._game_since = None
+                self._switch(GAME, "screen dark")
                 return self.state
         else:
             self._dark_since = None
 
-        bug, field = self.evidence(s)
-        game_like = (bug or field) and not s.dark
-
-        if self.state == GAME:
-            self._game_since = None
-            if game_like:
-                self._not_game_since = None
-            else:
-                self._not_game_since = self._not_game_since if self._not_game_since is not None else now
-                if now - self._not_game_since >= self.preset.ad_after:
-                    self.state, self.reason = AD, "no score bug and no field"
-                    self._not_game_since = None
-        else:
-            self._not_game_since = None
-            if game_like:
-                self._game_since = self._game_since if self._game_since is not None else now
-                if now - self._game_since >= self.preset.game_after:
-                    self.state = GAME
-                    self.reason = "score bug back" if bug else "field back"
-                    self._game_since = None
-            else:
-                self._game_since = None
+        self.level = min(1.0, max(0.0, self.level + elapsed * self._rate(s)))
+        if self.state == GAME and self.level <= 0:
+            self._switch(AD, "no score bug and no field")
+        elif self.state == AD and self.level >= 1:
+            self._switch(GAME, "score bug back" if self._bug(s) >= ENOUGH else "field back")
         return self.state
+
+    def _switch(self, state: str, reason: str) -> None:
+        self.state, self.reason = state, reason
+        self.level = 1.0 if state == GAME else 0.0
+
+    def _rate(self, s: Signals) -> float:
+        bug, field = (0.0, 0.0) if s.dark else (self._bug(s), self._field(s))
+        p = self.preset
+        if self.state == GAME:
+            shown = 1 - (1 - bug) * (1 - field)
+            if shown >= ENOUGH:
+                return (shown - ENOUGH) / (1 - ENOUGH) / p.game_after
+            return (shown / ENOUGH - 1) / p.ad_after
+        # Ads can be full of grass, so field alone unmutes slowly.
+        if bug >= ENOUGH:
+            return (bug - ENOUGH) / (1 - ENOUGH) / p.game_after
+        if field >= ENOUGH:
+            return (field - ENOUGH) / (1 - ENOUGH) / p.field_after
+        return -1 / p.ad_after
+
+    def _bug(self, s: Signals) -> float:
+        low, high = BUG_RAMP
+        return ramp(s.bug_score, self.preset.bug_threshold + low, self.preset.bug_threshold + high)
+
+    def _field(self, s: Signals) -> float:
+        if not s.field_learned:
+            return 0.0
+        f = self.sport.field
+        min_share, strong_share = (v * self.preset.field_scale for v in (f.min_share, f.strong_share))
+        if self.sport.lines.enabled and s.lines >= self.sport.lines.min_count and s.field_share >= min_share:
+            return 1.0
+        return ramp(s.field_share, min_share / 2, strong_share)

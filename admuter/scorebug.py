@@ -8,15 +8,19 @@ import numpy as np
 
 from .screen import FLAT_H, FLAT_W
 
-SCALES = (0.9, 0.95, 1.0, 1.05, 1.1)
-SEARCH_MARGIN = 0.06
+SCALES = (0.95, 1.0, 1.05)
+SEARCH_MARGIN = 0.045
 MIN_LEARN_FRAMES = 8
 EDGE_CAP = 400.0
 PIECES = 2
+SMALL_WIDTH = 160
+SMALL_PENALTY = 1.35
 STILL_TOLERANCE = 14.0
 MIN_STILL_SHARE = 0.6
 MAX_BUG_WIDTH = 0.8
 MIN_BUG_HEIGHT = 18
+MIN_STRENGTH = 120
+ALONE_LIMIT = 45.0
 TICKER_COVER = 0.45
 TICKER_SIDE = 0.2
 TICKER_TILTS = (0, -8, 8, -16, 16, -24, 24)
@@ -30,38 +34,36 @@ def gradient(flat_bgr: np.ndarray) -> np.ndarray:
     return cv2.magnitude(gx, gy)
 
 
-def _masked_match(window: np.ndarray, template: np.ndarray, mask: np.ndarray) -> float:
-    """Best normalized correlation over the masked pixels only, so the picture behind the bug doesn't count."""
-    count = float(mask.sum())
-    if count < 1:
-        return 0.0
-    centered = (template - (template * mask).sum() / count) * mask
-    energy = float((centered ** 2).sum())
-    if energy < 1e-6:
-        return 0.0
-    product = cv2.matchTemplate(window, centered, cv2.TM_CCORR)
-    total = cv2.matchTemplate(window, mask, cv2.TM_CCORR)
-    squares = cv2.matchTemplate(window * window, mask, cv2.TM_CCORR)
-    spread = np.maximum(squares - total * total / count, 1e-3 * energy)
-    return float((product / np.sqrt(spread * energy)).max())
+def directed_edges(image: np.ndarray) -> np.ndarray:
+    """Edge strength across and down, capped; the direction tells light text on dark from dark text on light."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    gray = cv2.GaussianBlur(gray.astype(np.float32), (5, 5), 0)
+    edges = np.dstack([cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)])
+    size = np.maximum(np.linalg.norm(edges, axis=2, keepdims=True), 1e-3)
+    return edges * (np.minimum(size, EDGE_CAP) / size)
 
 
-def _best_match(frame_edges: np.ndarray, box: tuple[int, int, int, int], edges: np.ndarray) -> float:
+def _best_match(frame: np.ndarray, box: tuple[int, int, int, int], edges: np.ndarray, support: np.ndarray) -> float:
+    """Best agreement over the supported pixels only, so the picture behind the overlay doesn't count."""
     x, y, w, h = box
     mx, my = int(FLAT_W * SEARCH_MARGIN), int(FLAT_H * SEARCH_MARGIN)
-    x0, y0 = max(0, x - mx), max(0, y - my)
-    x1, y1 = min(FLAT_W, x + w + mx), min(FLAT_H, y + h + my)
-    window = np.minimum(frame_edges[y0:y1, x0:x1], EDGE_CAP)
-    edges = np.minimum(edges, EDGE_CAP)
-    support = (edges > 0).astype(np.float32)
+    window = frame[max(0, y - my):y + h + my, max(0, x - mx):x + w + mx]
+    across, down = window[:, :, 0].copy(), window[:, :, 1].copy()
+    energy = across ** 2 + down ** 2
     best = 0.0
     for scale in SCALES:
-        tw, th = max(4, int(round(w * scale))), max(4, int(round(h * scale)))
-        if tw > window.shape[1] or th > window.shape[0]:
+        size = (max(4, int(round(w * scale))), max(4, int(round(h * scale))))
+        if size[0] > window.shape[1] or size[1] > window.shape[0]:
             continue
-        template = cv2.resize(edges, (tw, th), interpolation=cv2.INTER_AREA)
-        mask = (cv2.resize(support, (tw, th), interpolation=cv2.INTER_AREA) > 0.5).astype(np.float32)
-        best = max(best, _masked_match(window, template, mask))
+        mask = (cv2.resize(support, size, interpolation=cv2.INTER_AREA) > 0.5).astype(np.float32)
+        template = cv2.resize(edges, size, interpolation=cv2.INTER_AREA) * mask[:, :, None]
+        template_energy = float((template ** 2).sum())
+        if template_energy < 1e-6:
+            continue
+        agreement = (cv2.matchTemplate(across, template[:, :, 0].copy(), cv2.TM_CCORR)
+                     + cv2.matchTemplate(down, template[:, :, 1].copy(), cv2.TM_CCORR))
+        window_energy = np.maximum(cv2.matchTemplate(energy, mask, cv2.TM_CCORR), 0.05 * template_energy)
+        best = max(best, float((agreement / np.sqrt(window_energy * template_energy)).max()))
     return best
 
 
@@ -72,17 +74,37 @@ class BugTemplate:
     edges: np.ndarray
     preview: np.ndarray
     ad_matches: int = 0
+    extra: bool = False
+    alone_seconds: float = 0.0
+    gone_seconds: float = 0.0
+    saved_seconds: float = 0.0
 
-    def score(self, frame_edges: np.ndarray) -> float:
-        """Average match of the bug's pieces, each free to shift a little, so slightly wrong TV corners don't matter."""
+    @property
+    def trusted(self) -> bool:
+        """An extra that outlasts every other sign of the game is probably on screen during ads too."""
+        return not self.extra or self.alone_seconds < ALONE_LIMIT or self.gone_seconds >= self.alone_seconds
+
+    def __post_init__(self):
+        self.directed = directed_edges(self.preview)
+        self.support = (self.edges > 0).astype(np.float32)
+
+    def score(self, frame: np.ndarray) -> float:
+        """Match against directed_edges of the flattened view.
+
+        A wide bug is matched in pieces, each free to shift a little, so slightly wrong TV corners don't matter.
+        """
         x, y, w, h = self.box
-        cuts = [round(w * i / PIECES) for i in range(PIECES + 1)]
+        small = w < SMALL_WIDTH
+        pieces = 1 if small else PIECES
+        cuts = [round(w * i / pieces) for i in range(pieces + 1)]
         scores = [
-            _best_match(frame_edges, (x + left, y, right - left, h), self.edges[:, left:right])
+            _best_match(frame, (x + left, y, right - left, h), self.directed[:, left:right], self.support[:, left:right])
             for left, right in zip(cuts, cuts[1:])
-            if self.edges[:, left:right].any()
+            if self.support[:, left:right].any()
         ]
-        return float(np.mean(scores)) if scores else 0.0
+        score = float(np.mean(scores)) if scores else 0.0
+        # A small overlay resembles other text by chance more often, so it has to match better for the same score.
+        return max(0.0, 1 - SMALL_PENALTY * (1 - score)) if small else score
 
 
 def _ticker_rows(static: np.ndarray) -> np.ndarray:
@@ -122,14 +144,14 @@ def _ticker_mask(static: np.ndarray) -> np.ndarray:
     return best
 
 
-def learn(flats: list[np.ndarray], name: str) -> BugTemplate | None:
-    """Finds the overlay that stays put while the game moves underneath it.
+def learn_overlays(flats: list[np.ndarray], name: str) -> list[BugTemplate]:
+    """Finds the overlays that stay put while the game moves underneath: the score bug first, then a corner logo.
 
     A pixel counts as still when it matches the median in most frames, so the bug may
-    disappear for part of the window. Overlays spanning nearly the full width are tickers.
+    disappear for part of the window. News tickers are left out.
     """
     if len(flats) < MIN_LEARN_FRAMES:
-        return None
+        return []
     grays = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(np.float32) for f in flats])
     median = np.median(grays, axis=0)
     still_share = (np.abs(grays - median) < STILL_TOLERANCE).mean(axis=0)
@@ -144,26 +166,43 @@ def learn(flats: list[np.ndarray], name: str) -> BugTemplate | None:
     static[_ticker_mask(static) > 0] = 0
     grouped = cv2.dilate(static, cv2.getStructuringElement(cv2.MORPH_RECT, (25, 11)))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
-    best, best_strength = None, 0
+    found = []
     for i in range(1, count):
         x, y, w, h, area = stats[i]
         if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H) or w > MAX_BUG_WIDTH * FLAT_W or h < MIN_BUG_HEIGHT:
             continue
         strength = int(static[labels == i].sum())
-        if strength > best_strength:
-            best, best_strength = (int(x), int(y), int(w), int(h)), strength
-    if best is None or best_strength < 120:
-        return None
-    x, y, w, h = best
-    keep = cv2.dilate(static, np.ones((5, 5), np.uint8))[y:y + h, x:x + w]
-    template_edges = edges[y:y + h, x:x + w] * keep
-    preview = median[y:y + h, x:x + w].astype(np.uint8)
-    return BugTemplate(name=name, box=best, edges=template_edges.astype(np.float32), preview=preview)
+        if strength >= MIN_STRENGTH:
+            found.append((strength, (int(x), int(y), int(w), int(h))))
+    found.sort(reverse=True)
+    boxes = [box for _, box in found[:1]] + [box for _, box in found[1:] if in_corner(box)][:1]
+    kept = cv2.dilate(static, np.ones((5, 5), np.uint8))
+    overlays = []
+    for i, (x, y, w, h) in enumerate(boxes):
+        area = (slice(y, y + h), slice(x, x + w))
+        overlays.append(BugTemplate(
+            name=f"{name}-logo" if i else name,
+            box=(x, y, w, h),
+            edges=(edges[area] * kept[area]).astype(np.float32),
+            preview=median[area].astype(np.uint8),
+            extra=i > 0,
+        ))
+    return overlays
+
+
+def in_corner(box: tuple[int, int, int, int]) -> bool:
+    x, y, w, h = box
+    return not 0.3 < (x + w / 2) / FLAT_W < 0.7 and not 0.25 < (y + h / 2) / FLAT_H < 0.75
 
 
 def safe_name(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", name.strip()).strip("-").lower()
     return cleaned or "scorebug"
+
+
+def best_trusted(scores: list[tuple[BugTemplate, float]]) -> tuple[float, str]:
+    trusted = [(score, template.name) for template, score in scores if template.trusted]
+    return max(trusted, default=(0.0, ""))
 
 
 class BugLibrary:
@@ -189,6 +228,10 @@ class BugLibrary:
                     edges=data["edges"],
                     preview=data["preview"],
                     ad_matches=meta.get("ad_matches", 0),
+                    extra=meta.get("extra", False),
+                    alone_seconds=meta.get("alone_seconds", 0.0),
+                    gone_seconds=meta.get("gone_seconds", 0.0),
+                    saved_seconds=meta.get("alone_seconds", 0.0) + meta.get("gone_seconds", 0.0),
                 )
             )
 
@@ -206,8 +249,19 @@ class BugLibrary:
         return stem
 
     def _save_meta(self, template: BugTemplate) -> None:
-        meta = {"name": template.name, "box": list(template.box), "ad_matches": template.ad_matches}
-        (self.folder / f"{template.name}.json").write_text(json.dumps(meta))
+        meta = {
+            "name": template.name,
+            "box": list(template.box),
+            "ad_matches": template.ad_matches,
+            "extra": template.extra,
+            "alone_seconds": round(template.alone_seconds, 1),
+            "gone_seconds": round(template.gone_seconds, 1),
+        }
+        path = self.folder / f"{template.name}.json"
+        partial = path.with_suffix(".partial")
+        partial.write_text(json.dumps(meta))
+        partial.replace(path)
+        template.saved_seconds = template.alone_seconds + template.gone_seconds
 
     def get(self, name: str) -> BugTemplate:
         for template in self.templates:
@@ -221,20 +275,24 @@ class BugLibrary:
         for suffix in (".json", ".npz", ".png"):
             (self.folder / f"{name}{suffix}").unlink(missing_ok=True)
 
-    def note_ad(self, frame_edges: np.ndarray, threshold: float) -> list[str]:
+    def note_ad(self, frame: np.ndarray, threshold: float) -> list[str]:
         """Counts the bugs that still match while someone says an ad is on; those are likely not score bugs."""
         hits = []
         for template in self.templates:
-            if template.score(frame_edges) >= threshold:
+            if template.score(frame) >= threshold:
                 template.ad_matches += 1
                 self._save_meta(template)
                 hits.append(template.name)
         return hits
 
-    def best(self, frame_edges: np.ndarray) -> tuple[float, str]:
-        best_score, best_name = 0.0, ""
+    def save_trust(self) -> None:
         for template in self.templates:
-            score = template.score(frame_edges)
-            if score > best_score:
-                best_score, best_name = score, template.name
-        return best_score, best_name
+            timed = template.alone_seconds + template.gone_seconds
+            if template.extra and abs(timed - template.saved_seconds) >= 10:
+                self._save_meta(template)
+
+    def scores(self, frame: np.ndarray) -> list[tuple[BugTemplate, float]]:
+        return [(template, template.score(frame)) for template in self.templates]
+
+    def best(self, frame: np.ndarray) -> tuple[float, str]:
+        return best_trusted(self.scores(frame))

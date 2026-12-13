@@ -101,3 +101,14 @@ def living_room(screen: np.ndarray, t: float, corners=TRUE_CORNERS) -> np.ndarra
     cv2.rectangle(room, (40, 420), (240, 540), (int(120 + 100 * np.sin(t * 3)), 90, 40), -1)
     room[tv > 0] = frame[tv > 0]
     return room
+
+
+def moved_camera(frame: np.ndarray, dx: float, dy: float) -> np.ndarray:
+    h, w = frame.shape[:2]
+    return cv2.warpAffine(frame, np.float32([[1, 0, dx], [0, 1, dy]]), (w, h), borderMode=cv2.BORDER_REPLICATE)
+
+
+def corner_logo(img: np.ndarray) -> np.ndarray:
+    cv2.putText(img, "TV SPORTS", (525, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
+    cv2.putText(img, "WEEK 13", (540, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 2)
+    return img

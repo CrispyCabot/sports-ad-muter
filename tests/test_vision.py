@@ -3,11 +3,16 @@ import numpy as np
 
 from admuter.detector import Detector
 from admuter.field import FieldModel, to_hsv
-from admuter.scorebug import BugLibrary, gradient, learn
+from admuter.scorebug import BugLibrary, directed_edges, learn_overlays
 from admuter.screen import MOVE_LOOKS, ScreenTracker, find_screen, order_corners, warp
 from admuter.sports import load_sport
-from synthetic import (BUG_BOX, CAMERA_GREEN, TICKER_BUG_BOX, TRUE_CORNERS, ad_screen, busy_screen, copy_bug, film,
-                       game_screen, living_room, ticker_game)
+from synthetic import (BUG_BOX, CAMERA_GREEN, TICKER_BUG_BOX, TRUE_CORNERS, ad_screen, busy_screen, copy_bug, corner_logo,
+                       film, game_screen, living_room, moved_camera, ticker_game)
+
+
+def learn(flats, name):
+    overlays = learn_overlays(flats, name)
+    return overlays[0] if overlays else None
 
 
 def test_finds_tv_corners():
@@ -39,8 +44,8 @@ def test_learns_and_matches_score_bug(tmp_path):
     library = BugLibrary(tmp_path)
     library.add(template)
     reloaded = BugLibrary(tmp_path)
-    game_scores = [reloaded.best(gradient(f))[0] for f in _flats(game_screen, [20.1, 31.7, 44.2])]
-    ad_scores = [reloaded.best(gradient(f))[0] for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
+    game_scores = [reloaded.best(directed_edges(f))[0] for f in _flats(game_screen, [20.1, 31.7, 44.2])]
+    ad_scores = [reloaded.best(directed_edges(f))[0] for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
     assert min(game_scores) > 0.6
     assert max(ad_scores) < 0.4
 
@@ -76,7 +81,7 @@ def test_delete_and_ad_matches(tmp_path):
     template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "cbs")
     library = BugLibrary(tmp_path)
     name = library.add(template)
-    assert library.note_ad(gradient(_flats(game_screen, [30.0])[0]), 0.5) == [name]
+    assert library.note_ad(directed_edges(_flats(game_screen, [30.0])[0]), 0.5) == [name]
     assert BugLibrary(tmp_path).templates[0].ad_matches == 1
     library.remove(name)
     assert not BugLibrary(tmp_path).templates
@@ -109,9 +114,9 @@ def test_learn_never_returns_the_ticker():
 
 def test_score_bug_matches_over_a_busy_picture():
     template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "test")
-    over_crowd = [template.score(gradient(f)) for f in
+    over_crowd = [template.score(directed_edges(f)) for f in
                   _flats(lambda t: copy_bug(game_screen(t), busy_screen(t)), [20.1, 31.7, 44.2])]
-    crowd_only = [template.score(gradient(f)) for f in _flats(busy_screen, [20.1, 31.7, 44.2])]
+    crowd_only = [template.score(directed_edges(f)) for f in _flats(busy_screen, [20.1, 31.7, 44.2])]
     assert min(over_crowd) > 0.6
     assert max(crowd_only) < 0.45
 
@@ -198,7 +203,7 @@ def test_tracker_accepts_a_moved_camera_after_repeated_looks():
 def test_score_bug_matches_when_corners_are_slightly_off():
     template = learn(_flats(game_screen, np.arange(0, 12, 0.5)), "test")
     off = TRUE_CORNERS + np.float32([[35, 0], [0, 0], [20, 14], [-25, 10]])
-    scores = [template.score(gradient(warp(film(game_screen(t), seed=1), off))) for t in (20.1, 31.7, 44.2)]
+    scores = [template.score(directed_edges(warp(film(game_screen(t), seed=1), off))) for t in (20.1, 31.7, 44.2)]
     assert min(scores) > 0.6
 
 
@@ -231,3 +236,92 @@ def test_learn_ignores_a_thin_strip_of_tv_frame():
         return screen
 
     assert learn(_flats(framed, np.arange(0, 15, 0.5)), "test") is None
+
+
+def _watch_room(tracker, shift, start, seconds):
+    for i in range(int(seconds * 3)):
+        t = start + i / 3
+        tracker.update(moved_camera(living_room(game_screen(t), t), *shift), t)
+
+
+def test_tracker_follows_a_bump_without_waiting_for_the_next_find():
+    tracker = ScreenTracker(refind_seconds=10_000)
+    _watch_room(tracker, (0, 0), 0, 16)
+    before = tracker.corners.copy()
+    _watch_room(tracker, (12, -30), 16, 3)
+    assert np.abs(tracker.corners - before - np.float32([12, -30])).max() < 2
+
+
+def test_hand_set_corners_follow_the_camera():
+    tracker = ScreenTracker(refind_seconds=10_000)
+    tracker.pin(TRUE_CORNERS)
+    _watch_room(tracker, (0, 0), 0, 2)
+    assert np.abs(tracker.corners - TRUE_CORNERS).max() < 1
+    _watch_room(tracker, (-9, 14), 2, 3)
+    assert np.abs(tracker.corners - TRUE_CORNERS - np.float32([-9, 14])).max() < 2
+
+
+def _logo_game(t):
+    return corner_logo(game_screen(t))
+
+
+def test_learns_the_corner_logo_along_with_the_score_bug():
+    overlays = learn_overlays(_flats(_logo_game, np.arange(0, 15, 0.5)), "cbs")
+    assert [o.name for o in overlays] == ["cbs", "cbs-logo"]
+    assert [o.extra for o in overlays] == [False, True]
+    x, y, w, h = overlays[1].box
+    assert x > 480 and y < 40
+
+
+def _watch(detector, screen_fn, start, seconds):
+    for i in range(int(seconds * 3)):
+        t = start + i / 3
+        signals = detector.analyze(_flats(screen_fn, [t])[0], t)
+    return signals
+
+
+def _logo_library(folder):
+    library = BugLibrary(folder)
+    for overlay in learn_overlays(_flats(_logo_game, np.arange(0, 15, 0.5)), "cbs"):
+        library.add(overlay)
+    return library
+
+
+def test_logo_shows_the_game_while_the_score_is_hidden(tmp_path):
+    detector = Detector(load_sport("football"), _logo_library(tmp_path))
+    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 0, 10)
+    assert signals.bug_name == "cbs-logo" and signals.bug_score > 0.5
+
+
+def test_logo_that_stays_up_through_an_ad_break_stops_counting(tmp_path):
+    library = _logo_library(tmp_path)
+    detector = Detector(load_sport("football"), library)
+    _watch(detector, _logo_game, 0, 10)
+    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 10, 60)
+    assert signals.bug_score < 0.5
+    library.save_trust()
+    assert not next(t for t in BugLibrary(tmp_path).templates if t.extra).trusted
+
+
+def test_logo_that_leaves_during_ads_stays_trusted(tmp_path):
+    library = _logo_library(tmp_path)
+    detector = Detector(load_sport("football"), library)
+    _watch(detector, ad_screen, 0, 70)
+    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 70, 55)
+    assert signals.bug_score > 0.5
+
+
+def test_logo_is_told_apart_from_other_text_in_the_same_corner(tmp_path):
+    logo = next(t for t in _logo_library(tmp_path).templates if t.extra)
+
+    def other_text(t):
+        screen = ad_screen(t)
+        cv2.rectangle(screen, (515, 8), (625, 50), (30, 30, 30), -1)
+        cv2.putText(screen, ("BUY TODAY", "CALL NOW!", "SAVE BIG$")[int(t) % 3], (525, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
+        cv2.putText(screen, ("OFFER 9", "50% OFF", "FREE TV")[int(t) % 3], (540, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 2)
+        return screen
+
+    shown = [logo.score(directed_edges(f)) for f in _flats(lambda t: corner_logo(busy_screen(t) // 3), [20.1, 31.7, 44.2])]
+    others = [logo.score(directed_edges(f)) for f in _flats(other_text, [3.2, 4.2, 5.2])]
+    assert min(shown) > 0.6
+    assert max(others) < 0.5

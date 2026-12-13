@@ -200,7 +200,7 @@ The Pi finds the TV's four corners by itself and straightens the picture, so the
 
 - Put the camera **across the room, facing the TV as straight on as you can**, roughly level with the middle of the screen. A shelf, the back of the couch, or a 3D printed bracket on the back wall all work.
 - The **whole TV should be in view** with a little wall around it, and the TV should fill at least a third of the picture's width. A TV that touches the edge of the camera's picture isn't found.
-- **Fix the camera firmly in place.** The Pi follows a slow sag by looking for the TV again every few minutes, but a bump throws it off until the next look.
+- **Fix the camera firmly in place.** The Pi follows a slow sag or a small bump by watching the room around the TV, but not a camera that has been turned or moved to another spot.
 - Avoid lamps or windows that reflect in the screen.
 - Don't mount it right under or right over the TV; looking up or down at a steep angle makes the score hard to read.
 - The camera focuses by itself.
@@ -223,7 +223,7 @@ On the phone page:
 
 - Open **What it sees**. The flattened TV view should show just the TV picture, square and straight, with no wall around it.
 - If it shows the wrong thing, open **TV corners**, tap the TV's corners in order (top left, top right, bottom right, bottom left) on the camera picture, then tap **Save corners**. **Find automatically** goes back to automatic.
-- Use automatic when it works. Corners set by hand stay where they were tapped, so they go wrong if the camera moves. After moving the camera, tap **Find automatically**, with the game on rather than an ad.
+- Use automatic when it works. Corners set by hand follow small camera movements, but not a move to another spot. After moving the camera, tap **Find automatically**, with the game on rather than an ad.
 
 Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
 
@@ -243,20 +243,22 @@ A new sport is added with a new profile file; see "Adding a sport" in the README
 
 The **Sensitivity** setting next to it picks how eager it is:
 
-- **Conservative:** waits about 6 seconds before muting; fewest wrong mutes.
-- **Balanced:** about 4 seconds. Start here.
-- **Aggressive:** about 3 seconds; catches ads sooner but mutes by mistake more often.
+- **Conservative:** waits about 5 seconds before muting; fewest wrong mutes.
+- **Balanced:** about 3 seconds. Start here.
+- **Aggressive:** about 2 seconds; catches ads sooner but mutes by mistake more often.
 
 ## 9. Teach it the score bug
 
-The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves.
+The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves. It learns a small network logo in a corner the same way, if there is one. The logo often stays up during replays, crowd shots and close-ups when the score is hidden, so it prevents most wrong mutes.
 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
-3. Keep the game on screen for 30 seconds. Pick a stretch of normal play with the score showing the whole time. A few seconds without it is fine, but if it's hidden for much of the 30 seconds (replays, crowd shots), something else gets learned, such as a faint network logo in a corner.
-4. The page lists the learned score bug with a picture of what it learned. Check that the picture is the score and clock, not a news ticker or a logo, and that it doesn't include a piece of a ticker. If it's wrong, delete it and learn again. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score is showing and low (under 0.4) during ads.
+3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped.
+4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and the corner logo as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. If the network shows a corner logo and no `-logo` was learned, learn once more at another moment in the game. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score or logo is showing and low (mostly under 0.4) during ads.
 
 **Learn one before relying on it.** With no score bug learned, the field color can't be learned either, so nothing counts as the game and everything gets muted.
+
+**Logos that stay up during ads.** A logo that turns out to stay on screen through ad breaks is marked "ignored, stays up during ads" and stops counting. Nothing needs to be done about it.
 
 **Bad learning.** Each learned score bug in **Settings** has a **Delete** button. When you tap **This is an ad** and a score bug still matches, it's counted next to that score bug ("matched during 2 ads"); that usually means it learned something that stays on screen during ads, like a ticker, so delete it and learn again. From the Pi's command line, `admuter bugs` lists them and `admuter bugs delete cbs` deletes one. Bars that run across the whole screen, like the NFL Network ticker, are skipped when learning, along with everything between them and the edge of the screen.
 
@@ -350,7 +352,7 @@ scp -r "${env:ADMUTER_PI}:admuter-data/scorebugs" $HOME\admuter-data\
 admuter evaluate $HOME\admuter-data\recordings\bengals-spot1.mkv
 ```
 
-If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the score stays on screen for the next 30 seconds; it learns one from the recording first. Without it, one is learned 30 seconds into the first stretch of game. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
+If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the game is on with the score showing, at least 2 minutes before an ad break; it learns the score bug and corner logo from the recording first. Without it, one is learned 30 seconds into the first stretch of game. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
 
 The score bug it learns is saved and used again in later runs. To start over, delete it with `admuter bugs delete <name>` (`admuter bugs` lists the names).
 
@@ -513,7 +515,7 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | Score bug match stays low during the game | Check the flattened view is straight (step 7), then delete the score bug and learn it again for that network (step 9). |
 | Ads never get muted | Look at the score bug's picture in **Settings**. If it isn't the score and clock, delete it and learn again (step 9). |
 | Everything gets muted, even the game | No good score bug is learned yet, or the field color isn't (**Field color learned** in **What it sees**). Learn the score bug (step 9). |
-| Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and no grass shows, like a crowd shot. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
+| Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and no grass shows, like a crowd shot. Check in **Settings** that a corner logo was learned (a name ending in `-logo`) if the network shows one, and learn again if not (step 9). Otherwise try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13). |
 | No music | Check the speaker with the `mpv` test in step 12, and that `admuter config get music.source` shows a folder that has songs. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |

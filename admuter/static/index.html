@@ -229,7 +229,7 @@ function renderBugs(bugs) {
     <div style="margin:10px 0">
       <img src="/scorebug/${encodeURIComponent(b.name)}.png?t=${Date.now()}" alt="${b.name}" style="max-height:48px; width:auto">
       <div class="row" style="align-items:center">
-        <span>${b.name}${b.ad_matches ? ` <span class="no">matched during ${b.ad_matches} ad${b.ad_matches > 1 ? "s" : ""}</span>` : ""}</span>
+        <span>${b.name}${b.ad_matches ? ` <span class="no">matched during ${b.ad_matches} ad${b.ad_matches > 1 ? "s" : ""}</span>` : ""}${b.ignored ? ` <span class="no">ignored, stays up during ads</span>` : ""}</span>
         <button data-delete-bug="${b.name}">Delete</button>
       </div>
     </div>`).join("");

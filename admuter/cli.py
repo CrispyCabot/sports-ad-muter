@@ -72,11 +72,12 @@ def cmd_learn_bug(args, cfg, data_dir: Path) -> None:
     from .scorebug import BugLibrary
 
     sport = args.sport or cfg.detector.sport
-    template = learn_bug_from_video(Path(args.video), parse_time(args.at), args.seconds, args.name, corners=_corners(args.corners))
-    if template is None:
+    overlays = learn_bug_from_video(Path(args.video), parse_time(args.at), args.seconds, args.name, corners=_corners(args.corners))
+    if not overlays:
         raise SystemExit("No score bug found there. Pick a time when the game is on with the score showing.")
-    saved = BugLibrary(data_dir / "scorebugs" / sport).add(template)
-    print(f"Saved score bug '{saved}' for {sport} in {data_dir / 'scorebugs' / sport}")
+    library = BugLibrary(data_dir / "scorebugs" / sport)
+    for overlay in overlays:
+        print(f"Saved {'corner logo' if overlay.extra else 'score bug'} '{library.add(overlay)}' for {sport} in {library.folder}")
 
 
 def cmd_export(args, cfg, data_dir: Path) -> None:
@@ -137,11 +138,11 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
         if learn_at is not None:
             print(f"No score bugs saved for {sport.key} yet, learning one from the game at {format_time(learn_at)}")
     if learn_at is not None:
-        template = learn_bug_from_video(video, learn_at, 30, video.stem, corners=corners)
-        if template is None:
+        overlays = learn_bug_from_video(video, learn_at, 30, video.stem, corners=corners)
+        if not overlays:
             print("Could not learn a score bug there; continuing with the field check only.")
-        else:
-            print(f"Saved score bug '{library.add(template)}'")
+        for overlay in overlays:
+            print(f"Saved {'corner logo' if overlay.extra else 'score bug'} '{library.add(overlay)}'")
     if not library.templates:
         print("Warning: no score bugs known, so only the field check runs.")
 
@@ -204,7 +205,8 @@ def cmd_bugs(args, cfg, data_dir: Path) -> None:
         print(f"No score bugs learned for {sport}.")
     for template in library.templates:
         note = f"  (matched during {template.ad_matches} ads)" if template.ad_matches else ""
-        print(f"{template.name}{note}")
+        ignored = "" if template.trusted else "  (ignored: stays on screen during ads)"
+        print(f"{template.name}{note}{ignored}")
 
 
 def _restart_service_if_running() -> None:

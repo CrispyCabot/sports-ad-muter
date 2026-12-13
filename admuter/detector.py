@@ -4,11 +4,13 @@ import cv2
 import numpy as np
 
 from .field import FieldModel, to_hsv
-from .scorebug import BugLibrary, gradient
+from .scorebug import BugLibrary, BugTemplate, best_trusted, directed_edges
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.55
 DOUBTFUL_BUG_AD_MATCHES = 2
+SHOWING = 0.5
+GONE = 0.45
 
 
 @dataclass
@@ -31,23 +33,40 @@ class Detector:
         self.sport = sport
         self.library = library
         self.field = FieldModel(sport)
+        self.last_t: float | None = None
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
-        bug_score, bug_name = self.library.best(gradient(flat_bgr))
+        scores = self.library.scores(directed_edges(flat_bgr))
+        bug_score, bug_name = best_trusted(scores)
         brightness = float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean())
         hsv = to_hsv(flat_bgr)
         if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
             self.field.observe(hsv)
         field_mask = self.field.mask(hsv)
+        field_share = self.field.share(field_mask)
+        self._weigh_extras(scores, field_share, t)
         return Signals(
             t=t,
             bug_score=round(bug_score, 3),
             bug_name=bug_name,
-            field_share=round(self.field.share(field_mask), 3),
+            field_share=round(field_share, 3),
             lines=self.field.lines(hsv, field_mask),
             brightness=round(brightness, 1),
             field_learned=self.field.learned or not self.sport.field.learn,
         )
+
+    def _weigh_extras(self, scores: list[tuple[BugTemplate, float]], field_share: float, t: float) -> None:
+        """While nothing else shows a game, times how long each extra overlay stays up and how long it's gone."""
+        elapsed = min(1.0, max(0.0, t - self.last_t)) if self.last_t is not None else 0.0
+        self.last_t = t
+        field_shows = self.field.learned and field_share >= self.sport.field.min_share
+        if field_shows or any(score >= SHOWING for template, score in scores if not template.extra):
+            return
+        for template, score in scores:
+            if template.extra and score >= SHOWING:
+                template.alone_seconds += elapsed
+            elif template.extra and score < GONE:
+                template.gone_seconds += elapsed
 
     def _doubtful(self, bug_name: str) -> bool:
         return any(t.name == bug_name and t.ad_matches >= DOUBTFUL_BUG_AD_MATCHES for t in self.library.templates)

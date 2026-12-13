@@ -18,19 +18,20 @@ from .config import Config, StateStore
 from .decider import AD, GAME, PRESETS, Decider
 from .detector import Detector, Signals
 from .labels import EventLog
+from .learner import OverlayLearner
 from .music import make_music
 from .mute import make_muter
-from .scorebug import BugLibrary, gradient, learn
+from .scorebug import BugLibrary, directed_edges
 from .screen import ScreenTracker, draw_corners, order_corners, warp
 from .sports import available_sports, load_sport
 
 log = logging.getLogger(__name__)
 
-LEARN_BUG_SECONDS = 30
 VIDEO_CHECK_SECONDS = 15
 MIN_VIDEO_BYTES = 10_000
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
+SAVE_TRUST_SECONDS = 60.0
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
@@ -106,12 +107,15 @@ class Controller:
 
         state = self.store.state
         self._load_sport(state.sport or cfg.detector.sport, state.preset or cfg.detector.preset)
-        self.corners = np.array(state.manual_corners, dtype=np.float32) if state.manual_corners else None
         self.tracker = ScreenTracker(cfg.screen.refind_minutes * 60)
+        if state.manual_corners:
+            self.tracker.pin(np.array(state.manual_corners, dtype=np.float32))
+        self.corners = self.tracker.corners
         self.latest_frame: np.ndarray | None = None
         self.latest_flat: np.ndarray | None = None
         self.latest_signals: Signals | None = None
-        self.learning: dict | None = None
+        self.learning: OverlayLearner | None = None
+        self.trust_saved_at = 0.0
         self.actuator = Actuator(cfg, data_dir, self.store) if muting else None
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
@@ -150,10 +154,9 @@ class Controller:
     def step(self, frame: np.ndarray, now: float) -> None:
         with self.lock:
             self.latest_frame = frame
-            if self.store.state.manual_corners is None:
-                self.corners = self.tracker.update(frame, now)
-                if self.corners is None and self.tracker.looked:
-                    self.message = "Looking for the TV. Make sure the game is on, or set the corners by hand."
+            self.corners = self.tracker.update(frame, now)
+            if self.corners is None and self.tracker.looked:
+                self.message = "Looking for the TV. Make sure the game is on, or set the corners by hand."
             if self.corners is None:
                 return
             flat = warp(frame, self.corners)
@@ -161,6 +164,9 @@ class Controller:
             self._learn_step(flat, now)
             signals = self.detector.analyze(flat, now)
             self.latest_signals = signals
+            if now - self.trust_saved_at >= SAVE_TRUST_SECONDS:
+                self.library.save_trust()
+                self.trust_saved_at = now
             previous = self.decider.state
             state = self.decider.update(signals)
             if self.actuator:
@@ -171,15 +177,14 @@ class Controller:
     def _learn_step(self, flat: np.ndarray, now: float) -> None:
         if not self.learning:
             return
-        self.learning["frames"].append(flat)
-        if now < self.learning["until"]:
+        if not self.learning.add(flat, now):
             return
-        template = learn(self.learning["frames"], self.learning["name"])
-        if template is None:
+        overlays = self.learning.overlays
+        if not overlays:
             self.message = "Could not find a score bug. Try again while the game is on with the score showing."
         else:
-            saved = self.library.add(template)
-            self.message = f"Learned score bug '{saved}'."
+            names = " and ".join(f"'{self.library.add(overlay)}'" for overlay in overlays)
+            self.message = f"Learned {names}."
         self.learning = None
 
     def status(self) -> dict:
@@ -206,9 +211,9 @@ class Controller:
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
                 "signals": asdict(s) | {"bug_ok": bug_ok, "field_ok": field_ok} if s else None,
                 "score_bugs": [t.name for t in self.library.templates],
-                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches} for t in self.library.templates],
+                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not t.trusted} for t in self.library.templates],
                 "field_learned": self.detector.field.learned,
-                "learning": None if not self.learning else max(0, round(self.learning["until"] - time.monotonic())),
+                "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,
                 "recordings": self.list_recordings(),
                 "suggested_name": self.suggested_name,
@@ -254,7 +259,7 @@ class Controller:
     def _note_bugs_during_ad(self) -> None:
         if self.latest_flat is None:
             return
-        hits = self.library.note_ad(gradient(self.latest_flat), self.decider.preset.bug_threshold)
+        hits = self.library.note_ad(directed_edges(self.latest_flat), self.decider.preset.bug_threshold)
         if hits:
             self.message = (
                 f"Score bug '{hits[0]}' still matches during this ad, so it may be something else on screen. "
@@ -292,6 +297,7 @@ class Controller:
             else:
                 corners = order_corners(np.array(points, dtype=np.float32))
                 self.store.state.manual_corners = corners.tolist()
+                self.tracker.pin(corners)
                 self.corners = corners
                 self.message = "TV corners saved."
             self.store.save()
@@ -300,8 +306,8 @@ class Controller:
         with self.lock:
             if self.corners is None:
                 raise RuntimeError("The TV hasn't been found yet")
-            self.learning = {"name": name or "scorebug", "frames": [], "until": time.monotonic() + LEARN_BUG_SECONDS}
-            self.message = f"Watching the game for {LEARN_BUG_SECONDS} seconds to learn the score bug."
+            self.learning = OverlayLearner(name or "scorebug")
+            self.message = "Learning the score bug and corner logo. Keep the game on for 2 minutes."
 
     def mark(self, event: str) -> None:
         with self.lock:

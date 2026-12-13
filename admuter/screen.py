@@ -1,12 +1,16 @@
 import cv2
 import numpy as np
 
+from .follow import RoomReference
+
 FLAT_W, FLAT_H = 640, 360
 ANALYSIS_W = 480
 FIND_FRAMES = 15
 MOVE_LOOKS = 24
 SETTLE_LOOKS = 3
+KEPT_LOOKS = 9
 MOTION = 6.0
+FOLLOW_SECONDS = 0.6
 
 
 def order_corners(points: np.ndarray) -> np.ndarray:
@@ -144,7 +148,7 @@ def _same_place(old: np.ndarray, new: np.ndarray, shape: tuple[int, int]) -> boo
 
 
 class ScreenTracker:
-    """Keeps the TV's corners current as the median of a few looks.
+    """Keeps the TV's corners current: finds them now and then, and follows camera movement in between.
 
     A very different spot is only believed after MOVE_LOOKS looks in a row agree on it.
     """
@@ -155,15 +159,29 @@ class ScreenTracker:
 
     def reset(self) -> None:
         self.corners: np.ndarray | None = None
+        self.pinned = False
+        self.base: np.ndarray | None = None
+        self.room: RoomReference | None = None
+        self.shift = np.zeros(2, np.float32)
+        self.following = False
+        self.followed_at = float("-inf")
         self.settled_at: float | None = None
         self.recent: list[np.ndarray] = []
         self.agreeing: list[np.ndarray] = []
+        self.new_looks = 0
         self.elsewhere: np.ndarray | None = None
         self.elsewhere_looks = 0
         self.looked = False
 
+    def pin(self, corners: np.ndarray) -> None:
+        """Uses corners set by hand instead of finding them."""
+        self.reset()
+        self.pinned = True
+        self.base = self.corners = order_corners(corners)
+
     def update(self, frame: np.ndarray, now: float) -> np.ndarray | None:
-        if self.settled_at is not None and now - self.settled_at <= self.refind_seconds:
+        self._follow(frame, now)
+        if self.pinned or (self.settled_at is not None and now - self.settled_at <= self.refind_seconds):
             return self.corners
         self.recent.append(frame)
         if len(self.recent) < FIND_FRAMES:
@@ -172,10 +190,29 @@ class ScreenTracker:
         self.recent = []
         self.looked = True
         if found is not None:
-            self._consider(order_corners(found), frame.shape[:2], now)
+            self._consider(order_corners(found), frame, now)
         return self.corners
 
-    def _consider(self, found: np.ndarray, shape: tuple[int, int], now: float) -> None:
+    def _follow(self, frame: np.ndarray, now: float) -> None:
+        if self.base is None or now - self.followed_at < FOLLOW_SECONDS:
+            return
+        self.followed_at = now
+        if self.room is None:
+            self.room = RoomReference(frame, self.base)
+            return
+        shift = self.room.shift(frame)
+        self.following = shift is not None
+        if shift is not None:
+            self.shift = shift
+            self.corners = self.base + shift
+
+    def _place(self, corners: np.ndarray, frame: np.ndarray) -> None:
+        self.base = self.corners = corners
+        self.shift = np.zeros(2, np.float32)
+        self.room = RoomReference(frame, corners)
+
+    def _consider(self, found: np.ndarray, frame: np.ndarray, now: float) -> None:
+        shape = frame.shape[:2]
         if self.corners is not None and not _same_place(self.corners, found, shape):
             again = self.elsewhere is not None and _same_place(self.elsewhere, found, shape)
             self.elsewhere_looks = self.elsewhere_looks + 1 if again else 1
@@ -184,12 +221,17 @@ class ScreenTracker:
                 return
             self.corners = None
         if self.corners is None:
-            self.corners, self.agreeing = found, []
+            self._place(found, frame)
+            self.agreeing, self.new_looks = [], 0
         self.elsewhere, self.elsewhere_looks = None, 0
-        self.agreeing.append(found)
-        if len(self.agreeing) >= SETTLE_LOOKS:
-            self.corners = np.median(self.agreeing, axis=0).astype(np.float32)
-            self.settled_at, self.agreeing = now, []
+        self.agreeing = [*self.agreeing, found - self.shift][-KEPT_LOOKS:]
+        self.new_looks += 1
+        if self.new_looks >= SETTLE_LOOKS:
+            # Without a recognizable room the shift is unknown, so older looks may be out of date.
+            looks = self.agreeing if self.following else self.agreeing[-SETTLE_LOOKS:]
+            self.agreeing = [look + self.shift for look in looks]
+            self._place(np.median(self.agreeing, axis=0).astype(np.float32), frame)
+            self.settled_at, self.new_looks = now, 0
 
 
 def draw_corners(frame: np.ndarray, corners: np.ndarray | None) -> np.ndarray:

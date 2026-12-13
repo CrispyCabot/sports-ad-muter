@@ -3,6 +3,7 @@ import time
 from admuter.app import Controller
 from admuter.config import Config
 from admuter.decider import AD
+from admuter.learner import OverlayLearner
 from admuter.web import create_app
 from synthetic import ad_screen, film, game_screen
 
@@ -34,7 +35,7 @@ def test_phone_page_flow(tmp_path):
     feed(controller, game_screen, 0, 6)
     assert client.get("/api/status").json["screen"] == "found"
 
-    controller.learning = {"name": "CBS", "frames": [], "until": 6 + 10}
+    controller.learning = OverlayLearner("CBS", window=10, limit=10)
     feed(controller, game_screen, 6, 11)
     status = client.get("/api/status").json
     assert status["score_bugs"] == ["cbs"], status["message"]
