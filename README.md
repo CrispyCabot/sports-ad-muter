@@ -19,6 +19,7 @@ The detector is organized by sport. Football is the first profile.
 | --- | --- |
 | `admuter run` | Live mode with the phone page on port 8080 |
 | `admuter record` | Phone page without ad muting; start test recordings and mark ad breaks there (recordings also work from `admuter run`) |
+| `admuter export NAME` | Make a small TV-only copy of a recording, in parts under 9 MB, for sharing |
 | `admuter evaluate VIDEO` | Run the detector on a recording, score it against the marks, write a timeline |
 | `admuter learn-bug VIDEO --at 12:30` | Learn a score bug from a recording |
 | `admuter snapshot` | Save the camera view and the flattened TV view |

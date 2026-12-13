@@ -79,8 +79,28 @@ def cmd_learn_bug(args, cfg, data_dir: Path) -> None:
     print(f"Saved score bug '{saved}' for {sport} in {data_dir / 'scorebugs' / sport}")
 
 
+def cmd_export(args, cfg, data_dir: Path) -> None:
+    from .export import export_tv
+
+    video = Path(args.video).expanduser()
+    if not video.exists():
+        video = data_dir / "recordings" / f"{args.video}.mkv"
+    if not video.exists():
+        raise SystemExit(f"No such recording: {args.video}")
+    out = Path(args.out).expanduser() if args.out else video.parent
+    print(f"Cropping {video.name} to the TV at {args.fps} frames a second...")
+    parts = export_tv(video, out, args.fps, cfg.screen.refind_minutes, _corners(args.corners), args.part_mb,
+                      progress=lambda t: print(f"  {format_time(t)}", flush=True))
+    if not parts:
+        raise SystemExit("The TV was never found in this recording. Try --corners.")
+    folder = parts[0].parent
+    total = sum(p.stat().st_size for p in folder.iterdir()) / 1e6
+    print(f"Done: {len(parts)} part{'s' if len(parts) != 1 else ''}, {total:.1f} MB in {folder}")
+
+
 def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     from .camera import video_duration
+    from .export import full_frame_corners, part_info
     from .evaluate import (HEADERS, compute_signals, decide, draw_timeline, learn_bug_from_video, load_signals,
                            save_signals, score, write_timeline_csv)
     from .scorebug import BugLibrary
@@ -93,11 +113,18 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     library = BugLibrary(data_dir / "scorebugs" / sport.key)
     duration = video_duration(video)
     corners = _corners(args.corners)
-
+    offset = parse_time(args.offset) if args.offset else 0.0
     labels_path = Path(args.labels) if args.labels else video.with_suffix(".labels.csv")
+    part = part_info(video)
+    if part:
+        print(f"This is a TV-only export starting at {format_time(part[1])}.")
+        corners = corners if corners is not None else full_frame_corners(video)
+        offset = offset if args.offset else part[1]
+        labels_path = labels_path if args.labels else video.with_name(f"{part[0]}.labels.csv")
+
     breaks = []
     if labels_path.exists():
-        breaks = load_ad_breaks(labels_path, parse_time(args.offset) if args.offset else 0.0, duration or None)
+        breaks = load_ad_breaks(labels_path, offset, duration or None)
         print(f"Ad breaks marked: {len(breaks)} ({labels_path.name})")
     elif args.labels:
         raise SystemExit(f"No such labels file: {labels_path}")
@@ -296,6 +323,14 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--corners", help="TV corners in the video as x1,y1,...,x4,y4 if it isn't found automatically")
     ev.add_argument("--reuse-signals", action="store_true", help="reuse the last analysis and only redo the decisions")
     ev.set_defaults(func=cmd_evaluate)
+
+    ex = sub.add_parser("export", help="make a small TV-only copy of a recording, in parts under 9 MB, for sharing")
+    ex.add_argument("video", help="recording name or path, like clip-20261212-1952")
+    ex.add_argument("--fps", type=float, default=3.0, help="frames kept per second")
+    ex.add_argument("--part-mb", type=float, default=9.0, help="largest size of each part")
+    ex.add_argument("--corners", help="TV corners as x1,y1,...,x4,y4 if it isn't found automatically")
+    ex.add_argument("--out", help="folder to put the export in (default: next to the recording)")
+    ex.set_defaults(func=cmd_export)
 
     bugs = sub.add_parser("bugs", help="list or delete learned score bugs, like: admuter bugs delete cbs")
     bugs.add_argument("action", nargs="?", default="list", choices=["list", "delete"])

@@ -1,4 +1,5 @@
 import csv
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
@@ -30,13 +31,11 @@ def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, s
     return learn(flats, name)
 
 
-def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sample_fps: float,
-                    refind_minutes: float, corners: np.ndarray | None = None, progress=None) -> list[Signals]:
-    detector = Detector(sport, library)
+def tv_frames(video: Path, sample_fps: float, refind_minutes: float,
+              corners: np.ndarray | None = None) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
     fixed = corners is not None
     recent: list[np.ndarray] = []
     found_at = -1e9
-    signals = []
     for t, frame in video_frames(video, sample_fps):
         if not fixed:
             recent = (recent + [frame])[-15:]
@@ -44,9 +43,17 @@ def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sampl
                 found = find_screen(recent)
                 if found is not None:
                     corners, found_at = found, t
-        if corners is None:
+        yield t, corners, frame
+
+
+def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sample_fps: float,
+                    refind_minutes: float, corners: np.ndarray | None = None, progress=None) -> list[Signals]:
+    detector = Detector(sport, library)
+    signals = []
+    for t, found, frame in tv_frames(video, sample_fps, refind_minutes, corners):
+        if found is None:
             continue
-        signals.append(detector.analyze(warp(frame, corners), t))
+        signals.append(detector.analyze(warp(frame, found), t))
         if progress and len(signals) % 300 == 0:
             progress(t)
     return signals

@@ -281,6 +281,22 @@ To record without the ad muter muting anything at all (for example before the IR
 
 Recordings are saved in `~/admuter-data/recordings/`: the video (`bengals-spot1.mkv`) and the ad break marks (`bengals-spot1.labels.csv`). An hour takes about 2 GB. Check free space with `df -h /` (look at the **Avail** column).
 
+### Make a small copy to share
+
+A full recording is large (about 300 MB for 20 minutes), too big to send to some tools. `admuter export` makes a small copy with only the TV, the way the detector sees it, at 3 frames a second. It's split into parts under 9 MB. On the Pi:
+
+```
+admuter export clip-20261212-1952
+```
+
+Use your recording's name. It takes a few minutes and makes a folder `~/admuter-data/recordings/clip-20261212-1952-tv` with the parts, a copy of the ad break marks and one camera photo showing where it found the TV. Copy that folder to the PC with:
+
+```
+scp -r "${env:ADMUTER_PI}:admuter-data/recordings/clip-20261212-1952-tv" $HOME\admuter-data\
+```
+
+`admuter evaluate` works on a part directly and knows where in the recording it starts.
+
 ### Writing ad break times by hand instead
 
 If you'd rather note the ad break times from the DVR's clock, write them in a text file, one break per line, as start and end times:
