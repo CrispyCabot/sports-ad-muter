@@ -16,7 +16,7 @@ The steps, in order:
 10. [Record test footage](#10-record-test-footage)
 11. [Test the detector on your PC](#11-test-the-detector-on-your-pc)
 12. [Add music](#12-add-music)
-13. [Set up the IR blaster (BroadLink)](#13-set-up-the-ir-blaster-broadlink)
+13. [Set up muting: IR blaster first, Google TV Wi-Fi if that fails](#13-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)
 14. [Run it for real and start on boot](#14-run-it-for-real-and-start-on-boot)
 15. [Move it to its new home](#15-move-it-to-its-new-home)
 16. [Troubleshooting](#16-troubleshooting)
@@ -438,7 +438,11 @@ The Pi plays music during ad breaks and fades it out when the game comes back.
 
 Spotify isn't built in. It can be added later with raspotify, which needs Spotify Premium.
 
-## 13. Set up the IR blaster (BroadLink)
+## 13. Set up muting: IR blaster first, Google TV Wi-Fi if that fails
+
+Try the BroadLink first. If `admuter ir learn mute` keeps saying no remote button was seen even from close up, the remote probably isn't infrared (many Google TV remotes use Bluetooth). Then, if the TV is a Google TV, use [Google TV over Wi-Fi](#if-the-ir-blaster-doesnt-work-mute-a-google-tv-over-wi-fi) below instead.
+
+### The IR blaster (BroadLink)
 
 The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the Pi talks to it over Wi-Fi. This can wait until the blaster arrives; everything else works without it (the app then just logs "Would mute the TV").
 
@@ -471,7 +475,7 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
 
 **Placement.** Put the BroadLink on or next to the sound bar, aimed at the TV's IR sensor (usually bottom center of the TV), or at the sound bar's sensor if you taught the sound bar remote.
 
-### Or mute a Google TV over Wi-Fi, with no BroadLink
+### If the IR blaster doesn't work: mute a Google TV over Wi-Fi
 
 A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way the Google TV phone remote does it, so no BroadLink is needed. The TV also reports whether it's muted, so it can't end up backwards. If a sound bar is connected with HDMI ARC, muting the TV usually mutes the sound bar too.
 
@@ -576,6 +580,6 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | Ads never get muted | Look at the score bug's picture in **Settings**. If it isn't the score and clock, delete it and learn again (step 9). |
 | Everything gets muted, even the game | Check in **What it sees** that the flattened picture is the whole TV, then learn the score bug (step 9). |
 | Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and the picture looks like an ad, like a promo for another show. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
-| TV mute ends up backwards | Use volume mode (step 13). |
+| TV mute ends up backwards | Use volume mode (step 13), or Google TV over Wi-Fi, which checks whether the TV is muted. |
 | No music | Check the speaker with the `mpv` test in step 12, and that `admuter config get music.source` shows a folder that has songs. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |
