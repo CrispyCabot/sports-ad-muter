@@ -192,6 +192,8 @@ To update to a newer version later:
 cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh
 ```
 
+Once it runs on its own (step 14), it updates itself every time it starts, so restarting the Pi or running `systemctl --user restart admuter` is enough.
+
 ## 7. Aim the camera at the TV
 
 The Pi finds the TV's four corners by itself and straightens the picture, so the exact distance and angle mostly don't matter. A few things help a lot:
@@ -443,6 +445,10 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
    ```
    systemctl --user enable --now admuter
    ```
+
+   Stop any copy you started with `admuter run` first (Ctrl+C in its window), since only one can use the camera.
+
+   Each time it starts, it first gets the latest version from GitHub and reruns the installer if anything changed. Updating can add a few minutes to that start, and with no internet it starts on the version it has. To see what the update did, run `journalctl --user -u admuter -b`.
 
 2. On the phone, open `http://<lastname>-admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 

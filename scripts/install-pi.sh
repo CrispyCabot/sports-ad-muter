@@ -29,7 +29,7 @@ sudo chmod 440 /etc/sudoers.d/admuter-poweroff
 sudo visudo -cf /etc/sudoers.d/admuter-poweroff >/dev/null
 
 mkdir -p "$HOME/.config/systemd/user"
-cp "$repo/deploy/admuter.service" "$HOME/.config/systemd/user/admuter.service"
+sed "s|@REPO@|$repo|" "$repo/deploy/admuter.service" > "$HOME/.config/systemd/user/admuter.service"
 sudo loginctl enable-linger "$USER"
 systemctl --user daemon-reload
 

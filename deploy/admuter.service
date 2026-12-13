@@ -2,7 +2,9 @@
 Description=Sports ad muter
 
 [Service]
+ExecStartPre=-@REPO@/scripts/update.sh
 ExecStart=%h/admuter-venv/bin/admuter run
+TimeoutStartSec=20min
 Restart=on-failure
 RestartSec=5
 

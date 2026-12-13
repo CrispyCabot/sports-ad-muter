@@ -26,6 +26,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
+| `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed (only the pip install if sudo needs a password) |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
 ## Detection details
