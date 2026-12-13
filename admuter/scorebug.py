@@ -8,13 +8,18 @@ import numpy as np
 
 from .screen import FLAT_H, FLAT_W
 
-SCALES = (0.9, 1.0, 1.1)
+SCALES = (0.9, 0.95, 1.0, 1.05, 1.1)
 SEARCH_MARGIN = 0.06
 MIN_LEARN_FRAMES = 8
+EDGE_CAP = 400.0
+PIECES = 2
 STILL_TOLERANCE = 14.0
 MIN_STILL_SHARE = 0.6
 MAX_BUG_WIDTH = 0.8
-TICKER_COVER = 0.65
+MIN_BUG_HEIGHT = 18
+TICKER_COVER = 0.45
+TICKER_SIDE = 0.2
+TICKER_TILTS = (0, -8, 8, -16, 16, -24, 24)
 
 
 def gradient(flat_bgr: np.ndarray) -> np.ndarray:
@@ -23,6 +28,41 @@ def gradient(flat_bgr: np.ndarray) -> np.ndarray:
     gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
     return cv2.magnitude(gx, gy)
+
+
+def _masked_match(window: np.ndarray, template: np.ndarray, mask: np.ndarray) -> float:
+    """Best normalized correlation over the masked pixels only, so the picture behind the bug doesn't count."""
+    count = float(mask.sum())
+    if count < 1:
+        return 0.0
+    centered = (template - (template * mask).sum() / count) * mask
+    energy = float((centered ** 2).sum())
+    if energy < 1e-6:
+        return 0.0
+    product = cv2.matchTemplate(window, centered, cv2.TM_CCORR)
+    total = cv2.matchTemplate(window, mask, cv2.TM_CCORR)
+    squares = cv2.matchTemplate(window * window, mask, cv2.TM_CCORR)
+    spread = np.maximum(squares - total * total / count, 1e-3 * energy)
+    return float((product / np.sqrt(spread * energy)).max())
+
+
+def _best_match(frame_edges: np.ndarray, box: tuple[int, int, int, int], edges: np.ndarray) -> float:
+    x, y, w, h = box
+    mx, my = int(FLAT_W * SEARCH_MARGIN), int(FLAT_H * SEARCH_MARGIN)
+    x0, y0 = max(0, x - mx), max(0, y - my)
+    x1, y1 = min(FLAT_W, x + w + mx), min(FLAT_H, y + h + my)
+    window = np.minimum(frame_edges[y0:y1, x0:x1], EDGE_CAP)
+    edges = np.minimum(edges, EDGE_CAP)
+    support = (edges > 0).astype(np.float32)
+    best = 0.0
+    for scale in SCALES:
+        tw, th = max(4, int(round(w * scale))), max(4, int(round(h * scale)))
+        if tw > window.shape[1] or th > window.shape[0]:
+            continue
+        template = cv2.resize(edges, (tw, th), interpolation=cv2.INTER_AREA)
+        mask = (cv2.resize(support, (tw, th), interpolation=cv2.INTER_AREA) > 0.5).astype(np.float32)
+        best = max(best, _masked_match(window, template, mask))
+    return best
 
 
 @dataclass
@@ -34,28 +74,52 @@ class BugTemplate:
     ad_matches: int = 0
 
     def score(self, frame_edges: np.ndarray) -> float:
+        """Average match of the bug's pieces, each free to shift a little, so slightly wrong TV corners don't matter."""
         x, y, w, h = self.box
-        mx, my = int(FLAT_W * SEARCH_MARGIN), int(FLAT_H * SEARCH_MARGIN)
-        x0, y0 = max(0, x - mx), max(0, y - my)
-        x1, y1 = min(FLAT_W, x + w + mx), min(FLAT_H, y + h + my)
-        window = frame_edges[y0:y1, x0:x1]
-        best = 0.0
-        for scale in SCALES:
-            tw, th = max(4, int(round(w * scale))), max(4, int(round(h * scale)))
-            if tw > window.shape[1] or th > window.shape[0]:
-                continue
-            template = cv2.resize(self.edges, (tw, th), interpolation=cv2.INTER_AREA)
-            if template.std() < 1e-6:
-                continue
-            result = cv2.matchTemplate(window, template, cv2.TM_CCOEFF_NORMED)
-            best = max(best, float(np.nan_to_num(result).max()))
-        return best
+        cuts = [round(w * i / PIECES) for i in range(PIECES + 1)]
+        scores = [
+            _best_match(frame_edges, (x + left, y, right - left, h), self.edges[:, left:right])
+            for left, right in zip(cuts, cuts[1:])
+            if self.edges[:, left:right].any()
+        ]
+        return float(np.mean(scores)) if scores else 0.0
 
 
 def _ticker_rows(static: np.ndarray) -> np.ndarray:
-    """Rows where still edges run across most of the screen, like a news ticker under the score bug."""
+    """Rows of a news ticker: still edges at both sides of the screen and across much of the middle.
+
+    The band grows through neighboring rows that reach both sides, then on to the nearest screen edge.
+    """
+    height, width = static.shape
+    side = int(width * TICKER_SIDE)
+    both_sides = (static[:, :side].any(axis=1) & static[:, -side:].any(axis=1)).astype(np.uint8)
+    both_sides = cv2.morphologyEx(both_sides.reshape(-1, 1), cv2.MORPH_CLOSE, np.ones((5, 1), np.uint8)).ravel() > 0
     cover = cv2.dilate(static, np.ones((1, 25), np.uint8)).mean(axis=1) > TICKER_COVER
-    return cv2.dilate(cover.astype(np.uint8).reshape(-1, 1), np.ones((5, 1), np.uint8)).ravel() > 0
+    ticker = np.zeros(height, dtype=bool)
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], both_sides.astype(np.int8), [0]])))
+    for top, bottom in zip(edges[::2], edges[1::2]):
+        if cover[top:bottom].any():
+            if top + bottom > height:
+                ticker[max(0, top - 2):] = True
+            else:
+                ticker[:bottom + 2] = True
+    return ticker
+
+
+def _ticker_mask(static: np.ndarray) -> np.ndarray:
+    """The ticker's pixels, at whichever tilt it fills the most rows; wrong TV corners leave it slightly tilted."""
+    height, width = static.shape
+    best, best_rows = np.zeros_like(static), 0
+    for tilt in TICKER_TILTS:
+        shear = np.float32([[1, 0, 0], [tilt / width, 1, -tilt / 2]])
+        level = cv2.warpAffine(static, shear, (width, height), flags=cv2.INTER_NEAREST)
+        rows = _ticker_rows(level)
+        if rows.sum() > best_rows:
+            band = np.repeat(rows.astype(np.uint8).reshape(-1, 1), width, axis=1)
+            best_rows = rows.sum()
+            best = cv2.warpAffine(band, shear, (width, height), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP,
+                                  borderMode=cv2.BORDER_REPLICATE)
+    return best
 
 
 def learn(flats: list[np.ndarray], name: str) -> BugTemplate | None:
@@ -77,13 +141,13 @@ def learn(flats: list[np.ndarray], name: str) -> BugTemplate | None:
     static[-border_y:, :] = 0
     static[:, :border_x] = 0
     static[:, -border_x:] = 0
-    static[_ticker_rows(static)] = 0
+    static[_ticker_mask(static) > 0] = 0
     grouped = cv2.dilate(static, cv2.getStructuringElement(cv2.MORPH_RECT, (25, 11)))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped)
     best, best_strength = None, 0
     for i in range(1, count):
         x, y, w, h, area = stats[i]
-        if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H) or w > MAX_BUG_WIDTH * FLAT_W:
+        if not (0.003 * FLAT_W * FLAT_H <= w * h <= 0.2 * FLAT_W * FLAT_H) or w > MAX_BUG_WIDTH * FLAT_W or h < MIN_BUG_HEIGHT:
             continue
         strength = int(static[labels == i].sum())
         if strength > best_strength:

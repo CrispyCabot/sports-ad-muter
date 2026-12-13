@@ -3,6 +3,10 @@ import numpy as np
 
 FLAT_W, FLAT_H = 640, 360
 ANALYSIS_W = 480
+FIND_FRAMES = 15
+MOVE_LOOKS = 24
+SETTLE_LOOKS = 3
+MOTION = 6.0
 
 
 def order_corners(points: np.ndarray) -> np.ndarray:
@@ -19,13 +23,6 @@ def warp(frame: np.ndarray, corners: np.ndarray) -> np.ndarray:
     dst = np.array([[0, 0], [FLAT_W - 1, 0], [FLAT_W - 1, FLAT_H - 1], [0, FLAT_H - 1]], dtype=np.float32)
     matrix = cv2.getPerspectiveTransform(order_corners(corners), dst)
     return cv2.warpPerspective(frame, matrix, (FLAT_W, FLAT_H), flags=cv2.INTER_AREA)
-
-
-def _normalize(img: np.ndarray) -> np.ndarray:
-    lo, hi = np.percentile(img, [2, 98])
-    if hi - lo < 1e-6:
-        return np.zeros_like(img, dtype=np.float32)
-    return np.clip((img - lo) / (hi - lo), 0, 1).astype(np.float32)
 
 
 def _quad_from_contour(contour: np.ndarray) -> np.ndarray | None:
@@ -52,40 +49,147 @@ def _plausible(quad: np.ndarray, image_area: float) -> bool:
     return height > 0 and 1.0 <= width / height <= 2.6
 
 
+def _straighten(quad: np.ndarray, contour: np.ndarray) -> np.ndarray:
+    """Refits each side to the outline's middle stretch, so a plant or trim touching the TV doesn't pull a corner."""
+    points = contour.reshape(-1, 2).astype(np.float32)
+    sides = []
+    for a, b in zip(quad, np.roll(quad, -1, axis=0)):
+        length = float(np.linalg.norm(b - a))
+        if length < 1:
+            return quad
+        along = (b - a) / length
+        position = (points - a) @ along
+        distance = np.abs((points - a) @ np.array([-along[1], along[0]]))
+        near = points[(position > 0.1 * length) & (position < 0.9 * length) & (distance < 0.06 * length)]
+        if len(near) >= 10:
+            vx, vy, x, y = cv2.fitLine(near, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel()
+            sides.append((np.array([x, y]), np.array([vx, vy])))
+        else:
+            sides.append((a, along))
+    corners = []
+    for (p1, d1), (p2, d2) in zip([sides[-1], *sides[:-1]], sides):
+        system = np.array([d1, -d2]).T
+        if abs(np.linalg.det(system)) < 0.1:
+            return quad
+        corners.append(p1 + np.linalg.solve(system, p2 - p1)[0] * d1)
+    return np.array(corners, dtype=np.float32)
+
+
+def _quad_mask(quad: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
+    return cv2.fillConvexPoly(np.zeros(shape, np.uint8), np.round(quad).astype(np.int32), 1)
+
+
+def _rate_screen(contour: np.ndarray, moving: np.ndarray | None, shape: tuple[int, int]) -> tuple[float, np.ndarray | None]:
+    h, w = shape
+    quad = _straighten(order_corners(_quad_from_contour(contour)), contour)
+    if not _plausible(quad, float(h * w)):
+        return 0.0, None
+    if quad.min() < 2 or quad[:, 0].max() > w - 3 or quad[:, 1].max() > h - 3:
+        return 0.0, None
+    inside = _quad_mask(quad, shape)
+    outline = cv2.drawContours(np.zeros(shape, np.uint8), [contour], -1, 1, -1)
+    fit = float((inside & outline).sum() / max(1, (inside | outline).sum()))
+    if fit < 0.85:
+        return 0.0, None
+    motion = 1.0
+    if moving is not None:
+        ring = cv2.dilate(inside, np.ones((13, 13), np.uint8)) - cv2.dilate(inside, np.ones((5, 5), np.uint8))
+        within = float(moving[inside > 0].mean())
+        motion = within - (float(moving[ring > 0].mean()) if ring.any() else 0.0)
+        if within < 0.5 or motion < 0.3:
+            return 0.0, None
+    tl, tr, br, bl = quad
+    width = np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)
+    height = np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)
+    off_shape = np.log(width / height / (16 / 9)) / 0.2
+    return float(inside.sum() * fit ** 2 * motion / (1 + off_shape ** 2)), quad
+
+
 def find_screen(frames: list[np.ndarray]) -> np.ndarray | None:
-    """Finds the TV's four corners using brightness and, across several frames, motion on the screen."""
+    """Finds the TV's four corners: the largest 16:9-like shape whose picture changes while its surroundings don't."""
     if not frames:
         return None
     h, w = frames[0].shape[:2]
     scale = ANALYSIS_W / w
-    small = [
-        cv2.cvtColor(cv2.resize(f, (ANALYSIS_W, int(h * scale)), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-        for f in frames
-    ]
+    small = [cv2.resize(f, (ANALYSIS_W, int(h * scale)), interpolation=cv2.INTER_AREA) for f in frames]
     stack = np.stack(small).astype(np.float32)
-    score = _normalize(stack.mean(axis=0))
+    mean = stack.mean(axis=0)
+    maps = [(mean.max(axis=2), range(60, 230, 15)), (mean.max(axis=2) - mean.min(axis=2), (25, 40, 60, 80))]
+    moving = None
     if len(small) > 1:
-        score = 0.5 * score + 0.5 * _normalize(stack.std(axis=0))
-    score = cv2.GaussianBlur(score, (5, 5), 0)
-    _, mask = cv2.threshold((score * 255).astype(np.uint8), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    image_area = float(mask.shape[0] * mask.shape[1])
-    best, best_area = None, 0.0
-    for contour in contours:
-        quad = _quad_from_contour(contour)
-        if quad is None:
-            continue
-        quad = order_corners(quad)
-        area = cv2.contourArea(quad)
-        fill = cv2.contourArea(contour) / max(area, 1.0)
-        if fill > 0.8 and area > best_area and _plausible(quad, image_area):
-            best, best_area = quad, area
-    if best is None:
-        return None
-    return best / scale
+        change = stack.std(axis=0).max(axis=2)
+        moving = change > MOTION
+        maps.append((change, (3, 5, 8, 12, 18, 25)))
+    best, best_rating = None, 0.0
+    min_area = 0.02 * mean.shape[0] * mean.shape[1]
+    for values, thresholds in maps:
+        for threshold in thresholds:
+            for size in (3, 9):
+                mask = cv2.morphologyEx((values > threshold).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((size, size), np.uint8))
+                mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+                contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                for contour in contours:
+                    if cv2.contourArea(contour) < min_area:
+                        continue
+                    rating, quad = _rate_screen(contour, moving, mean.shape[:2])
+                    if rating > best_rating:
+                        best, best_rating = quad, rating
+    return None if best is None else best / scale
+
+
+def _same_place(old: np.ndarray, new: np.ndarray, shape: tuple[int, int]) -> bool:
+    """True for a small shift or a better fit, False for another screen or a picture shrunk inside the TV."""
+    a, b = _quad_mask(order_corners(old), shape), _quad_mask(order_corners(new), shape)
+    return (a & b).sum() > 0.6 * (a | b).sum() and b.sum() > 0.93 * a.sum()
+
+
+class ScreenTracker:
+    """Keeps the TV's corners current as the median of a few looks.
+
+    A very different spot is only believed after MOVE_LOOKS looks in a row agree on it.
+    """
+
+    def __init__(self, refind_seconds: float):
+        self.refind_seconds = refind_seconds
+        self.reset()
+
+    def reset(self) -> None:
+        self.corners: np.ndarray | None = None
+        self.settled_at: float | None = None
+        self.recent: list[np.ndarray] = []
+        self.agreeing: list[np.ndarray] = []
+        self.elsewhere: np.ndarray | None = None
+        self.elsewhere_looks = 0
+        self.looked = False
+
+    def update(self, frame: np.ndarray, now: float) -> np.ndarray | None:
+        if self.settled_at is not None and now - self.settled_at <= self.refind_seconds:
+            return self.corners
+        self.recent.append(frame)
+        if len(self.recent) < FIND_FRAMES:
+            return self.corners
+        found = find_screen(self.recent)
+        self.recent = []
+        self.looked = True
+        if found is not None:
+            self._consider(order_corners(found), frame.shape[:2], now)
+        return self.corners
+
+    def _consider(self, found: np.ndarray, shape: tuple[int, int], now: float) -> None:
+        if self.corners is not None and not _same_place(self.corners, found, shape):
+            again = self.elsewhere is not None and _same_place(self.elsewhere, found, shape)
+            self.elsewhere_looks = self.elsewhere_looks + 1 if again else 1
+            self.elsewhere = found
+            if self.elsewhere_looks < MOVE_LOOKS:
+                return
+            self.corners = None
+        if self.corners is None:
+            self.corners, self.agreeing = found, []
+        self.elsewhere, self.elsewhere_looks = None, 0
+        self.agreeing.append(found)
+        if len(self.agreeing) >= SETTLE_LOOKS:
+            self.corners = np.median(self.agreeing, axis=0).astype(np.float32)
+            self.settled_at, self.agreeing = now, []
 
 
 def draw_corners(frame: np.ndarray, corners: np.ndarray | None) -> np.ndarray:

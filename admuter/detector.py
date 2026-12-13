@@ -7,7 +7,7 @@ from .field import FieldModel, to_hsv
 from .scorebug import BugLibrary, gradient
 from .sports import SportProfile
 
-LEARN_FIELD_BUG_SCORE = 0.6
+LEARN_FIELD_BUG_SCORE = 0.55
 DOUBTFUL_BUG_AD_MATCHES = 2
 
 

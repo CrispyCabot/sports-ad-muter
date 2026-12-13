@@ -5,6 +5,8 @@ from .sports import SportProfile
 
 HIST_DECAY = 0.995
 MIN_OBSERVATIONS = 20
+LINE_MAX_SAT = 110
+LINE_CONTRAST = 35
 
 
 def to_hsv(flat_bgr: np.ndarray) -> np.ndarray:
@@ -46,19 +48,20 @@ class FieldModel:
 
     def _fit(self, usable: np.ndarray) -> None:
         smooth = np.convolve(np.concatenate([self.hist[-5:], self.hist, self.hist[:5]]), np.ones(5) / 5, "same")[5:-5]
-        peak = int(np.argmax(smooth))
+        lowest, highest = self.sport.field.hue
+        peak = lowest + int(np.argmax(smooth[lowest:highest + 1]))
         if smooth[peak] <= 0:
             return
         if smooth[max(0, peak - 15):peak + 16].sum() < 0.2 * smooth.sum():
             return
         cutoff = smooth[peak] * 0.2
         lo = peak
-        while lo > 0 and smooth[lo - 1] > cutoff and peak - lo < 20:
+        while lo > lowest and smooth[lo - 1] > cutoff and peak - lo < 20:
             lo -= 1
         hi = peak
-        while hi < 179 and smooth[hi + 1] > cutoff and hi - peak < 20:
+        while hi < highest and smooth[hi + 1] > cutoff and hi - peak < 20:
             hi += 1
-        self.hue_lo, self.hue_hi = max(0, lo - 3), min(179, hi + 3)
+        self.hue_lo, self.hue_hi = max(lowest, lo - 3), min(highest, hi + 3)
         on_field = usable[(usable[:, 0] >= self.hue_lo) & (usable[:, 0] <= self.hue_hi)]
         if len(on_field) > 200:
             self.sat_min = int(max(25, np.percentile(on_field[:, 1], 10) * 0.8))
@@ -84,10 +87,11 @@ class FieldModel:
         cfg = self.sport.lines
         if not cfg.enabled or field_mask.mean() < 0.05:
             return np.empty((0, 4), dtype=np.int32)
-        h, w = field_mask.shape
-        near_field = cv2.dilate(field_mask, np.ones((15, 15), np.uint8))
-        field_val = hsv[:, :, 2][field_mask > 0]
-        bright_cut = max(140.0, float(np.median(field_val)) + 45.0) if field_val.size else 180.0
-        white = ((hsv[:, :, 1] < 70) & (hsv[:, :, 2] > bright_cut) & (near_field > 0)).astype(np.uint8) * 255
+        w = field_mask.shape[1]
+        kernel = np.ones((15, 15), np.uint8)
+        # Closing only fills gaps thinner than the kernel, so a mark needs field on both sides to count.
+        marks = cv2.morphologyEx(field_mask, cv2.MORPH_CLOSE, kernel) > 0
+        contrast = cv2.morphologyEx(hsv[:, :, 2], cv2.MORPH_TOPHAT, kernel)
+        white = (marks & (hsv[:, :, 1] < LINE_MAX_SAT) & (contrast > LINE_CONTRAST)).astype(np.uint8) * 255
         found = cv2.HoughLinesP(white, 1, np.pi / 180, threshold=40, minLineLength=int(w * cfg.min_length), maxLineGap=6)
         return np.empty((0, 4), dtype=np.int32) if found is None else found.reshape(-1, 4)

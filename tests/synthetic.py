@@ -49,3 +49,55 @@ def film(screen: np.ndarray, size=(1280, 720), corners=TRUE_CORNERS, seed: int =
     mask = cv2.warpPerspective(np.full((sh, sw), 255, np.uint8), matrix, (w, h))
     room[mask > 0] = warped[mask > 0]
     return room
+
+
+CAMERA_GREEN = (112, 130, 24)
+
+
+TICKER_HEIGHT = 52
+TICKER_BUG_BOX = (BUG_BOX[0], BUG_BOX[1] - 30, BUG_BOX[2], BUG_BOX[3])
+
+
+def ticker(img: np.ndarray, t: float) -> np.ndarray:
+    """A news ticker across the bottom: tall blocks at both ends and a line of text between them."""
+    h, w = img.shape[:2]
+    top = h - TICKER_HEIGHT
+    img[top:] = (60, 20, 10)
+    for x, label in ((14, "WK 14"), (84, "BEARS"), (500, "TODAY"), (570, "NFL")):
+        cv2.rectangle(img, (x, top + 1), (x + 56, h - 24), (230, 150, 90), -1)
+        cv2.putText(img, label, (x + 4, top + 23), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
+    cv2.putText(img, "LIONS NOTES  LEAD THE NFL IN YARDS", (150, top + 23), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+    cv2.putText(img, "SEEK THEIR FIRST 9 GAME WIN STREAK", (20, h - 9), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
+    return img
+
+
+def ticker_game(t: float) -> np.ndarray:
+    game = game_screen(t)
+    game[:-30] = game[30:].copy()
+    return ticker(game, t)
+
+
+def busy_screen(t: float, w: int = 640, h: int = 360) -> np.ndarray:
+    """A crowd or close-up shot: hard edges everywhere and no field."""
+    rng = np.random.default_rng(int(t * 10))
+    small = rng.choice(np.array([0, 255], np.uint8), (h // 12, w // 12, 1))
+    return cv2.resize(np.repeat(small, 3, axis=2), (w, h), interpolation=cv2.INTER_NEAREST)
+
+
+def copy_bug(source: np.ndarray, target: np.ndarray) -> np.ndarray:
+    x, y, w, h = BUG_BOX
+    target[y:y + h + 1, x:x + w + 1] = source[y:y + h + 1, x:x + w + 1]
+    return target
+
+
+def living_room(screen: np.ndarray, t: float, corners=TRUE_CORNERS) -> np.ndarray:
+    """The TV on a dark wall beside a bright doorway, with a lamp, a framed picture and a busy PC monitor."""
+    frame = film(screen, corners=corners, seed=int(t * 10))
+    tv = cv2.fillConvexPoly(np.zeros(frame.shape[:2], np.uint8), corners.astype(np.int32), 1)
+    room = frame.copy()
+    cv2.fillConvexPoly(room, np.array([[975, 0], [1279, 0], [1279, 719], [1030, 719]]), (190, 205, 210))
+    cv2.rectangle(room, (0, 590), (1279, 719), (185, 195, 200), -1)
+    cv2.rectangle(room, (60, 120), (220, 260), (200, 200, 200), -1)
+    cv2.rectangle(room, (40, 420), (240, 540), (int(120 + 100 * np.sin(t * 3)), 90, 40), -1)
+    room[tv > 0] = frame[tv > 0]
+    return room

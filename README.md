@@ -47,7 +47,7 @@ Sport profiles are TOML files: built in under `admuter/sports/`, or local ones i
 | Setting | Meaning |
 | --- | --- |
 | `name` | Name shown on the phone page |
-| `field.hue` | Starting hue range of the playing surface, OpenCV scale 0-180 (green grass 30-90, hardwood about 5-25) |
+| `field.hue` | Widest hue range the playing surface can have as filmed off the TV, OpenCV scale 0-180 (grass 35-94, hardwood about 5-25). The learned color stays inside it. |
 | `field.sat_min` | Minimum color saturation counted as field |
 | `field.learn` | Learn the exact field color during each game |
 | `field.min_share` / `field.strong_share` | Share of the screen that counts as the field showing (with lines / on its own) |

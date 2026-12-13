@@ -7,7 +7,6 @@ import signal
 import subprocess
 import threading
 import time
-from collections import deque
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +21,7 @@ from .labels import EventLog
 from .music import make_music
 from .mute import make_muter
 from .scorebug import BugLibrary, gradient, learn
-from .screen import draw_corners, find_screen, order_corners, warp
+from .screen import ScreenTracker, draw_corners, order_corners, warp
 from .sports import available_sports, load_sport
 
 log = logging.getLogger(__name__)
@@ -32,7 +31,6 @@ VIDEO_CHECK_SECONDS = 15
 MIN_VIDEO_BYTES = 10_000
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
-FIND_FRAMES = 15
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
@@ -109,8 +107,7 @@ class Controller:
         state = self.store.state
         self._load_sport(state.sport or cfg.detector.sport, state.preset or cfg.detector.preset)
         self.corners = np.array(state.manual_corners, dtype=np.float32) if state.manual_corners else None
-        self.corners_found_at = 0.0
-        self.recent: deque[np.ndarray] = deque(maxlen=FIND_FRAMES)
+        self.tracker = ScreenTracker(cfg.screen.refind_minutes * 60)
         self.latest_frame: np.ndarray | None = None
         self.latest_flat: np.ndarray | None = None
         self.latest_signals: Signals | None = None
@@ -153,15 +150,9 @@ class Controller:
     def step(self, frame: np.ndarray, now: float) -> None:
         with self.lock:
             self.latest_frame = frame
-            self.recent.append(frame)
-            manual = self.store.state.manual_corners is not None
-            stale = now - self.corners_found_at > self.cfg.screen.refind_minutes * 60
-            if not manual and (self.corners is None or stale) and len(self.recent) >= FIND_FRAMES:
-                found = find_screen(list(self.recent))
-                if found is not None:
-                    self.corners = found
-                    self.corners_found_at = now
-                elif self.corners is None:
+            if self.store.state.manual_corners is None:
+                self.corners = self.tracker.update(frame, now)
+                if self.corners is None and self.tracker.looked:
                     self.message = "Looking for the TV. Make sure the game is on, or set the corners by hand."
             if self.corners is None:
                 return
@@ -296,7 +287,7 @@ class Controller:
             if points is None:
                 self.store.state.manual_corners = None
                 self.corners = None
-                self.corners_found_at = 0.0
+                self.tracker.reset()
                 self.message = "Finding the TV automatically."
             else:
                 corners = order_corners(np.array(points, dtype=np.float32))

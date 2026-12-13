@@ -11,15 +11,16 @@ from .decider import AD, PRESETS, Decider
 from .detector import Detector, Signals
 from .labels import format_time, in_break
 from .scorebug import BugLibrary, learn
-from .screen import find_screen, warp
+from .screen import FIND_FRAMES, SETTLE_LOOKS, ScreenTracker, warp
 from .sports import SportProfile
-
-FIND_SECONDS = 5.0
 
 
 def find_corners_in_video(video: Path, at: float, sample_fps: float) -> np.ndarray | None:
-    frames = [f for _, f in video_frames(video, sample_fps, start=at, end=at + FIND_SECONDS)]
-    return find_screen(frames)
+    tracker = ScreenTracker(refind_seconds=float("inf"))
+    seconds = (SETTLE_LOOKS + 1) * FIND_FRAMES / sample_fps
+    for t, frame in video_frames(video, sample_fps, start=at, end=at + seconds):
+        tracker.update(frame, t)
+    return tracker.corners
 
 
 def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, sample_fps: float = 2.0,
@@ -33,17 +34,9 @@ def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, s
 
 def tv_frames(video: Path, sample_fps: float, refind_minutes: float,
               corners: np.ndarray | None = None) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
-    fixed = corners is not None
-    recent: list[np.ndarray] = []
-    found_at = -1e9
+    tracker = ScreenTracker(refind_minutes * 60)
     for t, frame in video_frames(video, sample_fps):
-        if not fixed:
-            recent = (recent + [frame])[-15:]
-            if (corners is None or t - found_at > refind_minutes * 60) and len(recent) >= min(15, sample_fps * FIND_SECONDS):
-                found = find_screen(recent)
-                if found is not None:
-                    corners, found_at = found, t
-        yield t, corners, frame
+        yield t, corners if corners is not None else tracker.update(frame, t), frame
 
 
 def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sample_fps: float,
