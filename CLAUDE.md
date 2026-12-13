@@ -83,10 +83,11 @@ Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock
 - Still wrong with held-out weights (`open = true` in `moments.toml`): football footage in an ad (20261213-1337 at 33:48), soccer footage in an ad (20261213-1451 at 22:44), and bench close-ups before the first break of 20261212 (2:15). An ad filmed on the Fox studio set (20261213-1451 at 9:52) mutes 14 s late.
 - Aggressive mutes 0.8 to 1 s sooner than balanced, for about 1 more wrong mute in each Fox clip.
 - Measured and left out: the corner logo, the field and smoothing beside the picture model (all made it worse), and dropping the lean toward the game during ads (no clear gain).
-- Every break is 15 s times a whole number within about 1.5 s (30, 135, 150, 165 or 180 s). Not used, since the start has to be known exactly, but it could confirm a return to the game.
+- Break length, measured and left out: every break is a multiple of 15 s within about 1.5 s (30, 135, 150, 165 or 180 s), but making a return without a score bug easier near those times and harder between them gave no gain on held-out weights. The start is only known as well as the mute was timed, returns got slower when it was off (up to 5 s later on 20261212), and ads inside a break start on the same 15 s steps. Even with the start known exactly the gain was small. A minimum break length left more game muted after wrong mutes.
+- Black frames: in all three recordings the TV never went black (mean brightness under 35 of 255) during the game, but did about 12 times between ads. On 20261212 (NFL Network) all 4 switches into and out of breaks have 1 to 3 black frames at 15 fps; on Fox none of the 22 do. So black can confirm an ad break but its absence says nothing, and 3 frames a second would miss many of them.
 - To tune, run the regression tests and compare several `--learn-bug-at` times, since one learned score bug can look good by luck. Compare picture changes with held-out weights only.
 - Next: recordings from other networks, camera spots and live (not replayed) games, then the BroadLink and music. Check on the Pi that a frame, with the picture model, stays under the 333 ms budget.
-- Signals not used yet: black frames between ads, loudness jumps.
+- Signals not used yet: loudness jumps.
 - Spotify is not built in (raspotify would need Spotify Premium).
 
 ## Testing
