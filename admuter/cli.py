@@ -180,6 +180,20 @@ def _first_game_stretch(breaks, duration: float) -> float | None:
     return None
 
 
+def cmd_labels(args, cfg, data_dir: Path) -> None:
+    import webbrowser
+
+    from .labeler import Labeler, create_labeler_app
+
+    folder = Path(args.folder) if args.folder else data_dir / "recordings"
+    if not folder.is_dir():
+        raise SystemExit(f"No such folder: {folder}")
+    url = f"http://127.0.0.1:{args.port}"
+    print(f"Label editor for {folder} at {url} (Ctrl+C to stop)")
+    webbrowser.open(url)
+    create_labeler_app(Labeler(folder)).run(host="127.0.0.1", port=args.port)
+
+
 def cmd_sports(args, cfg, data_dir: Path) -> None:
     from .sports import available_sports
 
@@ -333,6 +347,11 @@ def build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--corners", help="TV corners as x1,y1,...,x4,y4 if it isn't found automatically")
     ex.add_argument("--out", help="folder to put the export in (default: next to the recording)")
     ex.set_defaults(func=cmd_export)
+
+    lab = sub.add_parser("labels", help="open a page that plays your recordings and edits their ad break marks")
+    lab.add_argument("--folder", help="recordings folder (default: recordings in the data folder)")
+    lab.add_argument("--port", type=int, default=8765)
+    lab.set_defaults(func=cmd_labels)
 
     bugs = sub.add_parser("bugs", help="list or delete learned score bugs, like: admuter bugs delete cbs")
     bugs.add_argument("action", nargs="?", default="list", choices=["list", "delete"])

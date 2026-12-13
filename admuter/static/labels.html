@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ad break labels</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #15171a; color: #e8e8e8; display: flex; height: 100vh; }
+  #library { width: 260px; overflow-y: auto; border-right: 1px solid #333; padding: 8px; box-sizing: border-box; }
+  #library h2 { font-size: 15px; margin: 4px 4px 10px; }
+  .item { padding: 8px; border-radius: 6px; cursor: pointer; margin-bottom: 4px; }
+  .item:hover { background: #23262b; }
+  .item.current { background: #2d4a7a; }
+  .item small { color: #9aa; display: block; }
+  main { flex: 1; padding: 12px 16px; overflow-y: auto; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  video { width: 100%; max-height: 62vh; background: #000; }
+  #timeline { position: relative; height: 34px; background: #2a5a33; margin: 8px 0; cursor: pointer; border-radius: 4px; }
+  .ad { position: absolute; top: 0; bottom: 0; background: #b33; }
+  #playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+  #bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #now { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 110px; }
+  #where { font-weight: 600; }
+  #saved { color: #9aa; }
+  button { background: #2b2f36; color: #e8e8e8; border: 1px solid #444; border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+  button.on { background: #2d4a7a; }
+  table { border-collapse: collapse; margin-top: 10px; }
+  td { padding: 4px 8px; font-variant-numeric: tabular-nums; }
+  tr.here { background: #3a2626; }
+  .time { cursor: pointer; text-decoration: underline dotted; }
+  #keys { color: #9aa; font-size: 13px; margin-top: 14px; line-height: 1.7; }
+  kbd { background: #2b2f36; border: 1px solid #444; border-radius: 3px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<nav id="library"><h2>Recordings</h2><div id="items"></div></nav>
+<main>
+  <h1 id="title">Pick a recording</h1>
+  <video id="video" preload="auto"></video>
+  <div id="timeline"><div id="playhead"></div></div>
+  <div id="bar">
+    <span id="now">0:00.0</span>
+    <span id="where"></span>
+    <span id="speeds"></span>
+    <span id="saved"></span>
+  </div>
+  <table id="breaks"></table>
+  <div id="keys">
+    <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>4</kbd> speed<br>
+    <kbd>A</kbd> ad starts here: moves the start of the break you're in, or adds a break up to the next one<br>
+    <kbd>G</kbd> game is back here: moves the end of the break you're in, or of the last break before here<br>
+    <kbd>X</kbd> delete the break you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
+    Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.
+  </div>
+</main>
+<script>
+const SPEEDS = [1, 2, 4, 8];
+const video = document.getElementById("video");
+let videos = [], current = null, undoStack = [], speed = 1;
+
+const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+const now = () => video.currentTime;
+const breakAt = t => current.breaks.findIndex(([s, e]) => s <= t && t < e);
+
+async function loadLibrary() {
+  videos = await (await fetch("/api/videos")).json();
+  document.getElementById("items").innerHTML = videos.map(v =>
+    `<div class="item ${current && v.name === current.name ? "current" : ""}" data-name="${v.name}">${v.name}` +
+    `<small>${v.ad_breaks} ad breaks · ${v.size_mb} MB</small></div>`).join("") || "<p>No recordings in the folder yet.</p>";
+  document.querySelectorAll(".item").forEach(el => el.onclick = () => openVideo(el.dataset.name));
+}
+
+async function openVideo(name) {
+  document.getElementById("title").textContent = `${name} (getting the video ready…)`;
+  current = await (await fetch(`/api/labels/${name}`)).json();
+  undoStack = [];
+  video.src = `/video/${name}`;
+  video.playbackRate = speed;
+  document.getElementById("title").textContent = name;
+  document.getElementById("saved").textContent = "";
+  render();
+  loadLibrary();
+}
+
+function step(direction) {
+  const i = videos.findIndex(v => current && v.name === current.name) + direction;
+  if (videos[i]) openVideo(videos[i].name);
+}
+
+function normalize(breaks) {
+  const sorted = breaks.filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [s, e] of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && s <= last[1]) last[1] = Math.max(last[1], e);
+    else merged.push([s, e]);
+  }
+  return merged;
+}
+
+async function change(breaks) {
+  undoStack.push(current.breaks.map(b => [...b]));
+  await save(breaks);
+}
+
+async function save(breaks) {
+  current.breaks = normalize(breaks);
+  render();
+  document.getElementById("saved").textContent = "Saving…";
+  const response = await fetch(`/api/labels/${current.name}`, {
+    method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({breaks: current.breaks}),
+  });
+  document.getElementById("saved").textContent = response.ok ? "Saved" : "Not saved";
+  loadLibrary();
+}
+
+function adStartsHere() {
+  const t = now(), breaks = current.breaks.map(b => [...b]), i = breakAt(t);
+  if (i >= 0) breaks[i][0] = t;
+  else breaks.push([t, (breaks.find(([s]) => s > t) || [current.duration])[0]]);
+  change(breaks);
+}
+
+function gameBackHere() {
+  const t = now(), breaks = current.breaks.map(b => [...b]), i = breakAt(t);
+  const before = breaks.filter(([s]) => s < t);
+  if (i >= 0) breaks[i][1] = t;
+  else if (before.length) before[before.length - 1][1] = t;
+  else return;
+  change(breaks);
+}
+
+function deleteHere() {
+  const i = breakAt(now());
+  if (i >= 0) change(current.breaks.filter((_, j) => j !== i));
+}
+
+function jumpToMark(direction) {
+  const t = now(), marks = current.breaks.flat().sort((a, b) => a - b);
+  const target = direction > 0 ? marks.find(m => m > t + 0.05) : marks.reverse().find(m => m < t - 0.05);
+  if (target !== undefined) video.currentTime = target;
+}
+
+function setEdge(i, edge) {
+  const breaks = current.breaks.map(b => [...b]);
+  breaks[i][edge] = now();
+  change(breaks);
+}
+
+function render() {
+  const timeline = document.getElementById("timeline");
+  timeline.querySelectorAll(".ad").forEach(el => el.remove());
+  for (const [s, e] of current.breaks) {
+    const el = document.createElement("div");
+    el.className = "ad";
+    el.style.left = `${100 * s / current.duration}%`;
+    el.style.width = `${100 * (e - s) / current.duration}%`;
+    timeline.insertBefore(el, document.getElementById("playhead"));
+  }
+  document.getElementById("breaks").innerHTML = current.breaks.map(([s, e], i) =>
+    `<tr data-i="${i}"><td>#${i + 1}</td>` +
+    `<td><span class="time" data-t="${s}">${clock(s)}</span></td><td>to</td>` +
+    `<td><span class="time" data-t="${e}">${clock(e)}</span></td><td>(${clock(e - s)})</td>` +
+    `<td><button data-edge="0">Start here</button> <button data-edge="1">End here</button> <button data-del>Delete</button></td></tr>`).join("");
+  document.querySelectorAll("#breaks .time").forEach(el => el.onclick = () => video.currentTime = Number(el.dataset.t));
+  document.querySelectorAll("#breaks button[data-edge]").forEach(el =>
+    el.onclick = () => setEdge(Number(el.closest("tr").dataset.i), Number(el.dataset.edge)));
+  document.querySelectorAll("#breaks button[data-del]").forEach(el =>
+    el.onclick = () => change(current.breaks.filter((_, j) => j !== Number(el.closest("tr").dataset.i))));
+  tick();
+}
+
+function tick() {
+  if (!current) return;
+  const t = now(), i = breakAt(t);
+  document.getElementById("now").textContent = clock(t);
+  document.getElementById("where").textContent = i >= 0 ? `Ad break #${i + 1}` : "Game";
+  document.getElementById("where").style.color = i >= 0 ? "#f77" : "#7d7";
+  document.getElementById("playhead").style.left = `${100 * t / current.duration}%`;
+  document.querySelectorAll("#breaks tr").forEach(tr => tr.classList.toggle("here", Number(tr.dataset.i) === i));
+}
+
+function setSpeed(value) {
+  speed = value;
+  video.playbackRate = value;
+  document.getElementById("speeds").innerHTML = SPEEDS.map(s =>
+    `<button class="${s === speed ? "on" : ""}" data-s="${s}">${s}x</button>`).join(" ");
+  document.querySelectorAll("#speeds button").forEach(el => el.onclick = () => setSpeed(Number(el.dataset.s)));
+}
+
+document.getElementById("timeline").onclick = event => {
+  const box = event.currentTarget.getBoundingClientRect();
+  video.currentTime = current.duration * (event.clientX - box.left) / box.width;
+};
+video.ontimeupdate = tick;
+video.onseeked = tick;
+
+document.onkeydown = event => {
+  if (!current) return;
+  const key = event.key.toLowerCase();
+  if (event.ctrlKey && key === "z") {
+    if (undoStack.length) save(undoStack.pop());
+  } else if (key === " ") {
+    video.paused ? video.play() : video.pause();
+  } else if (key === "arrowleft" || key === "arrowright") {
+    video.currentTime += (key === "arrowleft" ? -1 : 1) * (event.shiftKey ? 15 : 2);
+  } else if (key === "," || key === ".") {
+    video.pause();
+    video.currentTime += key === "," ? -0.1 : 0.1;
+  } else if (key === "arrowup" || key === "arrowdown") {
+    step(key === "arrowup" ? -1 : 1);
+  } else if (key === "a") adStartsHere();
+  else if (key === "g") gameBackHere();
+  else if (key === "x") deleteHere();
+  else if (key === "[" || key === "]") jumpToMark(key === "[" ? -1 : 1);
+  else if (SPEEDS[Number(key) - 1]) setSpeed(SPEEDS[Number(key) - 1]);
+  else return;
+  event.preventDefault();
+};
+
+setSpeed(1);
+loadLibrary();
+setInterval(loadLibrary, 5000);
+</script>
+</body>
+</html>

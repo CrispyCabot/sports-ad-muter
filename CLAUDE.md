@@ -27,6 +27,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `admuter/sports/` | Sport profiles (`football.toml`) and their loader |
 | `admuter/evaluate.py` | Offline scoring against labeled ad breaks, timeline CSV and PNG |
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
+| `admuter/labeler.py`, `admuter/static/labels.html` | `admuter labels`: PC page to play recordings and edit their ad break marks. Remuxes each `.mkv` to an MP4 in `recordings/.label-previews/` (PyAV, no re-encode, time shifted to start at 0 as OpenCV reads it) so browsers can play and seek it. Saves `time,event` rows and keeps the first version as `<name>.labels.orig.csv`. |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
 | `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
@@ -48,7 +49,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 
 ## Data folder (`~/admuter-data`)
 
-`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted), `ir_codes.json`, `scorebugs/<sport>/`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv`, `examples/{ad,game}/` (frames saved by the phone buttons, for a future classifier), `snapshot-*.jpg`.
+`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted), `ir_codes.json`, `scorebugs/<sport>/`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, for a future classifier), `snapshot-*.jpg`.
 
 Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock timestamps from Picamera2's `FfmpegOutput`, so `video_frames` takes times from `CAP_PROP_POS_MSEC`. Evaluate writes `<video>.signals.csv` (cache for `--reuse-signals`), `.timeline.csv` and `.timeline.png` next to the video.
 

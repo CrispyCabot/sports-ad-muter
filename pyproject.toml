@@ -10,8 +10,8 @@ requires-python = ">=3.11"
 dependencies = ["numpy", "flask", "broadlink>=0.19"]
 
 [project.optional-dependencies]
-desktop = ["opencv-python-headless", "av"]
-dev = ["opencv-python-headless", "av", "pytest"]
+desktop = ["opencv-python-headless", "av>=14"]
+dev = ["opencv-python-headless", "av>=14", "pytest"]
 
 [project.scripts]
 admuter = "admuter.cli:main"

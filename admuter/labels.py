@@ -70,6 +70,21 @@ def in_break(t: float, breaks: list[tuple[float, float]]) -> bool:
     return any(s <= t < e for s, e in breaks)
 
 
+def clock(seconds: float) -> str:
+    m, s = divmod(max(0.0, seconds), 60)
+    return f"{int(m)}:{s:04.1f}"
+
+
+def save_ad_breaks(path: Path, breaks: list[tuple[float, float | None]]) -> None:
+    """Writes time,event rows like the record page. A break with no end runs to the end of the video."""
+    lines = ["time,event"]
+    for start, end in breaks:
+        lines.append(f"{clock(start)},ad_start")
+        if end is not None:
+            lines.append(f"{clock(end)},game_back")
+    path.write_text("\n".join(lines) + "\n")
+
+
 class EventLog:
     def __init__(self, path: Path):
         self.path = path
@@ -79,5 +94,4 @@ class EventLog:
 
     def add(self, seconds: float, event: str) -> None:
         with self.path.open("a") as handle:
-            m, s = divmod(max(0.0, seconds), 60)
-            handle.write(f"{int(m)}:{s:04.1f},{event}\n")
+            handle.write(f"{clock(seconds)},{event}\n")
