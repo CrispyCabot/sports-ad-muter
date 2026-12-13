@@ -116,6 +116,14 @@ This wipes the microSD card and puts a fresh operating system on it.
    ```
 
    The connection closes while it restarts. Wait a minute, then connect again with the same `ssh` command.
+8. Stop the PC from asking for the Pi's password on every `ssh` and `scp`. Type `exit` to get back to the PC, then run these once:
+
+   ```
+   ssh-keygen -t ed25519
+   Get-Content $HOME\.ssh\id_ed25519.pub | ssh $env:ADMUTER_PI "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+   ```
+
+   Press Enter at each question `ssh-keygen` asks, which leaves the key without a passphrase. If it says the key already exists, answer `n` and keep the one you have. The second line asks for the Pi's password one last time. After that, `ssh $env:ADMUTER_PI` connects without asking.
 
 ### If the Pi never joins the Wi-Fi
 
