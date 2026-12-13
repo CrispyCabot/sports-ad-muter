@@ -173,13 +173,18 @@ admuter --help
 
 The install script installs the camera, image and music libraries, sets up the program, and creates a settings folder at `/home/pi/admuter-data`. When `admuter --help` prints a list of commands, it's installed.
 
-The settings file is `~/admuter-data/config.toml`. To change a setting, open it with:
+**Settings.** Change any setting from the command line:
 
-```
-nano ~/admuter-data/config.toml
-```
+| Command | What it does |
+| --- | --- |
+| `admuter config` | Lists every setting with its value, its default and the allowed choices |
+| `admuter config get music.volume` | Shows one setting |
+| `admuter config set music.volume 60` | Changes one setting. A wrong name or value is refused with what's allowed. |
+| `admuter config reset music.volume` | Puts one setting back to its default |
 
-Use the arrow keys to move, type to change, then **Ctrl+O**, **Enter** to save and **Ctrl+X** to leave. Each setting has a short note above it.
+When the ad muter is running on its own (step 14), `set` and `reset` restart it so the change takes effect. Values with spaces go in quotes, for example `admuter config set music.source "/home/pi/Music/Game Day"`.
+
+The settings live in `~/admuter-data/config.toml`, which has a short note above each one. You can also edit it directly with `nano ~/admuter-data/config.toml` (**Ctrl+O**, **Enter** to save, **Ctrl+X** to leave).
 
 To update to a newer version later:
 
@@ -227,7 +232,7 @@ Only one program can use the camera at a time. If something says the camera is b
 The detector is built around sport profiles. Each profile says what the playing field looks like (its color and whether to look for field lines), and each sport keeps its own learned score bugs. Football is the first and the default.
 
 - See the available sports: `admuter sports`
-- Change it for good: set `sport = "football"` under `[detector]` in `config.toml`
+- Change it for good: `admuter config set detector.sport football`. This also clears a sport picked on the phone page.
 - Change it from the phone: **Settings**, then **Sport**. The phone choice is remembered and overrides the config file.
 
 A new sport is added with a new profile file; see "Adding a sport" in the README.
@@ -372,10 +377,10 @@ The Pi plays music during ad breaks and fades it out when the game comes back.
      scp -r "$HOME\Music\Game Day" "${env:ADMUTER_PI}:Music/"
      ```
 
-     Then in `config.toml` under `[music]`, set `source = "/home/pi/Music"`. Songs play shuffled and pick up where they left off at the next break.
+     Then run `admuter config set music.source /home/pi/Music`. Songs play shuffled and pick up where they left off at the next break.
    - **Internet radio:** set `source` to the station's stream address (it starts with `http`).
-3. Test the speaker: `mpv --no-video /home/pi/Music` (Ctrl+C to stop). If the sound comes out of the wrong place, run `mpv --audio-device=help`, then put the right one in `audio_device` in `config.toml`.
-4. `volume` (0 to 100) and `fade_seconds` in `config.toml` set how loud and how gradual.
+3. Test the speaker: `mpv --no-video /home/pi/Music` (Ctrl+C to stop). If the sound comes out of the wrong place, run `mpv --audio-device=help`, then set it with `admuter config set music.audio_device <name>`.
+4. `admuter config set music.volume 60` (0 to 100) and `admuter config set music.fade_seconds 3` set how loud and how gradual.
 
 Spotify isn't built in. It can be added later with raspotify, which needs Spotify Premium.
 
@@ -391,7 +396,7 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
    admuter ir find
    ```
 
-   It prints the BroadLink's address. You can leave `host` empty in `config.toml` and it finds the BroadLink by itself each time, or put the address there to skip the search.
+   It prints the BroadLink's address. You can leave `mute.host` empty and it finds the BroadLink by itself each time, or set it with `admuter config set mute.host <address>` to skip the search.
 4. Teach it the mute button. First decide which remote mutes the sound: if the sound bar is connected to the TV with HDMI ARC, the TV remote's mute usually mutes the sound bar too. Try that by hand first. If it doesn't, use the sound bar's remote instead.
 
    ```
@@ -406,9 +411,9 @@ The BroadLink RM4C Mini sends the TV remote's mute button over infrared, and the
    ```
 
    The TV should mute, then unmute 4 seconds later.
-6. Turn it on in `config.toml` under `[mute]`: `backend = "broadlink"`.
+6. Turn it on: `admuter config set mute.backend broadlink`.
 
-**Toggle or volume mode.** Most mute buttons toggle, so a missed signal (someone walking in front of the blaster) can leave it backwards. The app remembers whether it muted, and unmutes on restart, which keeps this rare. If it keeps getting out of step, switch to volume mode: learn the volume buttons with `admuter ir learn volume_down` and `admuter ir learn volume_up`, then set `mode = "volume"` and `volume_steps` (how many presses down and back up) in `config.toml`.
+**Toggle or volume mode.** Most mute buttons toggle, so a missed signal (someone walking in front of the blaster) can leave it backwards. The app remembers whether it muted, and unmutes on restart, which keeps this rare. If it keeps getting out of step, switch to volume mode: learn the volume buttons with `admuter ir learn volume_down` and `admuter ir learn volume_up`, then run `admuter config set mute.mode volume` and `admuter config set mute.volume_steps 10` (how many presses down and back up).
 
 **Placement.** Put the BroadLink on or next to the sound bar, aimed at the TV's IR sensor (usually bottom center of the TV), or at the sound bar's sensor if you taught the sound bar remote.
 
@@ -436,7 +441,7 @@ Useful commands:
 | --- | --- |
 | `systemctl --user status admuter` | Shows whether it's running |
 | `journalctl --user -u admuter -f` | Shows its log live (Ctrl+C to stop watching). Each mute and unmute is logged with the reason. |
-| `systemctl --user restart admuter` | Restarts it, for example after editing `config.toml` |
+| `systemctl --user restart admuter` | Restarts it, for example after editing `config.toml` by hand |
 | `systemctl --user stop admuter` | Stops it, for example before recording or `admuter snapshot` |
 | `systemctl --user disable admuter` | Stops it from starting on boot |
 
@@ -450,7 +455,7 @@ To turn the Pi off safely, tap **Turn off** on the phone page or run `sudo power
 sudo nmcli connection add type wifi con-name their-wifi ssid "<their Wi-Fi name>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<their Wi-Fi password>"
 ```
 
-**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you put an address in `host` in `config.toml`, clear it (`host = ""`) so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`).
+**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you set a BroadLink address, clear it with `admuter config reset mute.host` so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`).
 
 **Camera.** Set it across the room facing the TV. The corners are found by itself; if lamps or glare confuse it, tap the corners on the phone page once (step 7).
 
@@ -481,5 +486,5 @@ If it says `rpi-connect: command not found`, install it first with `sudo apt ins
 | Score bug match stays low during the game | Learn the score bug again for that network (step 9) and check the flattened view is straight. |
 | Mutes during replays or close-ups | Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13). |
-| No music | Check the speaker with the `mpv` test in step 12, and that `source` in `config.toml` points at a folder that has songs. |
+| No music | Check the speaker with the `mpv` test in step 12, and that `admuter config get music.source` shows a folder that has songs. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |

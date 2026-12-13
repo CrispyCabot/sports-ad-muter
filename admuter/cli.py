@@ -163,6 +163,39 @@ def cmd_sports(args, cfg, data_dir: Path) -> None:
         print(f"{key}: {sport.name}{marker}")
 
 
+def _restart_service_if_running() -> None:
+    import subprocess
+
+    try:
+        active = subprocess.run(["systemctl", "--user", "is-active", "--quiet", "admuter"], stderr=subprocess.DEVNULL).returncode == 0
+    except FileNotFoundError:
+        return
+    if active:
+        subprocess.run(["systemctl", "--user", "restart", "admuter"], check=False)
+        print("Restarted the running ad muter so the change takes effect.")
+    else:
+        print("The change takes effect the next time the ad muter starts.")
+
+
+def cmd_config(args, cfg, data_dir: Path) -> None:
+    from . import settings
+
+    if args.action == "show":
+        print("\n".join(settings.describe(cfg, data_dir)))
+        return
+    if not args.key:
+        raise SystemExit(f"admuter config {args.action} needs a setting name, like music.volume")
+    section, name = settings.split_key(args.key)
+    if args.action == "get":
+        print(settings.toml_value(settings.current(cfg, section, name)))
+        return
+    if args.action == "set" and args.value is None:
+        raise SystemExit(f"admuter config set needs a value, like: admuter config set {args.key} <value>")
+    value = settings.set_setting(data_dir, args.key, args.value if args.action == "set" else None)
+    print(f"{args.key} = {settings.toml_value(value)}")
+    _restart_service_if_running()
+
+
 def cmd_ir(args, cfg, data_dir: Path) -> None:
     from .mute import CODE_NAMES, connect, learn_code, make_muter
 
@@ -246,6 +279,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--corners", help="TV corners in the video as x1,y1,...,x4,y4 if it isn't found automatically")
     ev.add_argument("--reuse-signals", action="store_true", help="reuse the last analysis and only redo the decisions")
     ev.set_defaults(func=cmd_evaluate)
+
+    conf = sub.add_parser("config", help="show or change settings, like: admuter config set music.volume 60")
+    conf.add_argument("action", nargs="?", default="show", choices=["show", "get", "set", "reset"])
+    conf.add_argument("key", nargs="?", help="setting name, like music.volume (see: admuter config show)")
+    conf.add_argument("value", nargs="?", help="new value, for set")
+    conf.set_defaults(func=cmd_config)
 
     ir = sub.add_parser("ir", help="set up and test the BroadLink IR blaster")
     ir.add_argument("ir_command", choices=["find", "learn", "send", "test"])

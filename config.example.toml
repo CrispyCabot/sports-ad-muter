@@ -1,5 +1,6 @@
 # Copy of this file lives at ~/admuter-data/config.toml on the Pi.
-# Restart the app after editing: systemctl --user restart admuter
+# Change settings with: admuter config set <section>.<name> <value>  (list them with: admuter config)
+# After editing this file by hand, restart the app: systemctl --user restart admuter
 
 [detector]
 # Which sport profile to use. List them with: admuter sports
