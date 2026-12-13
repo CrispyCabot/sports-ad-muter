@@ -37,19 +37,17 @@ class PiCamera:
         from picamera2.outputs import FfmpegOutput
 
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.picam2.start_recording(H264Encoder(bitrate=self.cfg.record_bitrate), FfmpegOutput(str(path)))
+        self.picam2.start_encoder(H264Encoder(bitrate=self.cfg.record_bitrate), FfmpegOutput(str(path)))
         self.recording_started = time.monotonic()
-        try:
-            self.picam2.set_controls({"AfMode": 2})
-        except Exception:
-            pass
+
+    def stop_recording(self) -> None:
+        if self.recording_started is not None:
+            self.picam2.stop_encoder()
+            self.recording_started = None
 
     def stop(self) -> None:
-        if self.recording_started is not None:
-            self.picam2.stop_recording()
-            self.recording_started = None
-        else:
-            self.picam2.stop()
+        self.stop_recording()
+        self.picam2.stop()
         self.picam2.close()
 
 

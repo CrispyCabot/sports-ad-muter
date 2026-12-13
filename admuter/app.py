@@ -1,6 +1,8 @@
 import json
+import re
 import logging
 import queue
+import shutil
 import signal
 import subprocess
 import threading
@@ -29,6 +31,7 @@ LEARN_BUG_SECONDS = 30
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
 FIND_FRAMES = 15
+RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
 class Actuator:
@@ -88,7 +91,7 @@ class Actuator:
 
 
 class Controller:
-    def __init__(self, cfg: Config, data_dir: Path, camera, record_name: str | None = None):
+    def __init__(self, cfg: Config, data_dir: Path, camera, muting: bool = True, suggested_name: str = ""):
         self.cfg = cfg
         self.data_dir = data_dir
         self.camera = camera
@@ -96,9 +99,9 @@ class Controller:
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.power_off_requested = False
-        self.record_name = record_name
-        self.event_log: EventLog | None = None
-        self.in_marked_ad = False
+        self.recordings_dir = data_dir / "recordings"
+        self.recording: dict | None = None
+        self.suggested_name = suggested_name
         self.message = ""
 
         state = self.store.state
@@ -110,7 +113,7 @@ class Controller:
         self.latest_flat: np.ndarray | None = None
         self.latest_signals: Signals | None = None
         self.learning: dict | None = None
-        self.actuator = Actuator(cfg, data_dir, self.store) if record_name is None else None
+        self.actuator = Actuator(cfg, data_dir, self.store) if muting else None
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
         self.sport = load_sport(sport_key, self.data_dir)
@@ -120,16 +123,14 @@ class Controller:
 
     @property
     def mode(self) -> str:
-        return "record" if self.record_name else "run"
+        return "run" if self.actuator else "record"
+
+    def _muting_active(self) -> bool:
+        return self.store.state.enabled and self.recording is None
 
     def run(self) -> None:
-        if self.record_name:
-            path = self.data_dir / "recordings" / f"{self.record_name}.mkv"
-            self.event_log = EventLog(path.with_suffix(".labels.csv"))
-            self.camera.start_recording(path)
-            log.info("Recording to %s", path)
-        else:
-            self.camera.start()
+        self.camera.start()
+        if self.actuator:
             self.actuator.start()
         period = 1.0 / self.cfg.camera.process_fps
         try:
@@ -141,6 +142,8 @@ class Controller:
                     log.exception("Frame step failed")
                 time.sleep(max(0.0, period - (time.monotonic() - started)))
         finally:
+            if self.recording:
+                self.stop_recording()
             if self.actuator:
                 self.actuator.close()
             self.camera.stop()
@@ -168,7 +171,7 @@ class Controller:
             previous = self.decider.state
             state = self.decider.update(signals)
             if self.actuator:
-                self.actuator.request(state if self.store.state.enabled else GAME)
+                self.actuator.request(state if self._muting_active() else GAME)
             if state != previous:
                 log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
 
@@ -191,11 +194,11 @@ class Controller:
             s = self.latest_signals
             bug_ok, field_ok = self.decider.evidence(s) if s else (False, False)
             recording = None
-            if self.record_name and self.camera.recording_started is not None:
+            if self.recording:
                 recording = {
-                    "name": self.record_name,
-                    "seconds": round(time.monotonic() - self.camera.recording_started, 1),
-                    "in_ad": self.in_marked_ad,
+                    "name": self.recording["name"],
+                    "seconds": round(time.monotonic() - self.recording["started"], 1),
+                    "in_ad": self.recording["in_ad"],
                 }
             return {
                 "mode": self.mode,
@@ -213,6 +216,9 @@ class Controller:
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else max(0, round(self.learning["until"] - time.monotonic())),
                 "recording": recording,
+                "recordings": self.list_recordings(),
+                "suggested_name": self.suggested_name,
+                "free_gb": round(shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9, 1),
                 "message": self.message,
             }
 
@@ -248,7 +254,7 @@ class Controller:
             else:
                 raise ValueError("label must be 'ad' or 'game'")
             if self.actuator:
-                self.actuator.request(self.decider.state if self.store.state.enabled else GAME)
+                self.actuator.request(self.decider.state if self._muting_active() else GAME)
             self._save_example(label)
 
     def _note_bugs_during_ad(self) -> None:
@@ -305,12 +311,69 @@ class Controller:
 
     def mark(self, event: str) -> None:
         with self.lock:
-            if not self.event_log or self.camera.recording_started is None:
+            if not self.recording:
                 raise RuntimeError("Not recording")
             if event not in ("ad_start", "game_back"):
                 raise ValueError("event must be ad_start or game_back")
-            self.event_log.add(time.monotonic() - self.camera.recording_started, event)
-            self.in_marked_ad = event == "ad_start"
+            self.recording["events"].add(time.monotonic() - self.recording["started"], event)
+            self.recording["in_ad"] = event == "ad_start"
+
+    def start_recording(self, name: str) -> None:
+        with self.lock:
+            name = name.strip()
+            if self.recording:
+                raise RuntimeError(f"Already recording '{self.recording['name']}'")
+            if not RECORDING_NAME.match(name):
+                raise ValueError("Use letters, numbers, - and _ for the recording name, for example bengals-spot1")
+            path = self.recordings_dir / f"{name}.mkv"
+            if path.exists():
+                raise ValueError(f"A recording named {name} already exists")
+            self.camera.start_recording(path)
+            self.recording = {
+                "name": name,
+                "started": time.monotonic(),
+                "events": EventLog(path.with_suffix(".labels.csv")),
+                "in_ad": False,
+            }
+            if self.actuator:
+                self.actuator.request(GAME)
+            self.message = f"Recording '{name}'. Ad muting is paused until you stop."
+            log.info("Recording to %s", path)
+
+    def stop_recording(self) -> None:
+        with self.lock:
+            if not self.recording:
+                raise RuntimeError("Not recording")
+            self.camera.stop_recording()
+            self.message = f"Saved recording '{self.recording['name']}'."
+            log.info("Stopped recording %s", self.recording["name"])
+            self.recording = None
+
+    def delete_recording(self, name: str) -> None:
+        with self.lock:
+            if self.recording and self.recording["name"] == name:
+                raise RuntimeError("Stop this recording before deleting it")
+            if not RECORDING_NAME.match(name) or not (self.recordings_dir / f"{name}.mkv").exists():
+                raise ValueError(f"No recording named '{name}'")
+            for path in self.recordings_dir.glob(f"{name}.*"):
+                path.unlink()
+            self.message = f"Deleted recording '{name}'."
+
+    def list_recordings(self) -> list[dict]:
+        if not self.recordings_dir.is_dir():
+            return []
+        items = []
+        for video in sorted(self.recordings_dir.glob("*.mkv"), key=lambda p: p.stat().st_mtime, reverse=True):
+            labels = video.with_suffix(".labels.csv")
+            breaks = sum(1 for line in labels.read_text().splitlines() if line.endswith(",ad_start")) if labels.exists() else 0
+            items.append({
+                "name": video.stem,
+                "size_mb": round(video.stat().st_size / 1e6),
+                "saved": datetime.fromtimestamp(video.stat().st_mtime).strftime("%b %d %I:%M %p"),
+                "ad_breaks": breaks,
+                "recording": bool(self.recording and self.recording["name"] == video.stem),
+            })
+        return items
 
     def jpeg(self, which: str) -> bytes | None:
         with self.lock:

@@ -266,25 +266,18 @@ The field color needs no teaching: during the first minutes of each game it samp
 
 Real game footage is the best way to tune it before Christmas. The plan: record a game (for example the Bengals game) on your DVR or streaming service, play it back on your TV, and let the Pi film it while you mark the ad breaks on your phone.
 
-1. If `admuter run` or the background service is running, stop it (Ctrl+C, or `systemctl --user stop admuter`).
-2. Put the camera in the first spot (straight on).
-3. On the Pi, start recording and give it a name:
+1. Put the camera in the first spot (straight on). The ad muter must be running (`admuter run`, or the background service from step 14).
+2. Open the phone page (`http://<lastname>-admuter.local:8080`) and open **Test recordings**.
+3. Type a name, for example `bengals-spot1`, and tap **Start recording**. Ad muting pauses while it records, and the page shows **Recording** with a timer.
+4. Start the game playback on the TV.
+5. Each time an ad break starts, tap **Ad started**. When the game comes back, tap **Game back**. Being a second or two late is fine.
+6. When you're done, tap **Stop and save recording**. Always stop it this way rather than unplugging the Pi.
 
-   ```
-   admuter record bengals-spot1
-   ```
+Then film from two more spots, for example off to one side and farther back, named `bengals-spot2` and `bengals-spot3`. These can be shorter, 20 to 30 minutes each with at least two ad breaks.
 
-4. Open the phone page (`http://<lastname>-admuter.local:8080`). It shows **Recording** with a timer.
-5. Start the game playback on the TV.
-6. Each time an ad break starts, tap **Ad started**. When the game comes back, tap **Game back**. Being a second or two late is fine.
-7. When you're done, tap **Stop and save recording** (or press Ctrl+C in PowerShell). Always stop it this way rather than unplugging the Pi.
+**Test recordings** lists every recording with its size and how many ad breaks were marked, and each has a **Delete** button. It also shows how much space is left.
 
-Then film from two more spots, for example off to one side and farther back. These can be shorter, 20 to 30 minutes each with at least two ad breaks:
-
-```
-admuter record bengals-spot2
-admuter record bengals-spot3
-```
+To record without the ad muter muting anything at all (for example before the IR blaster is set up), stop the background service with `systemctl --user stop admuter` and run `admuter record` instead of `admuter run`. The page works the same way.
 
 Recordings are saved in `~/admuter-data/recordings/`: the video (`bengals-spot1.mkv`) and the ad break marks (`bengals-spot1.labels.csv`). An hour takes about 2 GB. Check free space with `df -h /` (look at the **Avail** column).
 

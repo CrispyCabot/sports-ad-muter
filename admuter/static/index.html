@@ -50,7 +50,7 @@
       <button class="big" id="mark-game">Game back</button>
     </div>
     <p id="rec-status"></p>
-    <button id="stop-rec">Stop and save recording</button>
+    <button id="stop-rec" style="width:100%">Stop and save recording</button>
   </section>
 
   <section class="panel" id="run-panel">
@@ -101,6 +101,18 @@
   </section>
 
   <section class="panel">
+    <details id="recordings-details">
+      <summary>Test recordings</summary>
+      <p style="color:var(--muted)">Films the TV so the detector can be tested and tuned on a PC. Ad muting pauses while recording.</p>
+      <label for="rec-new-name">Recording name</label>
+      <input id="rec-new-name" placeholder="For example bengals-spot1">
+      <button class="primary" id="start-rec" style="margin-top:8px; width:100%">Start recording</button>
+      <p id="free-space" style="color:var(--muted)"></p>
+      <div id="rec-items"></div>
+    </details>
+  </section>
+
+  <section class="panel">
     <button id="power-off" style="width:100%">Turn off</button>
   </section>
 </main>
@@ -134,11 +146,15 @@ function fill(select, options, value) {
 function render(s) {
   status = s;
   const banner = $("banner");
-  const recording = s.mode === "record";
+  const recording = s.recording !== null;
   if (recording) {
     banner.className = "";
     $("state-title").textContent = "Recording test footage";
-    $("state-reason").textContent = "Ad muting is off while recording";
+    $("state-reason").textContent = "Ad muting is paused while recording";
+  } else if (s.mode === "record") {
+    banner.className = "";
+    $("state-title").textContent = "Ready to record";
+    $("state-reason").textContent = "Ad muting is off in recording mode. Start a recording under Test recordings.";
   } else if (!s.enabled) {
     banner.className = "";
     $("state-title").textContent = "Ad muting is off";
@@ -149,8 +165,12 @@ function render(s) {
     $("state-reason").textContent = s.reason;
   }
   $("message").textContent = s.message || "";
-  $("run-panel").hidden = recording;
+  $("run-panel").hidden = recording || s.mode === "record";
   $("record-panel").hidden = !recording;
+  $("start-rec").disabled = recording;
+  if (!$("rec-new-name").value && document.activeElement !== $("rec-new-name")) $("rec-new-name").value = s.suggested_name || defaultName();
+  $("free-space").textContent = `${s.free_gb} GB free. An hour of recording takes about 2 GB.`;
+  renderRecordings(s.recordings);
   $("enabled").classList.toggle("on", s.enabled);
   if (s.recording) {
     $("rec-name").textContent = s.recording.name;
@@ -172,6 +192,30 @@ function render(s) {
     <tr><td>Field color learned</td><td>${yn(s.field_learned)}</td></tr>
     <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : `<tr><td>TV found</td><td>${s.screen}</td></tr>`;
 }
+
+function defaultName() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `clip-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+let recKey = "";
+function renderRecordings(items) {
+  const key = JSON.stringify(items);
+  if (key === recKey) return;
+  recKey = key;
+  $("rec-items").innerHTML = items.length ? items.map(r => `
+    <div class="row" style="align-items:center; margin:10px 0">
+      <span><b>${r.name}</b><br><span style="color:var(--muted)">${r.saved}, ${r.size_mb} MB, ${r.ad_breaks} ad break${r.ad_breaks === 1 ? "" : "s"} marked</span></span>
+      ${r.recording ? "<span>Recording now</span>" : `<button data-delete-rec="${r.name}">Delete</button>`}
+    </div>`).join("") : `<p style="color:var(--muted)">No recordings yet.</p>`;
+}
+$("rec-items").onclick = e => {
+  const name = e.target.dataset.deleteRec;
+  if (name && confirm(`Delete recording '${name}' and its ad break marks?`)) api("/api/record/delete", { name });
+};
+$("start-rec").onclick = async () => {
+  if (await api("/api/record/start", { name: $("rec-new-name").value })) $("rec-new-name").value = "";
+};
 
 let bugKey = "";
 function renderBugs(bugs) {
@@ -205,12 +249,7 @@ $("say-ad").onclick = () => api("/api/override", { label: "ad" });
 $("say-game").onclick = () => api("/api/override", { label: "game" });
 $("mark-ad").onclick = () => api("/api/mark", { event: "ad_start" });
 $("mark-game").onclick = () => api("/api/mark", { event: "game_back" });
-$("stop-rec").onclick = async () => {
-  if (!confirm("Stop recording?")) return;
-  await fetch("/api/stop", { method: "POST" });
-  $("state-title").textContent = "Recording saved";
-  $("record-panel").hidden = true;
-};
+$("stop-rec").onclick = () => { if (confirm("Stop and save this recording?")) api("/api/record/stop", {}); };
 $("power-off").onclick = async () => {
   if (!confirm("Turn off the ad muter? To turn it back on, unplug it and plug it back in.")) return;
   poweringOff = true;

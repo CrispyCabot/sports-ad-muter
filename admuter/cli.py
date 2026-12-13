@@ -33,11 +33,8 @@ def cmd_record(args, cfg, data_dir: Path) -> None:
     from .app import Controller, serve
     from .camera import PiCamera
 
-    name = args.name or time.strftime("clip-%Y%m%d-%H%M")
-    if (data_dir / "recordings" / f"{name}.mkv").exists():
-        raise SystemExit(f"A recording named {name} already exists")
-    controller = Controller(cfg, data_dir, PiCamera(cfg.camera), record_name=name)
-    logging.info("Recording '%s'. Open http://%s.local:%d to mark ad breaks.", name, _hostname(), cfg.web.port)
+    controller = Controller(cfg, data_dir, PiCamera(cfg.camera), muting=False, suggested_name=args.name or "")
+    logging.info("Recording mode. Open http://%s.local:%d to start a recording.", _hostname(), cfg.web.port)
     serve(controller, cfg.web.port)
 
 
@@ -272,8 +269,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("run", help="watch the TV and mute ads (the normal mode)").set_defaults(func=cmd_run)
 
-    record = sub.add_parser("record", help="record test footage with the camera and mark ad breaks from the phone page")
-    record.add_argument("name", nargs="?", help="recording name, for example bengals-spot1")
+    record = sub.add_parser("record", help="open the phone page without ad muting, to record test footage from it")
+    record.add_argument("name", nargs="?", help="name to suggest for the first recording, for example bengals-spot1")
     record.set_defaults(func=cmd_record)
 
     sub.add_parser("snapshot", help="save a camera photo and the flattened TV view to check placement").set_defaults(func=cmd_snapshot)

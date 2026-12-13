@@ -78,6 +78,21 @@ def create_app(controller) -> Flask:
         controller.mark(str(body().get("event")))
         return ok()
 
+    @app.post("/api/record/start")
+    def record_start():
+        controller.start_recording(str(body().get("name", "")))
+        return ok()
+
+    @app.post("/api/record/stop")
+    def record_stop():
+        controller.stop_recording()
+        return ok()
+
+    @app.post("/api/record/delete")
+    def record_delete():
+        controller.delete_recording(str(body().get("name", "")))
+        return ok()
+
     @app.post("/api/stop")
     def stop():
         controller.stop()

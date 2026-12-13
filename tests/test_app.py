@@ -60,17 +60,25 @@ def test_phone_page_flow(tmp_path):
     assert client.post("/api/delete-bug", json={"name": "cbs"}).status_code == 400
 
 
-def test_record_marks(tmp_path):
+def test_recordings_from_phone_page(tmp_path):
     camera = FakeCamera()
-    controller = Controller(Config(), tmp_path, camera, record_name="spot1")
-    controller.stop()
-    controller.run()
-    camera.recording_started = time.monotonic()
+    camera.stop_recording = lambda: None
+    controller = Controller(Config(), tmp_path, camera)
     client = create_app(controller).test_client()
+    assert client.post("/api/record/start", json={"name": "bad name!"}).status_code == 400
+    assert client.post("/api/record/start", json={"name": "spot1"}).json["recording"]["name"] == "spot1"
+    (tmp_path / "recordings" / "spot1.mkv").write_bytes(b"video")
+    assert client.post("/api/record/start", json={"name": "spot2"}).status_code == 400
     client.post("/api/mark", json={"event": "ad_start"})
     client.post("/api/mark", json={"event": "game_back"})
+    assert client.post("/api/record/delete", json={"name": "spot1"}).status_code == 400
+    status = client.post("/api/record/stop", json={}).json
+    assert status["recording"] is None and status["recordings"][0]["ad_breaks"] == 1
     lines = (tmp_path / "recordings" / "spot1.labels.csv").read_text().splitlines()
     assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")
+    assert client.post("/api/record/start", json={"name": "spot1"}).status_code == 400
+    assert client.post("/api/record/delete", json={"name": "spot1"}).json["recordings"] == []
+    assert not list((tmp_path / "recordings").iterdir())
 
 
 def test_power_off_stops_controller(tmp_path):
