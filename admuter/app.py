@@ -49,46 +49,46 @@ class Actuator:
 
     def start(self) -> None:
         if self.store.state.muted:
-            self._unmute()
+            self._set_muted(False)
         self.thread.start()
 
     def request(self, state: str) -> None:
         self.wanted.put(state)
 
-    def _unmute(self) -> None:
+    def _set_muted(self, muted: bool) -> None:
         try:
-            self.muter.unmute()
-            self.store.state.muted = False
-            self.store.save()
+            if muted:
+                self.muter.mute()
+            else:
+                self.muter.unmute()
         except Exception:
-            log.exception("Unmute failed")
+            log.exception("Mute failed" if muted else "Unmute failed")
+            return
+        self.store.state.muted = muted
+        self.store.save()
+
+    def _apply(self, state: str) -> None:
+        ad = state == AD
+        if not ad and self.applied == AD:
+            self.music.stop()
+        if ad != self.store.state.muted:
+            self._set_muted(ad)
+        if ad and self.applied != AD:
+            self.music.start()
+        self.applied = state
 
     def _run(self) -> None:
         while True:
             state = self.wanted.get()
             while not self.wanted.empty():
                 state = self.wanted.get()
-            if state == self.applied:
-                continue
-            self.applied = state
-            if state == AD:
-                try:
-                    self.muter.mute()
-                    self.store.state.muted = True
-                    self.store.save()
-                except Exception:
-                    log.exception("Mute failed")
-                self.music.start()
-            else:
-                self.music.stop()
-                if self.store.state.muted:
-                    self._unmute()
+            self._apply(state)
 
     def close(self) -> None:
         if self.applied == AD:
             self.music.stop()
         if self.store.state.muted:
-            self._unmute()
+            self._set_muted(False)
         self.music.close()
 
 

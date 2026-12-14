@@ -1,8 +1,8 @@
 import time
 
-from admuter.app import Controller
-from admuter.config import Config
-from admuter.decider import AD
+from admuter.app import Actuator, Controller
+from admuter.config import Config, StateStore
+from admuter.decider import AD, GAME
 from admuter.learner import OverlayLearner
 from admuter.web import create_app
 from synthetic import ad_screen, film, game_screen
@@ -140,3 +140,48 @@ def test_turning_the_camera_around_moves_saved_corners_and_survives_restart(tmp_
 
     client.post("/api/record/start", json={"name": "flip-test"})
     assert client.post("/api/upside-down", json={"upside_down": False}).status_code == 400
+
+
+class FlakyTv:
+    def __init__(self, failures):
+        self.failures = failures
+        self.muted = False
+
+    def mute(self):
+        if self.failures:
+            self.failures -= 1
+            raise TimeoutError("The TV didn't change its mute")
+        self.muted = True
+
+    def unmute(self):
+        self.muted = False
+
+
+class FakeMusic:
+    def __init__(self):
+        self.starts = 0
+        self.playing = False
+
+    def start(self):
+        self.starts += 1
+        self.playing = True
+
+    def stop(self):
+        self.playing = False
+
+
+def test_a_failed_mute_is_tried_again_while_the_ad_lasts(tmp_path):
+    actuator = Actuator(Config(), tmp_path, StateStore(tmp_path))
+    actuator.muter = tv = FlakyTv(failures=2)
+    actuator.music = music = FakeMusic()
+    actuator._apply(AD)
+    assert not tv.muted and music.playing
+    actuator._apply(AD)
+    actuator._apply(AD)
+    assert tv.muted and actuator.store.state.muted
+    assert music.starts == 1
+    actuator._apply(GAME)
+    actuator._apply(AD)
+    actuator._apply(GAME)
+    assert not tv.muted and not music.playing
+    assert music.starts == 2
