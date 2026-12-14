@@ -30,7 +30,7 @@ Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in 
 | `admuter/evaluate.py` | Offline scoring against labeled ad breaks, timeline CSV and PNG |
 | `admuter/labels.py` | Time parsing, label files, the record page's event log |
 | `admuter/labeler.py`, `admuter/static/labels.html` | `admuter labels`: PC page to play recordings and edit their ad break marks. Remuxes each `.mkv` to an MP4 in `recordings/.label-previews/` (PyAV, no re-encode, time shifted to start at 0 as OpenCV reads it) so browsers can play and seek it. Saves `time,event` rows (`ad_start`/`game_back`, and `minor_start`/`minor_end` for low-importance game, which `score` and the training skip) and keeps the first version as `<name>.labels.orig.csv`. |
-| `admuter/mute.py`, `admuter/music.py` | BroadLink control and mpv playback |
+| `admuter/mute.py`, `admuter/music.py` | BroadLink and Google TV muting; `MusicPlayer`, the phone page's song list played through mpv over its JSON IPC socket |
 | `admuter/googletv.py` | Google TV mute over Wi-Fi with androidtvremote2 (the Google TV phone remote's protocol): zeroconf discovery (run off the asyncio loop, since zeroconf attaches to a running loop and the blocking browse then finds nothing), `mute.host` as an address or a TV name, and a muter that reads the TV's muted state and presses mute only when it differs, then waits for the TV to confirm |
 | `scripts/install-pi.sh`, `deploy/admuter.service` | Pi install and systemd user service |
 | `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
@@ -39,7 +39,7 @@ Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in 
 | `docs/prompts/test-newest-recording.md` | Prompt Chris gives a Claude Code session on his PC to test, add and tune on the newest recording. Keep its steps in line with this file. |
 | `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. Give Chris this instead of raw scp commands. |
 | `scripts/backup-data.ps1` | Backs up the PC's `admuter-data`: marks and score bugs into `data/`, and those plus the videos and examples to S3 (see "Backups") |
-| `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script; nothing reads them |
+| `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script. `install-pi.sh` copies each score bug here into a Pi once (listed in `scorebugs-shipped.txt`), so new ad muters start with them and a deleted one stays deleted |
 | `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case in Bengals colors (black base and camera pod, orange lid with raised black WHO DEY letters as a separate `lid-text.stl` part, DejaVu Sans Bold); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
@@ -60,7 +60,7 @@ Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in 
 
 ## Data folder (`~/admuter-data`)
 
-`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted, whether the camera is upside down), `ir_codes.json`, `googletv-cert.pem` + `googletv-key.pem` (Google TV pairing), `scorebugs/<sport>/`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
+`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted, whether the camera is upside down), `ir_codes.json`, `googletv-cert.pem` + `googletv-key.pem` (Google TV pairing), `scorebugs/<sport>/`, `scorebugs-shipped.txt`, `music/` + `music-order.json`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
 
 Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock timestamps from Picamera2's `FfmpegOutput`, so `video_frames` takes times from `CAP_PROP_POS_MSEC`. Evaluate writes `<video>.signals.csv` (cache for `--reuse-signals`), `.timeline.csv` and `.timeline.png` next to the video.
 
@@ -119,7 +119,7 @@ After new recordings, relabeling or learning score bugs, run `scripts/pull-recor
 - Time per frame on the Pi 4 with the picture model and 8 learned overlays: 248 ms median, 275 ms for 95% of frames, against the 333 ms budget, measured when every overlay was matched on every frame; now only one group's score bugs are. Matching the overlays takes 172 ms of it (about 21 ms each) and the picture model 26 ms. Finding the TV takes up to 0.7 s extra, only while it settles and at each re-find.
 - Next: recordings from other networks, camera spots and live (not replayed) games, then the BroadLink and music.
 - Signals not used yet: loudness jumps.
-- Spotify is not built in (raspotify would need Spotify Premium).
+- Music is the Pi's own songs in `music/`, played over Bluetooth or aux. Spotify was ruled out: the recipient has Spotify Basic, and the Web API's player control needs Premium. `MusicPlayer` starts mpv on the first play, keeps mpv's playlist in the song order (`music-order.json`), and fades in at an ad break only when nothing is playing; only music it started is paused when the game returns.
 
 ## Testing
 

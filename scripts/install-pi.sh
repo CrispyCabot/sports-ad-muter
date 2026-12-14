@@ -16,10 +16,26 @@ if [ ! -d "$venv" ]; then
 fi
 "$venv/bin/pip" install --upgrade -e "$repo"
 
-mkdir -p "$data/recordings" "$HOME/Music"
+mkdir -p "$data/recordings" "$data/music"
 if [ ! -f "$data/config.toml" ]; then
   cp "$repo/config.example.toml" "$data/config.toml"
 fi
+sed -i -e '/^# A folder of songs/d' -e '/^source = /d' "$data/config.toml"
+
+echo "Adding the score bugs learned on other ad muters..."
+shipped="$data/scorebugs-shipped.txt"
+touch "$shipped"
+for meta in "$repo"/data/scorebugs/*/*.json; do
+  sport="$(basename "$(dirname "$meta")")"
+  bug="$sport/$(basename "$meta" .json)"
+  if ! grep -qxF "$bug" "$shipped"; then
+    mkdir -p "$data/scorebugs/$sport"
+    if [ ! -e "$data/scorebugs/$bug.json" ]; then
+      cp "${meta%.json}.npz" "${meta%.json}.png" "$meta" "$data/scorebugs/$sport/"
+    fi
+    echo "$bug" >> "$shipped"
+  fi
+done
 
 sudo ln -sf "$venv/bin/admuter" /usr/local/bin/admuter
 

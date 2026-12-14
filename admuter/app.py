@@ -20,7 +20,7 @@ from .decider import AD, GAME, PRESETS, Decider
 from .detector import Detector, Signals
 from .labels import EventLog
 from .learner import OverlayLearner
-from .music import make_music
+from .music import MusicPlayer
 from .mute import make_muter
 from .scorebug import BugLibrary, directed_edges
 from .screen import ScreenTracker, draw_corners, order_corners, warp
@@ -46,10 +46,10 @@ def resident_mb() -> int:
 class Actuator:
     """Applies mute and music changes on its own thread so fades never stall the camera loop."""
 
-    def __init__(self, cfg: Config, data_dir: Path, store: StateStore):
+    def __init__(self, cfg: Config, data_dir: Path, store: StateStore, music: MusicPlayer):
         self.store = store
         self.muter = make_muter(cfg.mute, data_dir)
-        self.music = make_music(cfg.music)
+        self.music = music
         self.applied = GAME
         self.wanted: queue.Queue[str] = queue.Queue()
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -77,11 +77,11 @@ class Actuator:
     def _apply(self, state: str) -> None:
         ad = state == AD
         if not ad and self.applied == AD:
-            self.music.stop()
+            self.music.ad_ended()
         if ad != self.store.state.muted:
             self._set_muted(ad)
         if ad and self.applied != AD:
-            self.music.start()
+            self.music.ad_started()
         self.applied = state
 
     def _run(self) -> None:
@@ -93,10 +93,9 @@ class Actuator:
 
     def close(self) -> None:
         if self.applied == AD:
-            self.music.stop()
+            self.music.ad_ended()
         if self.store.state.muted:
             self._set_muted(False)
-        self.music.close()
 
 
 class Controller:
@@ -126,7 +125,8 @@ class Controller:
         self.learning: OverlayLearner | None = None
         self.trust_saved_at = 0.0
         self.turn_around_to: bool | None = None
-        self.actuator = Actuator(cfg, data_dir, self.store) if muting else None
+        self.music = MusicPlayer(cfg.music, data_dir)
+        self.actuator = Actuator(cfg, data_dir, self.store, self.music) if muting else None
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
         self.sport = load_sport(sport_key, self.data_dir)
@@ -165,6 +165,7 @@ class Controller:
                 self.stop_recording()
             if self.actuator:
                 self.actuator.close()
+            self.music.close()
             self.camera.stop()
 
     def step(self, frame: np.ndarray, now: float) -> None:
@@ -241,6 +242,7 @@ class Controller:
                 "recordings": self.list_recordings(),
                 "suggested_name": self.suggested_name,
                 "free_gb": round(shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9, 1),
+                "music": self.music.status(),
                 "message": self.message,
                 "version": self.version,
             }

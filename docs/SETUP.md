@@ -212,7 +212,7 @@ The install script installs the camera, image and music libraries, sets up the p
 | `admuter config set music.volume 60` | Changes one setting. A wrong name or value is refused with what's allowed. |
 | `admuter config reset music.volume` | Puts one setting back to its default |
 
-When the ad muter is running on its own (step 14), `set` and `reset` restart it so the change takes effect. Values with spaces go in quotes, for example `admuter config set music.source "/home/pi/Music/Game Day"`.
+When the ad muter is running on its own (step 14), `set` and `reset` restart it so the change takes effect. Values with spaces go in quotes, for example `admuter config set music.audio_device "pipewire/bluez_output.AA_BB_CC_DD_EE_FF.1"`.
 
 The settings live in `~/admuter-data/config.toml`, which has a short note above each one. You can also edit it directly with `nano ~/admuter-data/config.toml` (**Ctrl+O**, **Enter** to save, **Ctrl+X** to leave).
 
@@ -297,7 +297,7 @@ Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and s
 
 **Groups.** Everything learned under one name is a group: `fox` and `fox-2` both belong to `fox`. When the ad muter starts, it tries one group at a time until it recognizes the score bug on screen, then uses only that group. **What it sees** shows that group's score bugs under **Score bug it's checking against**. If it says none is recognized while the score is showing, that network hasn't been taught yet. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
 
-Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
+Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house. A new ad muter starts with every score bug in the repo's `data/scorebugs` folder, and each update adds ones that are new there. `scripts\backup-data.ps1` (run by `pull-recordings.ps1`) copies the Pi's score bugs into that folder on the PC; commit and push it to share them. A score bug deleted on one ad muter doesn't come back with updates.
 
 **Reset.** If it seems stuck on the wrong score bug or field color, for example after changing games, tap **Reset** at the bottom of **What it sees**. It forgets both and works them out again within a few seconds of the score showing, without a restart. The score bugs you taught stay saved; to remove one, use **Delete** in **Settings**.
 
@@ -456,11 +456,10 @@ The results, the timeline pictures and the CSVs are what's needed to tune the de
 
 ## 12. Add music
 
-The Pi plays music during ad breaks and fades it out when the game comes back.
+The Pi plays its own songs on a speaker during ad breaks, fades them in, and pauses them when the game comes back. If someone starts the music themselves from the phone page, it keeps playing through the game.
 
 1. Connect a speaker:
-   - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.
-   - **Bluetooth:** put the speaker in pairing mode, then on the Pi run `bluetoothctl` and type these one at a time (replace the address with the one that appears next to your speaker's name after `scan on`):
+   - **Bluetooth (a surround system or Bluetooth speaker):** put the speaker in pairing mode, then on the Pi run `bluetoothctl` and type these one at a time (replace the address with the one that appears next to the speaker's name after `scan on`):
 
      ```
      power on
@@ -471,19 +470,27 @@ The Pi plays music during ad breaks and fades it out when the game comes back.
      exit
      ```
 
-2. Choose what plays:
-   - **Your own songs:** copy a folder of music files (mp3, m4a, flac and similar) from the PC to the Pi's Music folder:
+     Then run `wpctl status`. The speaker should be listed under **Sinks** with a `*` in front of it. If it isn't listed, the Pi's sound system is ignoring Bluetooth because nobody is signed in at a screen. Run these, then pair again:
 
      ```
-     scp -r "$HOME\Music\Game Day" "${env:ADMUTER_PI}:Music/"
+     mkdir -p ~/.config/wireplumber/wireplumber.conf.d
+     echo 'wireplumber.profiles = { main = { monitor.bluez.seat-monitoring = disabled } }' > ~/.config/wireplumber/wireplumber.conf.d/50-bluetooth.conf
+     systemctl --user restart wireplumber
      ```
 
-     Then run `admuter config set music.source /home/pi/Music`. Songs play shuffled and pick up where they left off at the next break.
-   - **Internet radio:** set `source` to the station's stream address (it starts with `http`).
-3. Test the speaker: `mpv --no-video /home/pi/Music` (Ctrl+C to stop). If the sound comes out of the wrong place, run `mpv --audio-device=help`, then set it with `admuter config set music.audio_device <name>`.
-4. `admuter config set music.volume 60` (0 to 100) and `admuter config set music.fade_seconds 3` set how loud and how gradual.
+     Once trusted, the speaker reconnects by itself when it's turned on near the Pi. Keep the Pi within about 5 to 10 meters of it with nothing big in between, because the Pi's antenna is small. The Pi's Wi-Fi shares that radio, so if songs skip, connect the Pi to the router's 5 GHz network.
+   - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.
+2. Add songs (mp3, m4a, aac, flac, ogg, opus or wav):
+   - **From a phone:** open **Music** on the phone page, then **Songs**, and tap **Add songs from this phone**.
+   - **From the PC:** copy a folder of songs into the Pi's music folder, then reload the phone page:
 
-Spotify isn't built in. It can be added later with raspotify, which needs Spotify Premium.
+     ```
+     scp (Get-ChildItem "$HOME\Music\Game Day").FullName "${env:ADMUTER_PI}:admuter-data/music/"
+     ```
+
+   Songs stay on the Pi in `~/admuter-data/music` and never go in this repo, because it's public.
+3. On the phone page under **Music**, tap play. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
+4. If the sound comes out of the wrong place, run `mpv --audio-device=help` on the Pi, then pick one with `admuter config set music.audio_device <name>`. `admuter config set music.fade_seconds 3` sets how gradual the fades are.
 
 ## 13. Set up muting: IR blaster first, Google TV Wi-Fi if that fails
 
@@ -605,5 +612,5 @@ Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding the
 | Everything gets muted, even the game | Check in **What it sees** that the flattened picture is the whole TV, then learn the score bug (step 9). |
 | Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and the picture looks like an ad, like a promo for another show. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
 | TV mute ends up backwards | Use volume mode (step 13), or Google TV over Wi-Fi, which checks whether the TV is muted. |
-| No music | Check the speaker with the `mpv` test in step 12, and that `admuter config get music.source` shows a folder that has songs. |
+| No music | Check that **Music** on the phone page lists songs and plays when you tap play. If it says playing but nothing comes out, check `wpctl status` from step 12. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |

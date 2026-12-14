@@ -18,9 +18,7 @@ mode = "toggle"
 volume_steps = 10
 
 [music]
-# A folder of songs (for example "/home/pi/Music") or an internet radio stream URL. Empty turns music off.
-source = ""
-# 0 to 100
+# Songs are added on the phone page and kept in admuter-data/music. 0 to 100
 volume = 70
 fade_seconds = 3
 # Leave empty for the default output. List outputs with: mpv --audio-device=help

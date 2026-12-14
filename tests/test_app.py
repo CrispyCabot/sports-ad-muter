@@ -1,3 +1,4 @@
+import io
 import time
 
 from admuter.app import Actuator, Controller
@@ -179,18 +180,17 @@ class FakeMusic:
         self.starts = 0
         self.playing = False
 
-    def start(self):
+    def ad_started(self):
         self.starts += 1
         self.playing = True
 
-    def stop(self):
+    def ad_ended(self):
         self.playing = False
 
 
 def test_a_failed_mute_is_tried_again_while_the_ad_lasts(tmp_path):
-    actuator = Actuator(Config(), tmp_path, StateStore(tmp_path))
+    actuator = Actuator(Config(), tmp_path, StateStore(tmp_path), music := FakeMusic())
     actuator.muter = tv = FlakyTv(failures=2)
-    actuator.music = music = FakeMusic()
     actuator._apply(AD)
     assert not tv.muted and music.playing
     actuator._apply(AD)
@@ -202,3 +202,13 @@ def test_a_failed_mute_is_tried_again_while_the_ad_lasts(tmp_path):
     actuator._apply(GAME)
     assert not tv.muted and not music.playing
     assert music.starts == 2
+
+
+def test_songs_are_added_and_ordered_from_the_phone_page(tmp_path):
+    client = create_app(Controller(Config(), tmp_path, FakeCamera(), muting=False)).test_client()
+    files = {"songs": [(io.BytesIO(b"x"), "Zombie Nation.mp3"), (io.BytesIO(b"x"), "Kernkraft.flac")]}
+    assert client.post("/api/music/upload", data=files).json["music"]["songs"] == ["Kernkraft.flac", "Zombie Nation.mp3"]
+    assert client.post("/api/music/play-next", json={"name": "Zombie Nation.mp3"}).json["music"]["songs"][0] == "Zombie Nation.mp3"
+    bad = client.post("/api/music/upload", data={"songs": [(io.BytesIO(b"x"), "lineup.pdf")]})
+    assert bad.status_code == 400 and "isn't a music file" in bad.json["error"]
+    assert client.post("/api/music/rewind", json={}).status_code == 404

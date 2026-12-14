@@ -108,6 +108,31 @@ def create_app(controller) -> Flask:
         controller.delete_recording(str(body().get("name", "")))
         return ok()
 
+    @app.post("/api/music/upload")
+    def music_upload():
+        for song in request.files.getlist("songs"):
+            controller.music.upload(song.filename, song.save)
+        return ok()
+
+    @app.post("/api/music/<action>")
+    def music(action: str):
+        player, data = controller.music, body()
+        actions = {
+            "play": lambda: player.play(data.get("name")),
+            "pause": player.pause,
+            "next": player.next,
+            "previous": player.previous,
+            "shuffle": player.shuffle,
+            "play-next": lambda: player.play_next(str(data["name"])),
+            "move": lambda: player.move(str(data["name"]), int(data["to"])),
+            "remove": lambda: player.remove(str(data["name"])),
+            "volume": lambda: player.set_volume(int(data["volume"])),
+        }
+        if action not in actions:
+            return Response(status=404)
+        actions[action]()
+        return ok()
+
     @app.post("/api/stop")
     def stop():
         controller.stop()

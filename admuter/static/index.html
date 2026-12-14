@@ -35,6 +35,12 @@
   .switch { width: 64px; height: 36px; border-radius: 18px; background: #555; position: relative; padding: 0; }
   .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: white; transition: left .15s; }
   .switch.on { background: var(--game); } .switch.on::after { left: 32px; }
+  .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .song { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+  .song span { flex: 1; overflow-wrap: anywhere; }
+  .song.current span { color: #81c784; font-weight: 600; }
+  .song button { padding: 10px; }
+  input[type=range] { padding: 0; }
 </style>
 </head>
 <body>
@@ -60,6 +66,26 @@
       <button class="big" id="say-ad">This is an ad</button>
       <button class="big" id="say-game">This is the game</button>
     </div>
+  </section>
+
+  <section class="panel">
+    <b>Music</b>
+    <p id="now-playing" style="color:var(--muted)"></p>
+    <div class="controls">
+      <button id="music-prev" aria-label="Previous song">&#9198;</button>
+      <button class="primary" id="music-play" aria-label="Play or pause">&#9654;</button>
+      <button id="music-next" aria-label="Next song">&#9197;</button>
+      <button id="music-shuffle" aria-label="Shuffle the song order">&#128256;</button>
+    </div>
+    <label for="music-volume">Volume</label>
+    <input type="range" id="music-volume" min="0" max="100">
+    <p style="color:var(--muted)">Plays on its own during ad breaks and pauses when the game comes back, unless you started it yourself.</p>
+    <details>
+      <summary id="songs-summary">Songs</summary>
+      <div id="song-items"></div>
+      <label for="music-files">Add songs from this phone</label>
+      <input type="file" id="music-files" accept="audio/*" multiple>
+    </details>
   </section>
 
   <section class="panel">
@@ -174,7 +200,7 @@ function render(s) {
     $("state-reason").textContent = "Tap the switch to turn it back on";
   } else {
     banner.className = s.state;
-    $("state-title").textContent = s.state === "ad" ? "Ad break: music on" : "Game on";
+    $("state-title").textContent = s.state === "ad" ? "Ad break: TV muted" : "Game on";
     $("state-reason").textContent = s.reason;
   }
   $("message").textContent = s.message || "";
@@ -184,6 +210,7 @@ function render(s) {
   if (!$("rec-new-name").value && document.activeElement !== $("rec-new-name")) $("rec-new-name").value = s.suggested_name || defaultName();
   $("free-space").textContent = `${s.free_gb} GB free. An hour of recording takes about 2 GB.`;
   renderRecordings(s.recordings);
+  renderMusic(s.music);
   $("enabled").classList.toggle("on", s.enabled);
   $("upside-down").classList.toggle("on", s.upside_down);
   if (s.recording) {
@@ -237,6 +264,53 @@ $("rec-items").onclick = e => {
 };
 $("start-rec").onclick = async () => {
   if (await api("/api/record/start", { name: $("rec-new-name").value })) $("rec-new-name").value = "";
+};
+
+const esc = text => text.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const title = name => name.replace(/\.[^.]+$/, "");
+
+let songKey = "";
+function renderMusic(m) {
+  $("now-playing").textContent = m.current ? `${m.playing ? "Playing" : "Paused"}: ${title(m.current)}` : (m.songs.length ? "Not playing" : "No songs yet. Add some under Songs.");
+  $("music-play").innerHTML = m.playing ? "&#9208;" : "&#9654;";
+  if (document.activeElement !== $("music-volume")) $("music-volume").value = m.volume;
+  $("songs-summary").textContent = `Songs (${m.songs.length})`;
+  const key = JSON.stringify([m.songs, m.current]);
+  if (key === songKey) return;
+  songKey = key;
+  $("song-items").innerHTML = m.songs.map((name, i) => `
+    <div class="song${name === m.current ? " current" : ""}" data-index="${i}">
+      <span data-act="play">${esc(title(name))}</span>
+      <button data-act="up" aria-label="Move up">&#8593;</button>
+      <button data-act="down" aria-label="Move down">&#8595;</button>
+      <button data-act="play-next">Play next</button>
+      <button data-act="remove" aria-label="Remove">&#10005;</button>
+    </div>`).join("");
+}
+$("song-items").onclick = e => {
+  const act = e.target.dataset.act, row = e.target.closest(".song");
+  if (!act || !row) return;
+  const i = Number(row.dataset.index), name = status.music.songs[i];
+  if (act === "play") api("/api/music/play", { name });
+  if (act === "up") api("/api/music/move", { name, to: i - 1 });
+  if (act === "down") api("/api/music/move", { name, to: i + 1 });
+  if (act === "play-next") api("/api/music/play-next", { name });
+  if (act === "remove" && confirm(`Remove '${title(name)}' from the ad muter?`)) api("/api/music/remove", { name });
+};
+$("music-play").onclick = () => api(status.music.playing ? "/api/music/pause" : "/api/music/play", {});
+$("music-prev").onclick = () => api("/api/music/previous", {});
+$("music-next").onclick = () => api("/api/music/next", {});
+$("music-shuffle").onclick = () => api("/api/music/shuffle", {});
+$("music-volume").onchange = e => api("/api/music/volume", { volume: Number(e.target.value) });
+$("music-files").onchange = async e => {
+  const form = new FormData();
+  [...e.target.files].forEach(f => form.append("songs", f));
+  $("message").textContent = `Adding ${e.target.files.length} song${e.target.files.length === 1 ? "" : "s"}...`;
+  const res = await fetch("/api/music/upload", { method: "POST", body: form });
+  const json = await res.json();
+  e.target.value = "";
+  if (!res.ok) { $("message").textContent = json.error; return; }
+  render(json);
 };
 
 let groupKey = "";

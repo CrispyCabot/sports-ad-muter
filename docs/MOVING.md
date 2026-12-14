@@ -135,11 +135,7 @@ systemctl --user restart admuter
 
 ### 5. Check the speaker
 
-Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired before reconnects when it's turned on near the Pi; a new one has to be paired ([setup step 12](SETUP.md#12-add-music)). On the Pi, this plays music until you press Ctrl+C:
-
-```
-mpv --no-video ~/Music
-```
+Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired before reconnects when it's turned on near the Pi; a new one has to be paired ([setup step 12](SETUP.md#12-add-music)). On the phone page, tap play under **Music**, check that it comes out of the speaker, then tap pause.
 
 ### 6. Try it with a game
 
