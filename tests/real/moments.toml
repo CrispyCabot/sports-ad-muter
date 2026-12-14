@@ -212,7 +212,6 @@ end = "1:48"
 expect = "game"
 within = 0
 what = "full-screen player stats"
-open = true
 
 [[moment]]
 recording = "clip-20261213-1634"
@@ -294,7 +293,57 @@ open = true
 [[moment]]
 recording = "clip-20261213-1634"
 start = "49:19.1"
-end = "49:39"
+end = "49:38.5"
 expect = "game"
 within = 3
 what = "sponsors shown over holiday scenes after the break"
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "4:23"
+end = "4:48"
+expect = "game"
+within = 0
+what = "replay and coach close-ups without a score bug"
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "5:49"
+end = "6:07.5"
+expect = "game"
+within = 0
+what = "no score bug before the break"
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "6:54"
+end = "7:08"
+expect = "ad"
+within = 0
+what = "betting ad just after a black screen"
+open = true
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "8:24.8"
+end = "8:39"
+expect = "game"
+within = 3
+what = "no score bug after the break"
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "11:41"
+end = "11:55"
+expect = "ad"
+within = 0
+what = "promo for other games with football footage"
+
+[[moment]]
+recording = "clip-20261213-1956"
+start = "12:26.7"
+end = "12:39"
+expect = "game"
+within = 3
+what = "dark stadium fading in after a studio segment"
+open = true
