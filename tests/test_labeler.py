@@ -4,7 +4,7 @@ import av
 import numpy as np
 
 from admuter.labeler import Labeler, create_labeler_app
-from admuter.labels import load_ad_breaks
+from admuter.labels import load_ad_breaks, load_minor_game
 
 
 def write_recording(path, seconds=4, fps=10, first_ms=5000):
@@ -34,10 +34,11 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     with av.open(str(tmp_path / ".label-previews" / "clip-a.mp4")) as preview:
         assert next(preview.demux(preview.streams.video[0])).pts == 0
 
-    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]]}).get_json()
-    assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]]
+    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]], "minor": [[1.5, 2.0]]}).get_json()
+    assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]] and saved["minor"] == [[1.5, 2.0]]
+    assert load_minor_game(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0)]
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
-    client.put("/api/labels/clip-a", json={"breaks": []})
+    client.put("/api/labels/clip-a", json={"breaks": [], "minor": []})
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
 
     response = client.get("/video/clip-a", headers={"Range": "bytes=0-99"})

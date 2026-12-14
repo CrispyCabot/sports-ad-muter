@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import DEFAULT_DATA_DIR, StateStore, load_config
 from .decider import PRESETS
-from .labels import format_time, load_ad_breaks, parse_time
+from .labels import format_time, load_ad_breaks, load_minor_game, parse_time
 
 
 def _corners(text: str | None):
@@ -126,9 +126,10 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
         offset = offset if args.offset else part[1]
         labels_path = labels_path if args.labels else video.with_name(f"{part[0]}.labels.csv")
 
-    breaks = []
+    breaks, minor = [], []
     if labels_path.exists():
         breaks = load_ad_breaks(labels_path, offset, duration or None)
+        minor = load_minor_game(labels_path, offset, duration or None)
         print(f"Ad breaks marked: {len(breaks)} ({labels_path.name})")
     elif args.labels:
         raise SystemExit(f"No such labels file: {labels_path}")
@@ -163,7 +164,7 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     presets = list(PRESETS) if args.preset == "all" else [args.preset]
     results = {p: decide(signals, sport, p) for p in presets}
     if breaks:
-        reports = [score(signals, results[p], breaks, p) for p in presets]
+        reports = [score(signals, results[p], breaks, p, minor) for p in presets]
         table = [HEADERS] + [r.row() for r in reports]
         widths = [max(len(row[i]) for row in table) for i in range(len(HEADERS))]
         for row in table:

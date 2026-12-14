@@ -1,13 +1,6 @@
 # Stretches of the labeled recordings with a known answer. Times are m:ss in the recording.
 # "within" is how many seconds the decision may take to arrive; it has to hold until "end".
 # "open" marks a moment that still goes wrong; its test starts failing once it is fixed, so the mark gets removed.
-# Ignored stretches are fine either way and count in no score.
-
-[[ignore]]
-recording = "clip-20261213-1337"
-start = "34:55"
-end = "35:16"
-what = "studio segment"
 
 [[moment]]
 recording = "clip-20261212-1952"

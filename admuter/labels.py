@@ -22,8 +22,21 @@ def format_time(seconds: float) -> str:
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
+AD_EVENTS = ("ad_start", "game_back")
+MINOR_EVENTS = ("minor_start", "minor_end")
+
+
 def load_ad_breaks(path: Path, offset: float = 0.0, duration: float | None = None) -> list[tuple[float, float]]:
     """Reads ad breaks as start,end rows, or as time,event rows written by the record page."""
+    return _load_stretches(path, AD_EVENTS, offset, duration)
+
+
+def load_minor_game(path: Path, offset: float = 0.0, duration: float | None = None) -> list[tuple[float, float]]:
+    """Game of low importance, where either decision is fine. Only time,event rows can hold it."""
+    return _load_stretches(path, MINOR_EVENTS, offset, duration)
+
+
+def _load_stretches(path: Path, events: tuple[str, str], offset: float, duration: float | None) -> list[tuple[float, float]]:
     rows = []
     with path.open(newline="") as handle:
         for row in csv.reader(line for line in handle if line.strip() and not line.lstrip().startswith("#")):
@@ -34,26 +47,26 @@ def load_ad_breaks(path: Path, offset: float = 0.0, duration: float | None = Non
         header = ["start", "end"]
     end_of_video = duration if duration is not None else float("inf")
 
-    breaks: list[tuple[float, float]] = []
+    stretches: list[tuple[float, float]] = []
     if "event" in header:
         t_col, e_col = header.index("time"), header.index("event")
         start = None
         for row in rows:
             t, event = parse_time(row[t_col]), row[e_col].lower()
-            if event == "ad_start" and start is None:
+            if event == events[0] and start is None:
                 start = t
-            elif event == "game_back" and start is not None:
-                breaks.append((start, t))
+            elif event == events[1] and start is not None:
+                stretches.append((start, t))
                 start = None
         if start is not None:
-            breaks.append((start, end_of_video + offset))
-    else:
+            stretches.append((start, end_of_video + offset))
+    elif events == AD_EVENTS:
         s_col, e_col = header.index("start"), header.index("end")
         for row in rows:
             end = row[e_col] if len(row) > e_col else ""
-            breaks.append((parse_time(row[s_col]), parse_time(end) if end else end_of_video + offset))
+            stretches.append((parse_time(row[s_col]), parse_time(end) if end else end_of_video + offset))
 
-    shifted = [(s - offset, e - offset) for s, e in breaks]
+    shifted = [(s - offset, e - offset) for s, e in stretches]
     clipped = [(max(0.0, s), min(end_of_video, e)) for s, e in shifted if e > 0 and s < end_of_video]
     return sorted(clipped)
 
@@ -75,14 +88,12 @@ def clock(seconds: float) -> str:
     return f"{int(m)}:{s:04.1f}"
 
 
-def save_ad_breaks(path: Path, breaks: list[tuple[float, float | None]]) -> None:
-    """Writes time,event rows like the record page. A break with no end runs to the end of the video."""
-    lines = ["time,event"]
-    for start, end in breaks:
-        lines.append(f"{clock(start)},ad_start")
-        if end is not None:
-            lines.append(f"{clock(end)},game_back")
-    path.write_text("\n".join(lines) + "\n")
+def save_labels(path: Path, breaks: list[tuple[float, float]], minor: list[tuple[float, float]]) -> None:
+    """Writes time,event rows like the record page."""
+    rows = [(t, event) for stretches, events in ((breaks, AD_EVENTS), (minor, MINOR_EVENTS))
+            for stretch in stretches for t, event in zip(stretch, events)]
+    rows.sort(key=lambda row: row[0])
+    path.write_text("".join(f"{line}\n" for line in ["time,event", *(f"{clock(t)},{event}" for t, event in rows)]))
 
 
 class EventLog:

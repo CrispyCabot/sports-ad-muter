@@ -401,15 +401,18 @@ admuter labels
 
 A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
 
-The bar under the video shows ad breaks in red. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
+The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
 
-- **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break that runs until you press G.
-- **G:** the game is back here. It moves the end of the break you're in, or of the last break before you.
-- **X:** deletes the break you're in.
+- **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. Press G where it ends.
+- **L:** low-importance game starts here. It works like A, and pressed inside a break it also ends the break there.
+- **G:** normal game from here. It ends the section you're in, or moves the end of the last one before you.
+- **X:** deletes the section you're in.
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.
 - **Ctrl+Z:** undo.
 
-Mark booth shots and other game moments without a score bug as game. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
+Mark booth shots and other game moments without a score bug as game, since it should learn those.
+
+**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-data.ps1

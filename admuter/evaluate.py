@@ -117,19 +117,20 @@ HEADERS = ["preset", "ad time muted", "game time muted", "wrong mutes", "wrong u
 
 
 def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, float]], preset: str,
-          ignored: Sequence[tuple[float, float]] = ()) -> Report:
+          minor: Sequence[tuple[float, float]] = ()) -> Report:
+    """Muting during minor game counts neither for nor against it."""
     times = [s.t for s in signals]
     ad_seconds = ad_muted = false_mute = 0.0
     for t, dt, state in zip(times, np.diff(times), states):
         if in_break(t, breaks):
             ad_seconds += dt
             ad_muted += dt if state == AD else 0
-        elif state == AD and not in_break(t, ignored):
+        elif state == AD and not in_break(t, minor):
             false_mute += dt
 
     switches = [(t, state) for t, before, state in zip(times[1:], states, states[1:]) if state != before]
     # A switch just before the mark is the mark being a little late, not a mistake.
-    mute_ok = [*((start - LABEL_SLACK, end) for start, end in breaks), *ignored]
+    mute_ok = [*((start - LABEL_SLACK, end) for start, end in breaks), *minor]
     unmute_wrong = [(start, end - LABEL_SLACK) for start, end in breaks]
     wrong_mutes = [t for t, state in switches if state == AD and not in_break(t, mute_ok)]
     wrong_unmutes = [t for t, state in switches if state != AD and in_break(t, unmute_wrong)]
@@ -138,8 +139,9 @@ def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, f
     for start, end in breaks:
         muted_at = next((t for t, state in zip(times, states) if start <= t < end and state == AD), None)
         back_at = next((t for t, state in zip(times, states) if t >= end and state != AD), None)
+        back_due = next((e for s, e in minor if s - LABEL_SLACK <= end < e), end)
         mute_delays.append(None if muted_at is None else muted_at - start)
-        unmute_delays.append(None if muted_at is None or back_at is None else back_at - end)
+        unmute_delays.append(None if muted_at is None or back_at is None else max(0.0, back_at - back_due))
     return Report(preset, ad_seconds, ad_muted, false_mute, wrong_mutes, wrong_unmutes, mute_delays, unmute_delays)
 
 

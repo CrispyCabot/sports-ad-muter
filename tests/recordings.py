@@ -11,7 +11,7 @@ import numpy as np
 import admuter
 from admuter.detector import Signals
 from admuter.evaluate import compute_signals, learn_bug_from_video, load_signals, save_signals
-from admuter.labels import load_ad_breaks, parse_time
+from admuter.labels import load_ad_breaks, load_minor_game, parse_time
 from admuter.scorebug import BugLibrary
 from admuter.sports import SportProfile, load_sport
 
@@ -41,18 +41,14 @@ def breaks(recording: str) -> list[tuple[float, float]]:
     return load_ad_breaks(RECORDINGS / f"{recording}.labels.csv")
 
 
-def _stretches(kind: str, recording: str) -> list[dict]:
-    rows = tomllib.loads((REAL / "moments.toml").read_text())[kind]
-    return [row | {"start": parse_time(row["start"]), "end": parse_time(row["end"])}
-            for row in rows if row["recording"] == recording]
+def minor_game(recording: str) -> list[tuple[float, float]]:
+    return load_minor_game(RECORDINGS / f"{recording}.labels.csv")
 
 
 def moments(recording: str) -> list[dict]:
-    return _stretches("moment", recording)
-
-
-def ignored(recording: str) -> list[tuple[float, float]]:
-    return [(row["start"], row["end"]) for row in _stretches("ignore", recording)]
+    rows = tomllib.loads((REAL / "moments.toml").read_text())["moment"]
+    return [row | {"start": parse_time(row["start"]), "end": parse_time(row["end"])}
+            for row in rows if row["recording"] == recording]
 
 
 def held_out_weights(recording: str) -> Path:

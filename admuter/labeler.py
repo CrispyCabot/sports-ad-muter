@@ -6,7 +6,7 @@ from pathlib import Path
 import av
 from flask import Flask, Response, jsonify, request, send_file
 
-from .labels import load_ad_breaks, save_ad_breaks
+from .labels import load_ad_breaks, load_minor_game, save_labels
 
 PREVIEW_DIR = ".label-previews"
 
@@ -64,15 +64,16 @@ class Labeler:
     def load(self, name: str) -> dict:
         duration = preview_duration(self.preview(name))
         labels = self.video(name).with_suffix(".labels.csv")
-        breaks = load_ad_breaks(labels, duration=duration) if labels.exists() else []
-        return {"name": name, "duration": duration, "breaks": [[s, e] for s, e in breaks]}
+        breaks, minor = ([load(labels, duration=duration) for load in (load_ad_breaks, load_minor_game)]
+                         if labels.exists() else ([], []))
+        return {"name": name, "duration": duration, "breaks": breaks, "minor": minor}
 
-    def save(self, name: str, breaks: list[list[float]]) -> None:
+    def save(self, name: str, breaks: list[list[float]], minor: list[list[float]]) -> None:
         labels = self.video(name).with_suffix(".labels.csv")
         original = labels.with_name(f"{name}.labels.orig.csv")
         if labels.exists() and not original.exists():
             shutil.copy(labels, original)
-        save_ad_breaks(labels, sorted((float(s), float(e)) for s, e in breaks))
+        save_labels(labels, breaks, minor)
 
 
 def create_labeler_app(labeler: Labeler) -> Flask:
@@ -98,7 +99,8 @@ def create_labeler_app(labeler: Labeler) -> Flask:
 
     @app.put("/api/labels/<name>")
     def save(name):
-        labeler.save(name, request.get_json()["breaks"])
+        sent = request.get_json()
+        labeler.save(name, sent["breaks"], sent["minor"])
         return jsonify(labeler.load(name))
 
     @app.get("/video/<name>")

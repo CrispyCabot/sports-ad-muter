@@ -37,11 +37,11 @@ def altered(flat: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 def examples(recording: str) -> tuple[np.ndarray, np.ndarray]:
     """Picture features of every frame and its altered copies, and whether each is game."""
     model, rng = PictureModel(), np.random.default_rng(0)
-    breaks, ignored = recordings.breaks(recording), recordings.ignored(recording)
+    breaks, minor = recordings.breaks(recording), recordings.minor_game(recording)
     video = recordings.RECORDINGS / f"{recording}.mkv"
     features, game = [], []
     for t, corners, frame in tv_frames(video, recordings.SAMPLE_FPS, recordings.REFIND_MINUTES):
-        if corners is None or in_break(t, ignored):
+        if corners is None or in_break(t, minor):
             continue
         flat = warp(frame, corners)
         for picture in [flat, *(altered(flat, rng) for _ in range(ALTERED_COPIES))]:
