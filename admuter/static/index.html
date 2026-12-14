@@ -69,8 +69,13 @@
       <img id="flat-img" alt="Flattened TV view">
       <label>Field check (green is counted as field, red lines are field lines, boxes are score bugs)</label>
       <img id="field-img" alt="Field detection view">
+      <label>Score bug it's checking against</label>
+      <p id="group-status" style="color:var(--muted); margin:0"></p>
+      <div id="group-bugs"></div>
       <table id="signals"></table>
       <ul id="explanation"></ul>
+      <button id="reset" style="width:100%">Reset</button>
+      <p style="color:var(--muted)">Forgets the field color and which score bug is on, then works them out again. Saved score bugs stay.</p>
     </details>
   </section>
 
@@ -193,13 +198,14 @@ function render(s) {
   $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
     (s.score_bugs.length ? "Known score bugs:" : "No score bugs learned yet for this sport.");
   renderBugs(s.score_bug_details);
+  $("group-status").textContent = s.score_bug_group ?? (s.score_bugs.length ? "Not recognized yet, so checking all of them" : "No score bugs learned yet for this sport");
+  renderGroupBugs(s.group_score_bugs);
   const g = s.signals;
   const yn = v => `<span class="${v ? "yes" : "no"}">${v ? "yes" : "no"}</span>`;
   $("version").textContent = `Version ${s.version}`;
   $("explanation").innerHTML = s.explanation.map(line => `<li>${line}</li>`).join("");
   $("signals").innerHTML = g ? `
     <tr><td>TV found</td><td>${s.screen}</td></tr>
-    ${s.score_bugs.length ? `<tr><td>Score bug group</td><td>${s.score_bug_group ?? "working it out"}</td></tr>` : ""}
     <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
     ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " not counted" : ""}</td></tr>`).join("")}
     ${g.picture === null ? "" : `<tr><td>Picture looks like</td><td>${g.picture > 0 ? "game" : "ad"} (${g.picture.toFixed(1)})</td></tr>`}
@@ -232,6 +238,16 @@ $("rec-items").onclick = e => {
 $("start-rec").onclick = async () => {
   if (await api("/api/record/start", { name: $("rec-new-name").value })) $("rec-new-name").value = "";
 };
+
+let groupKey = "";
+function renderGroupBugs(names) {
+  const key = JSON.stringify(names);
+  if (key === groupKey) return;
+  groupKey = key;
+  $("group-bugs").innerHTML = names.map(name =>
+    `<img src="/scorebug/${encodeURIComponent(name)}.png?t=${Date.now()}" alt="${name}" style="max-height:48px; width:auto; margin:4px 8px 4px 0">`).join("");
+}
+$("reset").onclick = () => api("/api/reset", {});
 
 let bugKey = "";
 function renderBugs(bugs) {

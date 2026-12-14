@@ -33,11 +33,15 @@ class Detector:
     def __init__(self, sport: SportProfile, library: BugLibrary):
         self.sport = sport
         self.library = library
-        self.field = FieldModel(sport)
         self.picture = PictureModel(sport.picture) if sport.picture is not None else None
-        self.groups = GroupPicker()
         self.last_t: float | None = None
         self.last_scores: list[tuple[BugTemplate, float]] = []
+        self.reset()
+
+    def reset(self) -> None:
+        """Forgets this game's field color and score bug group, as if just started; saved score bugs stay."""
+        self.field = FieldModel(self.sport)
+        self.groups = GroupPicker()
 
     def counts(self, template: BugTemplate) -> bool:
         """The picture model already knows the game without a score bug, where a corner logo would only add mistakes."""

@@ -273,9 +273,11 @@ The score bug is the box with the score and clock that the network shows during 
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
-**Groups.** Everything learned under one name is a group: `fox`, `fox-2` and `fox-logo` all belong to `fox`. When the ad muter starts, it compares the screen with every score bug until it recognizes one, then uses only that group. **What it sees** shows it next to **Score bug group**. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
+**Groups.** Everything learned under one name is a group: `fox`, `fox-2` and `fox-logo` all belong to `fox`. When the ad muter starts, it compares the screen with every score bug until it recognizes one, then uses only that group. **What it sees** shows its name and score bug pictures under **Score bug it's checking against**. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
+
+**Reset.** If it seems stuck on the wrong score bug or field color, for example after changing games, tap **Reset** at the bottom of **What it sees**. It forgets both and works them out again within a few seconds of the score showing, without a restart. The score bugs you taught stay saved; to remove one, use **Delete** in **Settings**.
 
 **Why it decided.** Under the pictures, **What it sees** lists the match score of each score bug being compared, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), a bonus for the game when the screen was just black for a moment, and the decision those add up to, including how many seconds until it switches.
 

@@ -68,6 +68,23 @@ def test_phone_page_flow(tmp_path):
     assert client.post("/api/delete-bug", json={"name": "cbs"}).status_code == 400
 
 
+def test_reset_forgets_the_field_and_group_but_keeps_the_score_bugs(tmp_path):
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    feed(controller, game_screen, 0, 6)
+    controller.learning = OverlayLearner("CBS", window=10, limit=10)
+    feed(controller, game_screen, 6, 21)
+    before = client.get("/api/status").json
+    assert before["score_bug_group"] == "cbs" and before["group_score_bugs"] == ["cbs"] and before["field_learned"]
+
+    after = client.post("/api/reset", json={}).json
+    assert after["score_bug_group"] is None and after["group_score_bugs"] == [] and not after["field_learned"]
+    assert after["score_bugs"] == ["cbs"]
+    feed(controller, game_screen, 27, 8)
+    again = client.get("/api/status").json
+    assert again["score_bug_group"] == "cbs" and again["field_learned"]
+
+
 def test_cancel_learning_saves_nothing(tmp_path):
     controller = Controller(Config(), tmp_path, FakeCamera())
     client = create_app(controller).test_client()

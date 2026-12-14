@@ -17,6 +17,7 @@ import numpy as np
 from .config import Config, StateStore
 from .decider import AD, GAME, PRESETS, Decider
 from .detector import Detector, Signals
+from .groups import group_of
 from .labels import EventLog
 from .learner import OverlayLearner
 from .music import make_music
@@ -226,6 +227,8 @@ class Controller:
                 "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not self.detector.counts(t)}
                                       for t in self.library.templates],
                 "score_bug_group": self.detector.groups.group,
+                "group_score_bugs": [t.name for t in self.library.templates
+                                     if not t.extra and group_of(t.name) == self.detector.groups.group],
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,
@@ -347,6 +350,11 @@ class Controller:
                 raise RuntimeError("The TV hasn't been found yet")
             self.learning = OverlayLearner(name or "scorebug")
             self.message = "Learning the score bug and corner logo. Keep the game on for 2 minutes."
+
+    def reset_detection(self) -> None:
+        with self.lock:
+            self.detector.reset()
+            self.message = "Reset. Working out the field color and score bug again."
 
     def cancel_learning(self) -> None:
         with self.lock:

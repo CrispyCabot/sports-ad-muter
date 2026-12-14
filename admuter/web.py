@@ -71,6 +71,11 @@ def create_app(controller) -> Flask:
         controller.cancel_learning()
         return ok()
 
+    @app.post("/api/reset")
+    def reset():
+        controller.reset_detection()
+        return ok()
+
     @app.post("/api/delete-bug")
     def delete_bug():
         controller.delete_bug(str(body().get("name", "")))
