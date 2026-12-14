@@ -6,5 +6,6 @@ venv/
 *.mkv
 *.mp4
 *.signals.csv
+*.features.npz
 *.timeline.csv
 *.timeline.png

@@ -1,7 +1,10 @@
 """Trains the picture model's football weights from the labeled recordings.
 
 Also trains one set per recording that leaves that recording out, for tests/test_recordings.py.
+Each recording's picture features are saved next to it, so only a change to how pictures are read reads the videos again.
 """
+import hashlib
+import inspect
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -13,10 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
 import recordings  # noqa: E402
+import admuter  # noqa: E402
+from admuter.camera import video_frames  # noqa: E402
 from admuter.evaluate import tv_frames  # noqa: E402
 from admuter.labels import in_break  # noqa: E402
-from admuter.picture import INPUT_SIZE, PictureModel, fit  # noqa: E402
+from admuter.picture import INPUT_SIZE, NETWORK, PictureModel  # noqa: E402
 from admuter.screen import warp  # noqa: E402
+from admuter.training import fit  # noqa: E402
 
 ALTERED_COPIES = 2
 
@@ -34,21 +40,42 @@ def altered(flat: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return (bgr * 255).astype(np.uint8)
 
 
-def examples(recording: str) -> tuple[np.ndarray, np.ndarray]:
-    """Picture features of every frame and its altered copies, and whether each is game."""
+def features_path(recording: str) -> Path:
+    package = Path(admuter.__file__).parent
+    digest = hashlib.sha256(NETWORK.read_bytes())
+    for file in ["picture.py", "screen.py", "follow.py"]:
+        digest.update((package / file).read_bytes())
+    for function in [video_frames, tv_frames, altered]:
+        digest.update(inspect.getsource(function).encode())
+    digest.update(f"{ALTERED_COPIES} {recordings.SAMPLE_FPS} {recordings.REFIND_MINUTES}".encode())
+    digest.update(str((recordings.RECORDINGS / f"{recording}.mkv").stat().st_size).encode())
+    return recordings.RECORDINGS / f"{recording}.{digest.hexdigest()[:12]}.features.npz"
+
+
+def read_features(recording: str) -> None:
+    """Picture features of every frame where the TV was found and of its altered copies, with each one's time."""
     model, rng = PictureModel(), np.random.default_rng(0)
-    breaks, minor = recordings.breaks(recording), recordings.minor_game(recording)
-    video = recordings.RECORDINGS / f"{recording}.mkv"
-    features, game = [], []
-    for t, corners, frame in tv_frames(video, recordings.SAMPLE_FPS, recordings.REFIND_MINUTES):
-        if corners is None or in_break(t, minor):
+    times, features = [], []
+    for t, corners, frame in tv_frames(recordings.RECORDINGS / f"{recording}.mkv", recordings.SAMPLE_FPS, recordings.REFIND_MINUTES):
+        if corners is None:
             continue
         flat = warp(frame, corners)
         for picture in [flat, *(altered(flat, rng) for _ in range(ALTERED_COPIES))]:
+            times.append(t)
             features.append(model.features(picture))
-            game.append(not in_break(t, breaks))
-    print(f"{recording}: {len(game)} pictures", flush=True)
-    return np.array(features), np.array(game)
+    for old in recordings.RECORDINGS.glob(f"{recording}.*.features.npz"):
+        old.unlink()
+    np.savez(features_path(recording), times=np.array(times), features=np.array(features))
+    print(f"{recording}: read {len(times)} pictures", flush=True)
+
+
+def examples(recording: str) -> tuple[np.ndarray, np.ndarray]:
+    """The saved features without low-importance game, and whether each is game."""
+    saved = np.load(features_path(recording))
+    breaks, minor = recordings.breaks(recording), recordings.minor_game(recording)
+    keep = np.array([not in_break(t, minor) for t in saved["times"]])
+    game = np.array([not in_break(t, breaks) for t in saved["times"]])
+    return saved["features"][keep], game[keep]
 
 
 def train(sets: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
@@ -57,8 +84,10 @@ def train(sets: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
 
 def main() -> None:
     names = recordings.labeled_recordings()
+    unread = [name for name in names if not features_path(name).exists()]
     with ProcessPoolExecutor(max_workers=4) as pool:
-        by_name = dict(zip(names, pool.map(examples, names)))
+        list(pool.map(read_features, unread))
+    by_name = {name: examples(name) for name in names}
     for name in names:
         np.save(recordings.held_out_weights(name), train([by_name[n] for n in names if n != name]))
         print(f"Trained without {name}", flush=True)

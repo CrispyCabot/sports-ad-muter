@@ -1,7 +1,8 @@
 import numpy as np
 
-from admuter.picture import FEATURES, PictureModel, fit
+from admuter.picture import FEATURES, PictureModel
 from admuter.sports import load_sport
+from admuter.training import fit
 from synthetic import ad_screen, game_screen
 
 
