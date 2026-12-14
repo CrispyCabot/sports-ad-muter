@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import logging
 import queue
@@ -28,12 +29,18 @@ from .version import version
 
 log = logging.getLogger(__name__)
 
+MEMORY_LOG_SECONDS = 600
 VIDEO_CHECK_SECONDS = 15
 MIN_VIDEO_BYTES = 10_000
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
 SAVE_TRUST_SECONDS = 60.0
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+
+
+def resident_mb() -> int:
+    pages = int(Path("/proc/self/statm").read_text().split()[1])
+    return pages * os.sysconf("SC_PAGE_SIZE") // 2**20
 
 
 class Actuator:
@@ -139,9 +146,13 @@ class Controller:
         if self.actuator:
             self.actuator.start()
         period = 1.0 / self.cfg.camera.process_fps
+        memory_logged = float("-inf")
         try:
             while not self.stop_event.is_set():
                 started = time.monotonic()
+                if started - memory_logged >= MEMORY_LOG_SECONDS:
+                    log.info("Memory in use: %d MB", resident_mb())
+                    memory_logged = started
                 if self.turn_around_to is not None:
                     self._turn_around()
                 try:
