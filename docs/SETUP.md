@@ -51,7 +51,7 @@ A cheaper build that should work, not tried yet. Prices and stock checked Decemb
 | [Aluminum heat sinks for the Pi 4, 3-pack](https://www.pishop.us/product/aluminum-heatsink-for-raspberry-pi-4b-3-pack/) (PiShop) | $2.95 |
 | The [printed case](CASE.md) instead of the kit's case | filament |
 
-That's $99.90 instead of $227. The ad muter uses less than a full Pi 4's speed, so the 1GB board is only a question of memory: check it with `systemctl --user show admuter -p MemoryCurrent -p MemoryPeak` and `free -h` on a Pi that has run through a whole game. If the peak stays under about 600 MB, 1GB is enough. Leave out the IR blaster for a Google TV. A Pi Zero 2 W ($15) is about 3 times slower and would miss the 3 looks a second.
+That's $99.90 instead of $227. The ad muter uses less than a full Pi 4's speed, so the 1GB board is only a question of memory: check it on a Pi that has run through a whole game while recording, with `grep -e VmHWM -e VmRSS /proc/$(systemctl --user show admuter -p MainPID --value)/status` (VmHWM is the ad muter's peak) and `free -h` (the whole Pi). If the peak stays well under 500 MB, 1GB should be enough. Leave out the IR blaster for a Google TV. A Pi Zero 2 W ($15) is about 3 times slower and would miss the 3 looks a second.
 
 You don't need a monitor, keyboard or mouse for the Pi. Everything is done from the PC over Wi-Fi.
 
