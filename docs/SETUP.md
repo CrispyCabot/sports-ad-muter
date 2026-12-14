@@ -31,6 +31,14 @@ The steps, in order:
 - Your phone
 - Later: the BroadLink RM4C Mini IR blaster, and a speaker with an aux cable or Bluetooth
 
+The parts this was built and tested with, bought December 2026:
+
+| Part | Price paid |
+|---|---|
+| [CanaKit Raspberry Pi 4 4GB starter kit](https://www.amazon.com/dp/B07V5JTMV9) | $170 |
+| [Raspberry Pi Camera Module 3](https://www.amazon.com/dp/B0C9PYCV9S) | $36 |
+| [BroadLink RM4C Mini IR blaster](https://www.amazon.com/dp/B0CNCKFZK9) (not needed for a Google TV, see step 13) | $21 |
+
 You don't need a monitor, keyboard or mouse for the Pi. Everything is done from the PC over Wi-Fi.
 
 ## 2. Put the Pi together
