@@ -371,7 +371,7 @@ def test_logo_is_told_apart_from_other_text_in_the_same_corner(tmp_path):
     assert max(others) < 0.5
 
 
-def test_logo_does_not_count_beside_the_picture_model(tmp_path):
-    detector = Detector(load_sport("football"), _logo_library(tmp_path))
-    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 0, 10)
-    assert signals.bug_name == "cbs" and signals.bug_score < 0.5 and signals.picture is not None
+def test_saved_logos_are_skipped_beside_the_picture_model(tmp_path):
+    _logo_library(tmp_path)
+    assert not load_sport("football").corner_logos and FIELD_ONLY.corner_logos
+    assert [t.name for t in BugLibrary(tmp_path, logos=False).templates] == ["cbs"]

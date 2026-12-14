@@ -12,10 +12,11 @@ LIMIT_SECONDS = 120.0
 class OverlayLearner:
     """Learns the score bug and corner logos from many stretches of the game, skipping those where it isn't showing."""
 
-    def __init__(self, name: str, window: float = WINDOW_SECONDS, limit: float = LIMIT_SECONDS):
+    def __init__(self, name: str, window: float = WINDOW_SECONDS, limit: float = LIMIT_SECONDS, logos: bool = True):
         self.name = name
         self.window = window
         self.limit = limit
+        self.logos = logos
         self.overlays: list[BugTemplate] = []
         self.frames: deque[tuple[float, np.ndarray]] = deque()
         self.started: float | None = None
@@ -38,7 +39,7 @@ class OverlayLearner:
             self._merge(learn_overlays([f for _, f in self.frames], self.name))
         done = not self.overlays or t - self.started >= self.limit
         if done:
-            self.overlays = self.overlays[:1] + [o for o in self.overlays[1:] if in_corner(o.box)]
+            self.overlays = self.overlays[:1] + [o for o in self.overlays[1:] if self.logos and in_corner(o.box)]
         return done
 
     def _game_still_on(self, t: float) -> bool:

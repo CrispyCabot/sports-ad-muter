@@ -172,6 +172,22 @@ def test_a_long_black_brings_an_unclear_game_picture_back():
     assert after_black_in_an_ad(1, picture=0.0) == AD
 
 
+def test_the_black_that_starts_a_break_does_not_hint_at_the_game():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(0, picture=3.0)] + [black((1 + t) / 3) for t in range(0, 3)])
+    assert d.state == AD
+    unclear = sig(4 / 3, picture=0.0)
+    d.update(unclear)
+    assert adds(d, unclear)["Black screen"] == 0.0
+
+
+def test_a_black_during_the_game_leans_toward_an_ad_for_5_seconds():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(0, picture=4.0), black(1 / 3)])
+    soon, later = sig(4, picture=4.0), sig(6, picture=4.0)
+    assert adds(d, soon)["Black screen"] == -3.0 and adds(d, later)["Black screen"] == 0.0
+
+
 def test_a_long_black_between_ads_stays_muted():
     assert after_black_in_an_ad(3, picture=-5.0) == AD
 

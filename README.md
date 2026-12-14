@@ -8,7 +8,7 @@ New to Raspberry Pi? Follow [docs/SETUP.md](docs/SETUP.md) from start to finish.
 
 1. **See:** the Pi 4 and Camera Module 3 grab about 3 frames a second, find the TV's four corners (or use corners tapped on the phone page), follow small camera movements, and flatten the screen to a straight-on 640x360 view.
 2. **Signals:** on the flattened view it measures how well the learned score bugs match (only the current network's, once recognized), and a small image network judges whether the whole picture looks like the game or an ad.
-3. **Decide:** it adds that evidence up over time. A picture that is clearly an ad mutes in 1 to 2 seconds, an unclear one takes longer, and a visible score bug outweighs the picture. Black frames, which many networks show around a break, make a mute or a return quicker. A sport without trained picture weights goes by its field color, field lines and corner logo instead.
+3. **Decide:** it adds that evidence up over time. A picture that is clearly an ad mutes in 1 to 2 seconds, an unclear one takes longer, and a visible score bug outweighs the picture. Black frames, which many networks show around a break, make a switch likelier for a few seconds. A sport without trained picture weights goes by its field color, field lines and corner logo instead.
 4. **Act:** mutes through a BroadLink RM4C Mini (mute toggle or volume steps), then fades in music with mpv. When the game returns, the music fades out and the TV unmutes.
 
 The detector is organized by sport. Football is the first profile.
@@ -21,7 +21,7 @@ The detector is organized by sport. Football is the first profile.
 | `admuter record` | Phone page without ad muting; start test recordings and mark ad breaks there (recordings also work from `admuter run`) |
 | `admuter export NAME` | Make a small TV-only copy of a recording, in parts under 9 MB, for sharing |
 | `admuter evaluate VIDEO` | Run the detector on a recording, score it against the marks, write a timeline |
-| `admuter learn-bug VIDEO --at 12:30` | Learn a score bug and corner logo from a recording |
+| `admuter learn-bug VIDEO --at 12:30` | Learn a score bug from a recording |
 | `admuter snapshot` | Save the camera view and the flattened TV view |
 | `admuter sports` | List sport profiles |
 | `admuter ir find / learn / send / test` | Set up the BroadLink |

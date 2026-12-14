@@ -6,8 +6,8 @@ from admuter.screen import FLAT_H, FLAT_W
 from synthetic import ad_screen, busy_screen, corner_logo, game_screen
 
 
-def watch(screen, seconds):
-    learner = OverlayLearner("cbs")
+def watch(screen, seconds, logos=True):
+    learner = OverlayLearner("cbs", logos=logos)
     for t in np.arange(0, seconds, 0.5):
         if learner.add(screen(t), t):
             return learner, t
@@ -69,3 +69,8 @@ def test_learns_the_logos_of_both_corners():
 
     learner, _ = watch(two_logos, 130)
     assert [o.extra for o in learner.overlays] == [False, True, True]
+
+
+def test_learns_only_the_score_bug_when_logos_are_not_used():
+    learner, _ = watch(lambda t: corner_logo(game_screen(t)), 130, logos=False)
+    assert [o.name for o in learner.overlays] == ["cbs"]

@@ -27,11 +27,11 @@ def find_corners_in_video(video: Path, at: float, sample_fps: float) -> np.ndarr
 
 
 def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, sample_fps: float = 2.0,
-                         corners: np.ndarray | None = None) -> list[BugTemplate]:
+                         corners: np.ndarray | None = None, logos: bool = True) -> list[BugTemplate]:
     corners = corners if corners is not None else find_corners_in_video(video, start, sample_fps)
     if corners is None:
         raise RuntimeError(f"Could not find the TV in {video.name} at {format_time(start)}")
-    learner = OverlayLearner(name, window=seconds)
+    learner = OverlayLearner(name, window=seconds, logos=logos)
     for t, frame in video_frames(video, sample_fps, start=start):
         if learner.add(warp(frame, corners), t):
             break

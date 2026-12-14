@@ -43,16 +43,12 @@ class Detector:
         self.field = FieldModel(self.sport)
         self.groups = GroupPicker()
 
-    def counts(self, template: BugTemplate) -> bool:
-        """The picture model already knows the game without a score bug, where a corner logo would only add mistakes."""
-        return template.trusted if self.picture is None else not template.extra
-
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         edges = directed_edges(flat_bgr)
         scores = [(template, template.score(edges)) for template in self.groups.choose(self.library.templates, t)]
         self.groups.observe(scores, t)
         self.last_scores = scores
-        bug_score, bug_name = max(((score, t.name) for t, score in scores if self.counts(t)), default=(0.0, ""))
+        bug_score, bug_name = max(((score, t.name) for t, score in scores if t.trusted), default=(0.0, ""))
         hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)
         if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
             self.field.observe(hsv, bright)

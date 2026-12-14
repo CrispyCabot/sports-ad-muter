@@ -71,14 +71,16 @@ def cmd_snapshot(args, cfg, data_dir: Path) -> None:
 def cmd_learn_bug(args, cfg, data_dir: Path) -> None:
     from .evaluate import learn_bug_from_video
     from .scorebug import BugLibrary
+    from .sports import load_sport
 
-    sport = args.sport or cfg.detector.sport
-    overlays = learn_bug_from_video(Path(args.video), parse_time(args.at), args.seconds, args.name, corners=_corners(args.corners))
+    sport = load_sport(args.sport or cfg.detector.sport, data_dir)
+    overlays = learn_bug_from_video(Path(args.video), parse_time(args.at), args.seconds, args.name,
+                                    corners=_corners(args.corners), logos=sport.corner_logos)
     if not overlays:
         raise SystemExit("No score bug found there. Pick a time when the game is on with the score showing.")
-    library = BugLibrary(data_dir / "scorebugs" / sport)
+    library = BugLibrary(data_dir / "scorebugs" / sport.key, logos=sport.corner_logos)
     for overlay in overlays:
-        print(f"Saved {'corner logo' if overlay.extra else 'score bug'} '{library.add(overlay)}' for {sport} in {library.folder}")
+        print(f"Saved {'corner logo' if overlay.extra else 'score bug'} '{library.add(overlay)}' for {sport.name} in {library.folder}")
 
 
 def cmd_export(args, cfg, data_dir: Path) -> None:
@@ -112,7 +114,7 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     if not video.exists():
         raise SystemExit(f"No such video: {video}")
     sport = load_sport(args.sport or cfg.detector.sport, data_dir)
-    library = BugLibrary(data_dir / "scorebugs" / sport.key)
+    library = BugLibrary(data_dir / "scorebugs" / sport.key, logos=sport.corner_logos)
     duration = video_duration(video)
     corners = _corners(args.corners)
     offset = parse_time(args.offset) if args.offset else 0.0
@@ -139,7 +141,7 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
         if learn_at is not None:
             print(f"No score bugs saved for {sport.key} yet, learning one from the game at {format_time(learn_at)}")
     if learn_at is not None:
-        overlays = learn_bug_from_video(video, learn_at, 30, video.stem, corners=corners)
+        overlays = learn_bug_from_video(video, learn_at, 30, video.stem, corners=corners, logos=sport.corner_logos)
         if not overlays:
             print("Could not learn a score bug there; continuing with the field check only.")
         for overlay in overlays:
@@ -206,18 +208,19 @@ def cmd_sports(args, cfg, data_dir: Path) -> None:
 def cmd_bugs(args, cfg, data_dir: Path) -> None:
     from .config import StateStore
     from .scorebug import BugLibrary
+    from .sports import load_sport
 
-    sport = args.sport or StateStore(data_dir).state.sport or cfg.detector.sport
-    library = BugLibrary(data_dir / "scorebugs" / sport)
+    sport = load_sport(args.sport or StateStore(data_dir).state.sport or cfg.detector.sport, data_dir)
+    library = BugLibrary(data_dir / "scorebugs" / sport.key, logos=sport.corner_logos)
     if args.action == "delete":
         if not args.name:
             raise SystemExit("admuter bugs delete needs a name, see: admuter bugs")
         library.remove(args.name)
-        print(f"Deleted score bug '{args.name}' for {sport}.")
+        print(f"Deleted score bug '{args.name}' for {sport.name}.")
         _restart_service_if_running()
         return
     if not library.templates:
-        print(f"No score bugs learned for {sport}.")
+        print(f"No score bugs learned for {sport.name}.")
     for template in library.templates:
         note = f"  (matched during {template.ad_matches} ads)" if template.ad_matches else ""
         ignored = "" if template.trusted else "  (ignored: stays on screen during ads)"

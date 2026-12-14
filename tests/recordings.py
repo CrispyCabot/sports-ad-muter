@@ -82,7 +82,7 @@ def _analyze(recording: str, bugs: str) -> None:
     with tempfile.TemporaryDirectory() as folder:
         library = BugLibrary(PI_BUGS if bugs == PI else Path(folder))
         if bugs != PI:
-            for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned"):
+            for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned", logos=False):
                 library.add(overlay)
         signals = compute_signals(video, sport_for(recording), library, SAMPLE_FPS, REFIND_MINUTES)
     path = _cache_path(recording, bugs)

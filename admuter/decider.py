@@ -16,10 +16,10 @@ GAME_LEAN = 1.0
 GAME_NEEDS = 6.0
 # Mean brightness. Networks often go black between ads and at both ends of a break, but never during play.
 BLACK = 30.0
-BLACK_AD_EVIDENCE = 3.0
-LONG_BLACK_LOOKS = 2
-LONG_BLACK_GAME_LEAN = 3.0
-LONG_BLACK_COUNTS_SECONDS = 5.0
+# After going black, evidence leans toward a switch. Ads also have short blacks between them, the game has none.
+BLACK_LEAN = 3.0
+BLACK_LEAN_SECONDS = 5.0
+BLACK_LOOKS = {GAME: 1, AD: 2}
 FIELD_COUNTS = 0.3
 FIELD_EVIDENCE = ((0.0, FIELD_COUNTS, 1.0), (-2.67, -1.0, -0.67))
 
@@ -60,8 +60,7 @@ class Decider:
         self._last_t: float | None = None
         self._dark_since: float | None = None
         self._black_looks = 0
-        self._black_cut = False
-        self._long_black_until = 0.0
+        self._black_until = 0.0
         self._forced: str | None = None
         self._forced_until = 0.0
 
@@ -103,11 +102,8 @@ class Decider:
 
     def _watch_black(self, s: Signals) -> None:
         self._black_looks = self._black_looks + 1 if s.brightness < BLACK else 0
-        self._black_cut = bool(self._black_looks) and self.state == GAME
-        if self._black_cut:
-            self.level -= BLACK_AD_EVIDENCE / self.preset.ad_needs
-        elif self._black_looks >= LONG_BLACK_LOOKS:
-            self._long_black_until = s.t + LONG_BLACK_COUNTS_SECONDS
+        if self._black_looks >= BLACK_LOOKS[self.state]:
+            self._black_until = s.t + BLACK_LEAN_SECONDS
 
     def factors(self, s: Signals) -> list[Factor]:
         """Everything the decision counts, and how much each adds for the game (above 0) or an ad (below 0)."""
@@ -135,11 +131,10 @@ class Decider:
         return (seen, self._scene(s)) if s.picture is None else (f"{seen}; not counted for this sport", None)
 
     def _black_factor(self, s: Signals) -> tuple[str, float | None]:
-        if self._black_cut:
-            return "black during the game, counted once", -BLACK_AD_EVIDENCE
-        if self._long_black(s):
-            return "was just black for a while", LONG_BLACK_GAME_LEAN
-        return "black now" if s.brightness < BLACK else "not black", 0.0
+        adds = self._black(s)
+        if adds:
+            return f"just went black, so {'an ad' if adds < 0 else 'the game'} is likelier", adds
+        return "black now" if s.brightness < BLACK else "not black lately", 0.0
 
     def explain(self, s: Signals, now: float) -> str:
         if self._forced is not None and now < self._forced_until:
@@ -156,19 +151,22 @@ class Decider:
     def _switch(self, state: str, reason: str) -> None:
         self.state, self.reason = state, reason
         self.level = 1.0 if state == GAME else 0.0
+        self._black_looks, self._black_until = 0, 0.0
 
     def _rate(self, s: Signals) -> float:
         total = self._total(s)
         return total / (GAME_NEEDS if total > 0 else self.preset.ad_needs)
 
     def _total(self, s: Signals) -> float:
-        return GAME_LEAN + self._long_black(s) + self._bug(s) + self._scene(s)
+        return GAME_LEAN + self._black(s) + self._bug(s) + self._scene(s)
 
-    def _long_black(self, s: Signals) -> float:
-        """A game coming back after a long black is often a wide shot or booth the picture is unsure about."""
-        if s.picture is None or self.state == GAME or s.brightness < BLACK or s.t >= self._long_black_until:
+    def _black(self, s: Signals) -> float:
+        """Without a picture model a clear ad only scores -2.67, so there black never leans toward the game."""
+        if s.t >= self._black_until:
             return 0.0
-        return LONG_BLACK_GAME_LEAN
+        if self.state == GAME:
+            return -BLACK_LEAN
+        return 0.0 if s.picture is None or s.brightness < BLACK else BLACK_LEAN
 
     def _bug(self, s: Signals) -> float:
         return BUG_WEIGHT * ramp(s.bug_score, *BUG_RAMP)

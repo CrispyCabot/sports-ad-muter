@@ -210,8 +210,9 @@ def safe_name(name: str) -> str:
 
 
 class BugLibrary:
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, logos: bool = True):
         self.folder = folder
+        self.logos = logos
         self.templates: list[BugTemplate] = []
         self.reload()
 
@@ -224,6 +225,8 @@ class BugLibrary:
             if not npz_path.exists():
                 continue
             meta = json.loads(meta_path.read_text())
+            if meta.get("extra", False) and not self.logos:
+                continue
             data = np.load(npz_path)
             self.templates.append(
                 BugTemplate(

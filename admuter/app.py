@@ -123,7 +123,7 @@ class Controller:
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
         self.sport = load_sport(sport_key, self.data_dir)
-        self.library = BugLibrary(self.data_dir / "scorebugs" / sport_key)
+        self.library = BugLibrary(self.data_dir / "scorebugs" / sport_key, logos=self.sport.corner_logos)
         self.detector = Detector(self.sport, self.library)
         self.decider = Decider(self.sport, preset)
 
@@ -217,11 +217,11 @@ class Controller:
                 "signals": asdict(s) if s else None,
                 "evidence": [asdict(f) for f in self.decider.factors(s)] if s else [],
                 "game_level": round(self.decider.level, 2),
-                "group_overlays": [{"name": t.name, "match": round(score, 2), "logo": t.extra, "ignored": not self.detector.counts(t)}
+                "group_overlays": [{"name": t.name, "match": round(score, 2), "logo": t.extra, "ignored": not t.trusted}
                                    for t, score in self.detector.group_scores()],
                 "decision": self.decider.explain(s, time.monotonic()) if s else "",
                 "score_bugs": [t.name for t in self.library.templates],
-                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not self.detector.counts(t)}
+                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not t.trusted}
                                       for t in self.library.templates],
                 "score_bug_group": self.detector.groups.group,
                 "field_learned": self.detector.field.learned,
@@ -343,8 +343,8 @@ class Controller:
         with self.lock:
             if self.corners is None:
                 raise RuntimeError("The TV hasn't been found yet")
-            self.learning = OverlayLearner(name or "scorebug")
-            self.message = "Learning the score bug and corner logo. Keep the game on for 2 minutes."
+            self.learning = OverlayLearner(name or "scorebug", logos=self.sport.corner_logos)
+            self.message = f"Learning the score bug{' and corner logo' if self.sport.corner_logos else ''}. Keep the game on for 2 minutes."
 
     def reset_detection(self) -> None:
         with self.lock:
