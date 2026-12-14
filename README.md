@@ -4,6 +4,8 @@ A Raspberry Pi with a camera pointed at the TV that spots commercial breaks duri
 
 New to Raspberry Pi? Follow [docs/SETUP.md](docs/SETUP.md) from start to finish.
 
+Taking it to another house, or changing the Wi-Fi or TV? Follow [docs/MOVING.md](docs/MOVING.md).
+
 ## How it works
 
 1. **See:** the Pi 4 and Camera Module 3 grab about 3 frames a second, find the TV's four corners (or use corners tapped on the phone page), follow small camera movements, and flatten the screen to a straight-on 640x360 view.

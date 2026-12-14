@@ -73,11 +73,11 @@ This wipes the microSD card and puts a fresh operating system on it.
    - **Hostname:** `<lastname>-admuter`, with the recipient's last name. Step 4 saves this name on your PC once, so the PC commands in this guide can be copied and pasted as they are.
    - **Username:** `pi`
    - **Password:** pick one that is not the hostname, and keep it somewhere private, like a password manager or a note on the case. Never put it in this repository, which is public.
-   - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command (step 15), with no need to write the card again.
+   - **Wireless LAN / Wi-Fi:** your Wi-Fi name (SSID) and password. The Pi 4 works on 2.4 GHz and 5 GHz networks. This only needs to be the Wi-Fi where you're setting it up; their Wi-Fi is added later with one command ([MOVING.md](MOVING.md)), with no need to write the card again.
    - **Wireless LAN country:** US
    - **Locale / time zone:** America/New_York, keyboard `us`
    - **Services:** turn on **Enable SSH** and choose **Use password authentication**
-   - **Raspberry Pi Connect** (newer Imager versions): worth turning on. It lets you open the Pi's command line from a web browser anywhere, which is how you can fix or update it after it's at their house. It needs a free Raspberry Pi ID account. If you skip it here, see "Reaching it from anywhere" in step 15.
+   - **Raspberry Pi Connect** (newer Imager versions): worth turning on. It lets you open the Pi's command line from a web browser anywhere, which is how you can fix or update it after it's at their house. It needs a free Raspberry Pi ID account. If you skip it here, see "Turn on remote access" in [MOVING.md](MOVING.md).
 5. Save, then click **Yes** to write the card. It takes 5 to 15 minutes and checks itself at the end.
 6. When Imager says it's finished, take the card out.
 
@@ -562,30 +562,7 @@ To turn the Pi off safely, tap **Turn off** on the phone page or run `sudo power
 
 ## 15. Move it to its new home
 
-**Wi-Fi.** Add their Wi-Fi before you leave, so the Pi joins it by itself there (it keeps yours too):
-
-```
-sudo nmcli connection add type wifi con-name their-wifi ssid "<their Wi-Fi name>" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "<their Wi-Fi password>"
-```
-
-**BroadLink.** It has to join their Wi-Fi too: at their house, set it up again in the BroadLink app on a phone there (the app's instructions cover resetting it), and keep **Lock device** off. If you set a BroadLink address, clear it with `admuter config reset mute.host` so the Pi finds the BroadLink on the new network by itself. The learned mute button stays on the Pi, but if their TV or sound bar is a different brand than yours, learn the mute button again with their remote (`admuter ir learn mute`). With a Google TV, pair the Pi with their TV (`admuter tv pair`), and clear any TV address you set with `admuter config reset mute.host`.
-
-**Camera.** Set it across the room facing the TV. The corners are found by itself; if lamps or glare confuse it, tap the corners on the phone page once (step 7).
-
-**Reaching it from anywhere.** Raspberry Pi Connect lets you open the Pi's command line from <https://connect.raspberrypi.com> while it's at their house. If you didn't turn it on in Imager, set it up on the Pi before you leave:
-
-```
-rpi-connect on
-rpi-connect signin
-```
-
-If it says `rpi-connect: command not found`, install it first with `sudo apt install -y rpi-connect-lite`.
-
-`rpi-connect signin` prints a link; open it on your PC and sign in with your Raspberry Pi ID. The Pi then shows up on that site with a **Remote shell** button.
-
-**Phone page.** Save `http://<lastname>-admuter.local:8080` to their phones' home screens. If a phone can't open it, use the Pi's number address from `hostname -I` (reserving that address in their router keeps it from changing).
-
-**Privacy.** It's a camera in their room. It only looks at the TV, nothing is recorded or sent anywhere unless someone starts a test recording on the phone page, and the pictures stay on the Pi. It's worth telling them how it works.
+Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding their Wi-Fi, remote access, deleting your recordings) and at their house (the BroadLink's Wi-Fi, muting, camera, speaker). The score bugs and settings come along on the Pi.
 
 ## 16. Troubleshooting
 

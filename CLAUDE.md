@@ -6,7 +6,7 @@ Also follow the global rules in CrispyCabot/agent-rules `CLAUDE.md`.
 
 A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster, or over Wi-Fi on a Google TV, and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Nothing deploys from this repo; commits go straight to `main`.
 
-Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands, settings, file locations or the phone page change.
+Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in `docs/MOVING.md`; keep both accurate whenever commands, settings, file locations or the phone page change.
 
 ## Layout
 
