@@ -1,20 +1,25 @@
 # 3D printed case
 
-A case for the Pi 4 with the camera in a head on top that tilts up and down. It sits flat on a shelf or the back of a couch, with the camera facing over the side opposite the power and HDMI ports.
+A Bengals case for the Pi 4: a black base and camera head, and an orange lid with WHO DEY on it in black. The camera sits in a head on top that tilts up and down. It sits flat on a shelf or the back of a couch, with the camera facing over the side opposite the power and HDMI ports.
 
 ![Case preview](../case/preview.png)
 
 ## What you need
 
-- The three files in `case/`: `base.stl`, `lid.stl` and `pod.stl`
+- The four files in `case/`: `base.stl`, `lid.stl`, `lid-text.stl` (the WHO DEY letters) and `pod.stl`
+- Black PLA and orange PLA
 - One M3 x 40 mm bolt and one M3 nut, for the tilt hinge
 - The fan and its four screws from the CanaKit case
 
 ## Print
 
-1. Open Bambu Studio, then **File**, **Import**, and pick the three `.stl` files. They come in the right way up: the base open side up, the lid with the hinge ears up, and the camera head with its front face down.
-2. Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed.
-3. Print `pod.stl` first. It's small, and it shows whether the camera fits before you print the rest.
+Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up, the lid with the hinge ears up, and the camera head with its front face down.
+
+1. **Camera head, black.** Open Bambu Studio, **File**, **Import**, pick `pod.stl`, set its filament to black and print it. It's small, and it shows whether the camera fits before you print the rest.
+2. **Base, black.** Import `base.stl` and print it in black the same way.
+3. **Lid, orange with black letters.** Start a new project and import `lid.stl` and `lid-text.stl` together. When Bambu Studio asks whether to load them as a single object with multiple parts, choose **Yes**, so the letters stay in place on the lid. Then one of these:
+   - **With the AMS lite** (the four-spool holder that sits beside the A1): load orange and black in it. In the object list on the left, set the lid part's filament to orange and the `lid-text` part's to black, then print.
+   - **Without the AMS lite**: load orange. Press **Slice**, then in the preview drag the layer slider on the right to 2.2 mm, the first layer of the letters. Right-click the slider's **+** and choose **Add color change**. Print; when the printer stops at that layer, follow its screen to swap in black. Everything above that layer comes out black, which is the letters and the hinge ears.
 
 ## Put it together
 
@@ -27,10 +32,11 @@ A case for the Pi 4 with the camera in a head on top that tilts up and down. It 
 
 ## Change the design
 
-The design is the text file `case/admuter-case.scad`. Install OpenSCAD (openscad.org) to view and change it. To make new print files after a change, run this in the `case` folder:
+The design is the text file `case/admuter-case.scad`. Install OpenSCAD (openscad.org) to view and change it. The words and colors are at the top (`label`, `orange`, `black`). To make new print files after a change, run this in the `case` folder:
 
 ```
 openscad -D 'part="base"' -o base.stl admuter-case.scad
 openscad -D 'part="lid"' -o lid.stl admuter-case.scad
+openscad -D 'part="lid_text"' -o lid-text.stl admuter-case.scad
 openscad -D 'part="pod"' -o pod.stl admuter-case.scad
 ```

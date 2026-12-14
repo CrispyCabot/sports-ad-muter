@@ -1,5 +1,5 @@
 
-part = "assembly"; // assembly, base, lid, pod
+part = "assembly"; // assembly, base, lid, lid_text, pod
 tilt = 15;
 
 $fn = 48;
@@ -46,6 +46,12 @@ nut_depth = 2.5;
 pod_center = [65, box_d / 2 + 16];
 fan_center = [pi_x + 29, pi_y + 32.5];
 fan_hole_spacing = 24;
+label = "WHO DEY";
+label_size = 9;
+label_t = 1;
+label_center = [box_w / 2, 11];
+orange = "#FB4F14";
+black = "#1A1A1A";
 
 module base() {
     difference() {
@@ -98,6 +104,11 @@ module lid() {
     }
 }
 
+module lid_text() {
+    translate([label_center[0], label_center[1], lid_t])
+        linear_extrude(label_t) text(label, size = label_size, font = "DejaVu Sans:style=Bold", halign = "center", valign = "center");
+}
+
 module pod() {
     hole_z = [for (t = cam_holes_from_top) cam_h / 2 - t];
     hole_x = cam_w / 2 - cam_hole_inset;
@@ -118,9 +129,13 @@ module pod() {
 
 if (part == "base") base();
 if (part == "lid") lid();
+if (part == "lid_text") lid_text();
 if (part == "pod") rotate([-90, 0, 0]) translate([0, -pod_d / 2, 0]) pod();
 if (part == "assembly") {
-    base();
-    translate([0, 0, box_h - lid_t]) lid();
-    translate([pod_center[0], pod_center[1], box_h + axis_h]) rotate([tilt, 0, 0]) pod();
+    color(black) base();
+    translate([0, 0, box_h - lid_t]) {
+        color(orange) lid();
+        color(black) lid_text();
+    }
+    color(black) translate([pod_center[0], pod_center[1], box_h + axis_h]) rotate([tilt, 0, 0]) pod();
 }

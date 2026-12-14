@@ -39,7 +39,7 @@ Beginner setup steps live in `docs/SETUP.md`; keep it accurate whenever commands
 | `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. Give Chris this instead of raw scp commands. |
 | `scripts/backup-data.ps1` | Backs up the PC's `admuter-data`: marks and score bugs into `data/`, and those plus the videos and examples to S3 (see "Backups") |
 | `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script; nothing reads them |
-| `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case (base, lid with fan and tilt hinge ears, camera pod); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |
+| `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case in Bengals colors (black base and camera pod, orange lid with raised black WHO DEY letters as a separate `lid-text.stl` part, DejaVu Sans Bold); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |
 | `tests/synthetic.py` | Generates fake "camera filming a TV" frames for tests |
 
 ## Detection details
