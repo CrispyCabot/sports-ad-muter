@@ -4,12 +4,12 @@ import cv2
 import numpy as np
 
 from .field import FieldModel, brightness, to_hsv
+from .groups import GroupPicker
 from .picture import PictureModel
 from .scorebug import SHOWS, BugLibrary, BugTemplate, directed_edges
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.55
-DOUBTFUL_BUG_AD_MATCHES = 2
 GONE = 0.45
 
 
@@ -35,6 +35,7 @@ class Detector:
         self.library = library
         self.field = FieldModel(sport)
         self.picture = PictureModel(sport.picture) if sport.picture is not None else None
+        self.groups = GroupPicker()
         self.last_t: float | None = None
         self.last_scores: list[tuple[BugTemplate, float]] = []
 
@@ -43,7 +44,9 @@ class Detector:
         return template.trusted if self.picture is None else not template.extra
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
-        scores = self.library.scores(directed_edges(flat_bgr))
+        edges = directed_edges(flat_bgr)
+        scores = [(template, template.score(edges)) for template in self.groups.choose(self.library.templates, t)]
+        self.groups.observe(scores, t)
         self.last_scores = scores
         bug_score, bug_name = max(((score, t.name) for t, score in scores if self.counts(t)), default=(0.0, ""))
         hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)
@@ -77,7 +80,7 @@ class Detector:
                 template.gone_seconds += elapsed
 
     def _doubtful(self, bug_name: str) -> bool:
-        return any(t.name == bug_name and t.ad_matches >= DOUBTFUL_BUG_AD_MATCHES for t in self.library.templates)
+        return any(t.name == bug_name and t.doubtful for t in self.library.templates)
 
     def field_view(self, flat_bgr: np.ndarray) -> np.ndarray:
         """The flattened view with what counts as field tinted green and the found field lines in red."""
@@ -87,7 +90,7 @@ class Detector:
         view[field_mask > 0] = (view[field_mask > 0] * 0.4 + np.array([0, 255, 0]) * 0.6).astype(np.uint8)
         for x1, y1, x2, y2 in self.field.line_segments(hsv, field_mask):
             cv2.line(view, (int(x1), int(y1)), (int(x2), int(y2)), (0, 0, 255), 2)
-        for template in self.library.templates:
+        for template, _ in self.last_scores:
             x, y, w, h = template.box
             cv2.rectangle(view, (x, y), (x + w, y + h), (255, 200, 0), 1)
         return view

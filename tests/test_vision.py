@@ -46,8 +46,8 @@ def test_learns_and_matches_score_bug(tmp_path):
     library = BugLibrary(tmp_path)
     library.add(template)
     reloaded = BugLibrary(tmp_path)
-    game_scores = [max(score for _, score in reloaded.scores(directed_edges(f))) for f in _flats(game_screen, [20.1, 31.7, 44.2])]
-    ad_scores = [max(score for _, score in reloaded.scores(directed_edges(f))) for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
+    game_scores = [reloaded.templates[0].score(directed_edges(f)) for f in _flats(game_screen, [20.1, 31.7, 44.2])]
+    ad_scores = [reloaded.templates[0].score(directed_edges(f)) for f in _flats(ad_screen, [1.0, 5.3, 9.9])]
     assert min(game_scores) > 0.6
     assert max(ad_scores) < 0.4
 

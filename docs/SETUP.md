@@ -273,9 +273,11 @@ The score bug is the box with the score and clock that the network shows during 
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
+**Groups.** Everything learned under one name is a group: `fox`, `fox-2` and `fox-logo` all belong to `fox`. When the ad muter starts, it compares the screen with every score bug until it recognizes one, then uses only that group. **What it sees** shows it next to **Score bug group**. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
+
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
-**Why it decided.** Under the pictures, **What it sees** lists the match score of every learned score bug, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), a bonus for the game when the screen was just black for a moment, and the decision those add up to, including how many seconds until it switches.
+**Why it decided.** Under the pictures, **What it sees** lists the match score of each score bug being compared, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), a bonus for the game when the screen was just black for a moment, and the decision those add up to, including how many seconds until it switches.
 
 **Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
@@ -349,11 +351,13 @@ From the `sports-ad-muter` folder on the PC, after the recording has stopped:
 
 ```
 git pull
+aws login
 powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
-scp -r "${env:ADMUTER_PI}:admuter-data/scorebugs" $HOME\admuter-data\
 ```
 
-The script copies every recording and folder in the Pi's `~/admuter-data/recordings` that isn't in `$HOME\admuter-data\recordings` on the PC yet, and skips the rest. A file copied while it was still recording stays cut short, so delete it on the PC and run the script again.
+The script copies every recording and folder in the Pi's `~/admuter-data/recordings` that isn't in `$HOME\admuter-data\recordings` on the PC yet, and skips the rest. A file copied while it was still recording stays cut short, so delete it on the PC and run the script again. It also copies the learned score bugs.
+
+Then it backs everything up: the videos go to a private storage bucket on AWS (`sports-ad-muter-recordings`), and the ad break marks and score bugs also go into the `data` folder of this project. `aws login` signs the PC in for that; skip it if you're still signed in. The first upload of a recording takes a while.
 
 ### Check the ad break marks
 
@@ -373,7 +377,14 @@ The bar under the video shows ad breaks in red. Play the video (keys `1` to `4` 
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.
 - **Ctrl+Z:** undo.
 
-Mark booth shots and other game moments without a score bug as game. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done.
+Mark booth shots and other game moments without a score bug as game. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
+
+```
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-data.ps1
+git add data
+git commit -m "Back up ad muter data"
+git push
+```
 
 ### Run the test
 

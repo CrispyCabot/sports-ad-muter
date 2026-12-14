@@ -199,6 +199,7 @@ function render(s) {
   $("explanation").innerHTML = s.explanation.map(line => `<li>${line}</li>`).join("");
   $("signals").innerHTML = g ? `
     <tr><td>TV found</td><td>${s.screen}</td></tr>
+    ${s.score_bugs.length ? `<tr><td>Score bug group</td><td>${s.score_bug_group ?? "working it out"}</td></tr>` : ""}
     <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
     ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " not counted" : ""}</td></tr>`).join("")}
     ${g.picture === null ? "" : `<tr><td>Picture looks like</td><td>${g.picture > 0 ? "game" : "ad"} (${g.picture.toFixed(1)})</td></tr>`}

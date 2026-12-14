@@ -17,14 +17,14 @@ from admuter.sports import SportProfile, load_sport
 
 DATA = Path.home() / "admuter-data"
 RECORDINGS = DATA / "recordings"
-PI_BUGS = DATA / "scorebugs-20261213-cbs" / "football"
 REAL = Path(__file__).parent / "real"
+PI_BUGS = REAL / "scorebugs" / "football"
 PI = "pi"
 LEARN_AT = {"clip-20261212-1952": "8:10", "clip-20261213-1337": "8:00", "clip-20261213-1451": "5:00",
             "clip-20261213-1634": "10:00"}
 SAMPLE_FPS = 3.0
 REFIND_MINUTES = 5.0
-DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "learner", "picture", "scorebug", "screen"]
+DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "picture", "scorebug", "screen"]
 
 
 def labeled_recordings() -> list[str]:
@@ -34,7 +34,7 @@ def labeled_recordings() -> list[str]:
 def cases() -> list[tuple[str, str]]:
     """Each recording with the Pi's score bugs, and with one learned from the recording itself."""
     names = labeled_recordings()
-    return [(n, PI) for n in names if PI_BUGS.is_dir()] + [(n, LEARN_AT[n]) for n in names if n in LEARN_AT]
+    return [(n, PI) for n in names] + [(n, LEARN_AT[n]) for n in names if n in LEARN_AT]
 
 
 def breaks(recording: str) -> list[tuple[float, float]]:

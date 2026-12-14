@@ -22,6 +22,7 @@ MAX_BUG_WIDTH = 0.8
 MIN_BUG_HEIGHT = 18
 MIN_STRENGTH = 120
 ALONE_LIMIT = 45.0
+DOUBTFUL_AD_MATCHES = 2
 TICKER_COVER = 0.45
 TICKER_SIDE = 0.2
 TICKER_TILTS = (0, -8, 8, -16, 16, -24, 24)
@@ -83,6 +84,10 @@ class BugTemplate:
     def trusted(self) -> bool:
         """An extra that outlasts every other sign of the game is probably on screen during ads too."""
         return not self.extra or self.alone_seconds < ALONE_LIMIT or self.gone_seconds >= self.alone_seconds
+
+    @property
+    def doubtful(self) -> bool:
+        return self.ad_matches >= DOUBTFUL_AD_MATCHES
 
     def __post_init__(self):
         self.directed = directed_edges(self.preview)
@@ -289,6 +294,3 @@ class BugLibrary:
             timed = template.alone_seconds + template.gone_seconds
             if template.extra and abs(timed - template.saved_seconds) >= 10:
                 self._save_meta(template)
-
-    def scores(self, frame: np.ndarray) -> list[tuple[BugTemplate, float]]:
-        return [(template, template.score(frame)) for template in self.templates]

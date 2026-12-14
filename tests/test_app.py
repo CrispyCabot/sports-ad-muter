@@ -47,7 +47,9 @@ def test_phone_page_flow(tmp_path):
 
     feed(controller, game_screen, 17, 3)
     assert client.get("/api/status").json["signals"]["bug_ok"]
-    feed(controller, ad_screen, 20, 6)
+    feed(controller, game_screen, 20, 2)
+    assert client.get("/api/status").json["score_bug_group"] == "cbs"
+    feed(controller, ad_screen, 22, 6)
     assert client.get("/api/status").json["state"] == AD
 
     assert client.post("/api/override", json={"label": "game"}).json["state"] == "game"

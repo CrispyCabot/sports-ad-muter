@@ -7,7 +7,7 @@ New to Raspberry Pi? Follow [docs/SETUP.md](docs/SETUP.md) from start to finish.
 ## How it works
 
 1. **See:** the Pi 4 and Camera Module 3 grab about 3 frames a second, find the TV's four corners (or use corners tapped on the phone page), follow small camera movements, and flatten the screen to a straight-on 640x360 view.
-2. **Signals:** on the flattened view it measures how well each learned score bug matches, and a small image network judges whether the whole picture looks like the game or an ad.
+2. **Signals:** on the flattened view it measures how well the learned score bugs match (only the current network's, once recognized), and a small image network judges whether the whole picture looks like the game or an ad.
 3. **Decide:** it adds that evidence up over time. A picture that is clearly an ad mutes in 1 to 2 seconds, an unclear one takes longer, and a visible score bug outweighs the picture. Black frames, which many networks show around a break, make a mute or a return quicker. A sport without trained picture weights goes by its field color, field lines and corner logo instead.
 4. **Act:** mutes through a BroadLink RM4C Mini (mute toggle or volume steps), then fades in music with mpv. When the game returns, the music fades out and the TV unmutes.
 
@@ -39,6 +39,8 @@ python -m venv .venv
 ```
 
 `tests/test_recordings.py` also checks every labeled recording in `~/admuter-data/recordings` against `tests/real/baseline.json` and `tests/real/moments.toml`, and is skipped where there are none. Save new results as the baseline with `pytest tests/test_recordings.py --update-baseline`. Retrain the picture weights after adding or relabeling recordings with `python scripts/train-picture.py`.
+
+Recordings live in the private S3 bucket `sports-ad-muter-recordings`; `data/` holds copies of the ad break marks and score bugs. `scripts/pull-recordings.ps1` copies new data from the Pi and backs it all up, and `scripts/backup-data.ps1` does only the backup. Both need `aws login`.
 
 The tests build synthetic "camera filming a TV" footage, so the whole pipeline runs without hardware. On the Pi, `scripts/install-pi.sh` installs OpenCV, NumPy, Flask and Picamera2 from apt and the package into a venv that sees them.
 

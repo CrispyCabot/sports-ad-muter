@@ -225,6 +225,7 @@ class Controller:
                 "score_bugs": [t.name for t in self.library.templates],
                 "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not self.detector.counts(t)}
                                       for t in self.library.templates],
+                "score_bug_group": self.detector.groups.group,
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,
