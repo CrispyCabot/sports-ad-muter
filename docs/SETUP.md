@@ -306,7 +306,7 @@ Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`,
 - **Image model:** whether the whole picture looks like the game or an ad, from -6 to +6.
 - **Score bug:** up to +6 while the recognized score bug shows. When it's hidden it adds nothing, since replays hide it too.
 - **Field:** only counted in a sport without an image model, so not for football.
-- **Black screen:** networks often go black as a break starts or ends, so a switch is likelier for the next 5 seconds: -3 after a black during the game, +3 after a longer one during an ad. It adds nothing the rest of the time.
+- **Black screen:** networks often go black as a break starts or ends, so a switch is likelier just after: -3 for 5 seconds after a black during the game, +3 for 2 seconds after a longer one during an ad. It adds nothing the rest of the time.
 - **Lean toward the game:** always +1, so unclear pictures don't mute.
 
 The **game level** moves up or down with the total. At 0% it calls an ad and at 100% the game, and the line under the list says how many seconds until it switches.
@@ -404,7 +404,7 @@ A page opens in your browser with every recording in `$HOME\admuter-data\recordi
 The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
 
 - **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. Press G where it ends.
-- **L:** low-importance game starts here. It works like A, and pressed inside a break it also ends the break there.
+- **L:** low-importance game ends here. In the game it adds a section from the end of the last break (or last low-importance section) up to here. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
 - **G:** normal game from here. It ends the section you're in, or moves the end of the last one before you.
 - **X:** deletes the section you're in.
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.

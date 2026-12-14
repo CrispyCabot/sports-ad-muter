@@ -18,7 +18,7 @@ GAME_NEEDS = 6.0
 BLACK = 30.0
 # After going black, evidence leans toward a switch. Ads also have short blacks between them, the game has none.
 BLACK_LEAN = 3.0
-BLACK_LEAN_SECONDS = 5.0
+BLACK_LEAN_SECONDS = {GAME: 5.0, AD: 2.0}
 BLACK_LOOKS = {GAME: 1, AD: 2}
 FIELD_COUNTS = 0.3
 FIELD_EVIDENCE = ((0.0, FIELD_COUNTS, 1.0), (-2.67, -1.0, -0.67))
@@ -103,7 +103,7 @@ class Decider:
     def _watch_black(self, s: Signals) -> None:
         self._black_looks = self._black_looks + 1 if s.brightness < BLACK else 0
         if self._black_looks >= BLACK_LOOKS[self.state]:
-            self._black_until = s.t + BLACK_LEAN_SECONDS
+            self._black_until = s.t + BLACK_LEAN_SECONDS[self.state]
 
     def factors(self, s: Signals) -> list[Factor]:
         """Everything the decision counts, and how much each adds for the game (above 0) or an ad (below 0)."""

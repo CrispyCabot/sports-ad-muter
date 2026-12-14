@@ -192,6 +192,12 @@ def test_a_long_black_between_ads_stays_muted():
     assert after_black_in_an_ad(3, picture=-5.0) == AD
 
 
+def test_an_unclear_ad_after_a_black_between_ads_stays_muted():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)] + [black(5), black(5.33)])
+    assert set(run(d, [sig(5.67 + t / 3, picture=-1.2) for t in range(0, 30)])) == {AD}
+
+
 def test_black_is_listed_as_evidence():
     d = Decider(load_sport("football"), "balanced")
     run(d, [sig(0, picture=3.0), black(0.33)])
