@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from .field import FieldModel, brightness, to_hsv
-from .groups import GroupPicker
+from .groups import GroupPicker, group_of
 from .picture import PictureModel
 from .scorebug import SHOWS, BugLibrary, BugTemplate, directed_edges
 from .sports import SportProfile
@@ -70,6 +70,10 @@ class Detector:
             picture=round(self.picture.score(flat_bgr), 2) if self.picture else None,
         )
 
+    def group_scores(self) -> list[tuple[BugTemplate, float]]:
+        """The last matches of the recognized group only, without the groups being tried."""
+        return [(template, score) for template, score in self.last_scores if group_of(template.name) == self.groups.group]
+
     def _weigh_extras(self, scores: list[tuple[BugTemplate, float]], field_share: float, t: float) -> None:
         """While nothing else shows a game, times how long each extra overlay stays up and how long it's gone."""
         elapsed = min(1.0, max(0.0, t - self.last_t)) if self.last_t is not None else 0.0
@@ -94,7 +98,7 @@ class Detector:
         view[field_mask > 0] = (view[field_mask > 0] * 0.4 + np.array([0, 255, 0]) * 0.6).astype(np.uint8)
         for x1, y1, x2, y2 in self.field.line_segments(hsv, field_mask):
             cv2.line(view, (int(x1), int(y1)), (int(x2), int(y2)), (0, 0, 255), 2)
-        for template, _ in self.last_scores:
+        for template, _ in self.group_scores():
             x, y, w, h = template.box
             cv2.rectangle(view, (x, y), (x + w, y + h), (255, 200, 0), 1)
         return view

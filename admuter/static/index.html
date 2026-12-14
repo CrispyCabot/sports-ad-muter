@@ -67,13 +67,15 @@
       <summary>What it sees</summary>
       <label>TV view (flattened)</label>
       <img id="flat-img" alt="Flattened TV view">
+      <label>Evidence (above 0 says game, below 0 says ad)</label>
+      <table id="evidence"></table>
+      <p id="decision"></p>
+      <label>Score bug and logos it's checking against</label>
+      <p id="group-status" style="margin:0"></p>
+      <div id="group-overlays"></div>
       <label>Field check (green is counted as field, red lines are field lines, boxes are score bugs)</label>
       <img id="field-img" alt="Field detection view">
-      <label>Score bug it's checking against</label>
-      <p id="group-status" style="color:var(--muted); margin:0"></p>
-      <div id="group-bugs"></div>
       <table id="signals"></table>
-      <ul id="explanation"></ul>
       <button id="reset" style="width:100%">Reset</button>
       <p style="color:var(--muted)">Forgets the field color and which score bug is on, then works them out again. Saved score bugs stay.</p>
     </details>
@@ -198,21 +200,19 @@ function render(s) {
   $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
     (s.score_bugs.length ? "Known score bugs:" : "No score bugs learned yet for this sport.");
   renderBugs(s.score_bug_details);
-  $("group-status").textContent = s.score_bug_group ?? (s.score_bugs.length ? "Not recognized yet, so checking all of them" : "No score bugs learned yet for this sport");
-  renderGroupBugs(s.group_score_bugs);
+  $("group-status").textContent = s.score_bug_group ?? (s.score_bugs.length ? "None recognized yet. Trying the saved ones in turn." : "No score bugs learned yet for this sport.");
+  renderGroup(s.group_overlays);
   const g = s.signals;
   const yn = v => `<span class="${v ? "yes" : "no"}">${v ? "yes" : "no"}</span>`;
   $("version").textContent = `Version ${s.version}`;
-  $("explanation").innerHTML = s.explanation.map(line => `<li>${line}</li>`).join("");
-  $("signals").innerHTML = g ? `
-    <tr><td>TV found</td><td>${s.screen}</td></tr>
-    <tr><td>Score bug match</td><td>${g.bug_score.toFixed(2)} ${g.bug_name} ${yn(g.bug_ok)}</td></tr>
-    ${s.bug_matches.map(m => `<tr><td>&nbsp;&nbsp;${m.name}${m.logo ? " (corner logo)" : ""}</td><td>${m.score.toFixed(2)}${m.ignored ? " not counted" : ""}</td></tr>`).join("")}
-    ${g.picture === null ? "" : `<tr><td>Picture looks like</td><td>${g.picture > 0 ? "game" : "ad"} (${g.picture.toFixed(1)})</td></tr>`}
-    <tr><td>Field showing</td><td>${Math.round(g.field_share * 100)}% ${yn(g.field_ok)}</td></tr>
-    <tr><td>Field lines</td><td>${g.lines}</td></tr>
+  const adds = v => v === null ? `<span style="color:var(--muted)">not counted</span>` : `<b class="${v > 0 ? "yes" : v < 0 ? "no" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}</b>`;
+  $("evidence").innerHTML = s.evidence.map(f =>
+    `<tr><td>${f.name}<br><span style="color:var(--muted)">${f.seen}</span></td><td>${adds(f.adds)}</td></tr>`).join("") +
+    `<tr><td>Game level<br><span style="color:var(--muted)">the evidence moves it: 0% calls an ad, 100% the game</span></td><td><b>${Math.round(s.game_level * 100)}%</b></td></tr>`;
+  $("decision").textContent = s.decision;
+  $("signals").innerHTML = `<tr><td>TV found</td><td>${s.screen}</td></tr>` + (g ? `
     <tr><td>Field color learned</td><td>${yn(s.field_learned)}</td></tr>
-    <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : `<tr><td>TV found</td><td>${s.screen}</td></tr>`;
+    <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : "");
 }
 
 function defaultName() {
@@ -240,12 +240,20 @@ $("start-rec").onclick = async () => {
 };
 
 let groupKey = "";
-function renderGroupBugs(names) {
-  const key = JSON.stringify(names);
-  if (key === groupKey) return;
-  groupKey = key;
-  $("group-bugs").innerHTML = names.map(name =>
-    `<img src="/scorebug/${encodeURIComponent(name)}.png?t=${Date.now()}" alt="${name}" style="max-height:48px; width:auto; margin:4px 8px 4px 0">`).join("");
+function renderGroup(overlays) {
+  const key = JSON.stringify(overlays.map(o => o.name));
+  if (key !== groupKey) {
+    groupKey = key;
+    $("group-overlays").innerHTML = overlays.map(o => `
+      <div style="margin:8px 0">
+        <img src="/scorebug/${encodeURIComponent(o.name)}.png?t=${Date.now()}" alt="${o.name}" style="max-height:48px; width:auto">
+        <div style="color:var(--muted)"></div>
+      </div>`).join("");
+  }
+  [...$("group-overlays").children].forEach((row, i) => {
+    const o = overlays[i];
+    row.lastElementChild.textContent = `${o.name}${o.logo ? " (corner logo)" : ""}: matches ${Math.round(o.match * 100)}%${o.ignored ? ", not counted" : ""}`;
+  });
 }
 $("reset").onclick = () => api("/api/reset", {});
 

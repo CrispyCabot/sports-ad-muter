@@ -265,7 +265,7 @@ The score bug is the box with the score and clock that the network shows during 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
 3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped. To stop and start over, tap **Cancel learning**; nothing is saved.
-4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and a corner logo, if it found one, as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. Corner logos are marked "not counted" for football, so a wrong or missing one doesn't matter. **What it sees** then shows the score bug match score, which should be high (above 0.5, usually 0.6 to 0.9) while the score is showing and low (mostly under 0.4) during ads.
+4. The page lists what it learned with a picture of each: the score bug under the name you typed (`cbs`), and a corner logo, if it found one, as `cbs-logo`. Check that the first is the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete both and learn again. Corner logos are marked "not counted" for football, so a wrong or missing one doesn't matter. **What it sees** then shows how well the score bug matches, which should be high (above 50%, usually 60% to 90%) while the score is showing and low (mostly under 40%) during ads.
 
 **Without a score bug.** The picture alone still catches the ads, but with a few more mistakes, so learn one for each network.
 
@@ -273,15 +273,23 @@ The score bug is the box with the score and clock that the network shows during 
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
-**Groups.** Everything learned under one name is a group: `fox`, `fox-2` and `fox-logo` all belong to `fox`. When the ad muter starts, it compares the screen with every score bug until it recognizes one, then uses only that group. **What it sees** shows its name and score bug pictures under **Score bug it's checking against**. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
+**Groups.** Everything learned under one name is a group: `fox`, `fox-2` and `fox-logo` all belong to `fox`. When the ad muter starts, it tries one group at a time until it recognizes the score bug on screen, then uses only that group. **What it sees** shows that group's score bugs and logos under **Score bug and logos it's checking against**. If it says none is recognized while the score is showing, that network hasn't been taught yet. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end a name with a dash and a number, like `espn-2`, since that counts as part of `espn`.
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house.
 
 **Reset.** If it seems stuck on the wrong score bug or field color, for example after changing games, tap **Reset** at the bottom of **What it sees**. It forgets both and works them out again within a few seconds of the score showing, without a restart. The score bugs you taught stay saved; to remove one, use **Delete** in **Settings**.
 
-**Why it decided.** Under the pictures, **What it sees** lists the match score of each score bug being compared, then a few plain sentences: how much the score bug adds, how much the picture adds (above 0 looks like the game, below 0 like an ad), a bonus for the game when the screen was just black for a moment, and the decision those add up to, including how many seconds until it switches.
+**Why it decided.** **What it sees** lists every piece of evidence and how much it adds, where above 0 says game and below 0 says ad:
 
-**Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and learned score bug spots are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
+- **Image model:** whether the whole picture looks like the game or an ad, from -6 to +6.
+- **Score bug:** up to +6 while the recognized score bug shows. When it's hidden it adds nothing, since replays hide it too.
+- **Field:** only counted in a sport without an image model, so not for football.
+- **Black screen:** -3 when the screen goes black during the game, and +3 for a few seconds after a longer black during an ad.
+- **Lean toward the game:** always +1, so unclear pictures don't mute.
+
+The **game level** moves up or down with the total. At 0% it calls an ad and at 100% the game, and the line under the list says how many seconds until it switches.
+
+**Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and the spots of the recognized score bug and logos are outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
 ## 10. Record test footage
 

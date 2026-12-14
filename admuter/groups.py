@@ -26,19 +26,19 @@ class GroupPicker:
         self.turn = 0
 
     def choose(self, templates: list[BugTemplate], t: float) -> list[BugTemplate]:
-        """Every overlay until a group is recognized, then that group's.
+        """The recognized group's overlays.
 
-        While its score bug is missing, the other groups' score bugs take turns, in case the channel changed.
+        While its score bug is missing, or before any is recognized, the other groups' score bugs take turns.
         """
         groups = sorted({group_of(template.name) for template in templates})
         if self.group not in groups:
             self.group = None
+        if len(groups) < 2:
             return templates
         own = [template for template in templates if group_of(template.name) == self.group]
-        others = [group for group in groups if group != self.group]
-        if not others or t - self.seen_at < MISSING_SECONDS:
+        if self.group and t - self.seen_at < MISSING_SECONDS:
             return own
-        self.turn += 1
+        others = [group for group in groups if group != self.group]
         tried = others[self.turn % len(others)]
         return own + [template for template in templates if group_of(template.name) == tried and not template.extra]
 
@@ -46,6 +46,7 @@ class GroupPicker:
         shown = [(score, group_of(template.name)) for template, score in scores
                  if score >= RECOGNIZE_SCORE and not template.extra and not template.doubtful]
         if not shown:
+            self.turn += 1
             return
         group = max(shown)[1]
         self.looks[group] += 1

@@ -82,21 +82,28 @@ def test_skipped_frames_count_as_little_time():
     assert run(d, [sig(0, bug=0.8), sig(30)])[-1] == GAME
 
 
-def test_explain_names_each_factor_and_the_time_to_switch():
+def adds(decider, signals):
+    return {f.name: f.adds for f in decider.factors(signals)}
+
+
+def test_every_piece_of_evidence_is_listed_and_adds_up_to_the_decision():
     d = Decider(load_sport("football"), "balanced")
     playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120, picture=2.0)
     d.update(playing)
-    bug, scene, decision = d.explain(playing, now=0.0)
-    assert "cbs at 0.70" in bug and "adds 6.0" in bug
-    assert "looks like the game" in scene and "+2.0" in scene
-    assert decision.startswith("Decision: game.") and "+9.0" in decision
+    assert adds(d, playing) == {"Image model": 2.0, "Score bug": 6.0, "Field": None, "Black screen": 0.0, "Lean toward the game": 1.0}
+    assert d.explain(playing, now=0.0) == "Decision: game. The evidence adds up to +9.0."
 
     ad = sig(0.5, picture=-6.0)
     d.update(ad)
-    assert "calls an ad in 0.5 seconds" in d.explain(ad, now=0.5)[2]
+    assert "calls an ad in 0.5 seconds" in d.explain(ad, now=0.5)
     run(d, [sig(1 + t / 3, picture=-6.0) for t in range(0, 6)])
-    assert d.explain(sig(4.0, picture=-6.0), now=4.0)[2].startswith("Decision: ad.")
-    assert "Field: 60%" in d.explain(sig(4.0, field=0.6), now=4.0)[1]
+    assert d.explain(sig(4.0, picture=-6.0), now=4.0).startswith("Decision: ad.")
+
+
+def test_the_field_is_evidence_only_without_an_image_model():
+    d = Decider(load_sport("football"), "balanced")
+    factors = adds(d, sig(0, field=0.6, lines=4))
+    assert factors["Image model"] is None and factors["Field"] == -0.67
 
 
 def seconds_to_mute(preset, picture):
@@ -169,12 +176,14 @@ def test_a_long_black_between_ads_stays_muted():
     assert after_black_in_an_ad(3, picture=-5.0) == AD
 
 
-def test_explain_names_the_black_before_the_game():
+def test_black_is_listed_as_evidence():
     d = Decider(load_sport("football"), "balanced")
-    run(d, [sig(t / 3, picture=-5.0) for t in range(0, 15)] + [black(5), black(5.33)])
-    back = sig(5.67, picture=0.5)
+    run(d, [sig(0, picture=3.0), black(0.33)])
+    assert adds(d, black(0.33))["Black screen"] == -3.0
+    run(d, [sig(1 + t / 3, picture=-5.0) for t in range(0, 15)] + [black(6), black(6.33)])
+    back = sig(6.67, picture=0.5)
     d.update(back)
-    assert "+3.0 for the long black before it" in d.explain(back, now=5.67)[2]
+    assert adds(d, back)["Black screen"] == 3.0
 
 
 def test_a_long_black_between_ads_stays_muted_without_a_picture_model():

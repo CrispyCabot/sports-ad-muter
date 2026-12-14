@@ -17,7 +17,6 @@ import numpy as np
 from .config import Config, StateStore
 from .decider import AD, GAME, PRESETS, Decider
 from .detector import Detector, Signals
-from .groups import group_of
 from .labels import EventLog
 from .learner import OverlayLearner
 from .music import make_music
@@ -196,7 +195,6 @@ class Controller:
     def status(self) -> dict:
         with self.lock:
             s = self.latest_signals
-            evidence = self.decider.evidence(s) if s else {}
             recording = None
             if self.recording:
                 recording = {
@@ -216,19 +214,16 @@ class Controller:
                 "preset": self.decider.preset_name,
                 "presets": list(PRESETS),
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
-                "signals": asdict(s) | evidence if s else None,
-                "bug_matches": sorted(
-                    ({"name": t.name, "score": round(score, 2), "logo": t.extra, "ignored": not self.detector.counts(t)}
-                     for t, score in self.detector.last_scores),
-                    key=lambda m: -m["score"],
-                ),
-                "explanation": self.decider.explain(s, time.monotonic()) if s else [],
+                "signals": asdict(s) if s else None,
+                "evidence": [asdict(f) for f in self.decider.factors(s)] if s else [],
+                "game_level": round(self.decider.level, 2),
+                "group_overlays": [{"name": t.name, "match": round(score, 2), "logo": t.extra, "ignored": not self.detector.counts(t)}
+                                   for t, score in self.detector.group_scores()],
+                "decision": self.decider.explain(s, time.monotonic()) if s else "",
                 "score_bugs": [t.name for t in self.library.templates],
                 "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not self.detector.counts(t)}
                                       for t in self.library.templates],
                 "score_bug_group": self.detector.groups.group,
-                "group_score_bugs": [t.name for t in self.library.templates
-                                     if not t.extra and group_of(t.name) == self.detector.groups.group],
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,

@@ -27,12 +27,18 @@ def test_the_group_is_the_name_the_overlay_was_learned_under():
     assert group_of("sunday-night") == "sunday-night"
 
 
-def test_starts_with_every_overlay_then_keeps_only_the_group_that_shows():
+def test_tries_one_group_at_a_time_then_keeps_only_the_one_that_shows():
     picker, templates = GroupPicker(), [overlay(n) for n in NAMES]
-    looks = watch(picker, templates, {"fox-2"}, 0, RECOGNIZE_LOOKS + 1)
-    assert all(chosen == set(NAMES) for chosen in looks[:-1])
+    looks = watch(picker, templates, {"fox-2"}, 0, RECOGNIZE_LOOKS + 2)
+    assert looks[0] == {"cbs"}
+    assert all(chosen == {"fox", "fox-2"} for chosen in looks[1:-1])
     assert looks[-1] == {"fox", "fox-2", "fox-logo", "fox-logo-3"}
     assert picker.group == "fox"
+
+
+def test_an_unknown_network_keeps_trying_one_group_at_a_time():
+    looks = watch(GroupPicker(), [overlay(n) for n in NAMES], set(), 0, 60)
+    assert {frozenset(chosen) for chosen in looks} == {frozenset({"cbs"}), frozenset({"fox", "fox-2"}), frozenset({"nbc"})}
 
 
 def test_a_corner_logo_does_not_pick_the_group():
@@ -69,4 +75,4 @@ def test_changing_the_channel_changes_the_group():
 def test_deleting_the_group_starts_over_with_the_rest():
     picker, templates = GroupPicker(), [overlay(n) for n in NAMES]
     watch(picker, templates, {"nbc"}, 0, 30)
-    assert look(picker, templates[:-1], set(), 11) == set(NAMES[:-1])
+    assert look(picker, templates[:-1], set(), 11) <= set(NAMES[:-1])

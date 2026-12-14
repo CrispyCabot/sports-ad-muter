@@ -29,6 +29,13 @@ class Preset:
     ad_needs: float
 
 
+@dataclass(frozen=True)
+class Factor:
+    name: str
+    seen: str
+    adds: float | None
+
+
 # Evidence is in log-odds, added up over seconds: an ad scoring -5 a second is called by "balanced" in 1 second.
 PRESETS = {
     "conservative": Preset(ad_needs=8.0),
@@ -53,6 +60,7 @@ class Decider:
         self._last_t: float | None = None
         self._dark_since: float | None = None
         self._black_looks = 0
+        self._black_cut = False
         self._long_black_until = 0.0
         self._forced: str | None = None
         self._forced_until = 0.0
@@ -67,9 +75,6 @@ class Decider:
         self._forced = state
         self._forced_until = now + hold_seconds
         self._switch(state, "button press")
-
-    def evidence(self, s: Signals) -> dict[str, bool]:
-        return {"bug_ok": s.bug_score > BUG_RAMP[0], "field_ok": self._field(s) >= FIELD_COUNTS}
 
     def update(self, s: Signals) -> str:
         now = s.t
@@ -98,37 +103,50 @@ class Decider:
 
     def _watch_black(self, s: Signals) -> None:
         self._black_looks = self._black_looks + 1 if s.brightness < BLACK else 0
-        if self._black_looks and self.state == GAME:
+        self._black_cut = bool(self._black_looks) and self.state == GAME
+        if self._black_cut:
             self.level -= BLACK_AD_EVIDENCE / self.preset.ad_needs
         elif self._black_looks >= LONG_BLACK_LOOKS:
             self._long_black_until = s.t + LONG_BLACK_COUNTS_SECONDS
 
-    def explain(self, s: Signals, now: float) -> list[str]:
-        """Plain sentences on how each signal adds up to the current decision."""
-        return [self._explain_bug(s), self._explain_scene(s), self._explain_decision(s, now)]
+    def factors(self, s: Signals) -> list[Factor]:
+        """Everything the decision counts, and how much each adds for the game (above 0) or an ad (below 0)."""
+        return [
+            Factor("Image model", *self._picture_factor(s)),
+            Factor("Score bug", *self._bug_factor(s)),
+            Factor("Field", *self._field_factor(s)),
+            Factor("Black screen", *self._black_factor(s)),
+            Factor("Lean toward the game", "always", GAME_LEAN),
+        ]
 
-    def _explain_bug(self, s: Signals) -> str:
+    def _picture_factor(self, s: Signals) -> tuple[str, float | None]:
+        if s.picture is None:
+            return "not trained for this sport", None
+        return f"looks like {'the game' if s.picture > 0 else 'an ad'}", self._scene(s)
+
+    def _bug_factor(self, s: Signals) -> tuple[str, float | None]:
         if not s.bug_name:
-            return "Score bug: none learned for this sport, so it gives no game evidence."
-        low, high = BUG_RAMP
-        return (f"Score bug: best match is {s.bug_name} at {s.bug_score:.2f}. It counts from {low:.2f} up to "
-                f"{high:.2f}, so it adds {self._bug(s):.1f} of at most {BUG_WEIGHT:.1f}.")
+            return "none to compare with", None
+        adds = self._bug(s)
+        return f"{s.bug_name} matches {s.bug_score:.0%}" if adds else "not showing", adds
 
-    def _explain_scene(self, s: Signals) -> str:
-        scene = self._scene(s)
-        if s.picture is not None:
-            return f"Picture: it looks like {'the game' if scene > 0 else 'an ad'}, so it adds {scene:+.1f}."
-        if not s.field_learned:
-            return f"Field: its color isn't learned yet, so it adds {scene:+.1f}. It's learned while the score bug shows."
-        return f"Field: {s.field_share:.0%} of the screen with {s.lines} field lines, so it adds {scene:+.1f}."
+    def _field_factor(self, s: Signals) -> tuple[str, float | None]:
+        seen = f"{s.field_share:.0%} of the screen, {s.lines} lines" if s.field_learned else "color not learned yet"
+        return (seen, self._scene(s)) if s.picture is None else (f"{seen}; not counted for this sport", None)
 
-    def _explain_decision(self, s: Signals, now: float) -> str:
+    def _black_factor(self, s: Signals) -> tuple[str, float | None]:
+        if self._black_cut:
+            return "black during the game, counted once", -BLACK_AD_EVIDENCE
+        if self._long_black(s):
+            return "was just black for a while", LONG_BLACK_GAME_LEAN
+        return "black now" if s.brightness < BLACK else "not black", 0.0
+
+    def explain(self, s: Signals, now: float) -> str:
         if self._forced is not None and now < self._forced_until:
             return f"Decision: {self.state}, held by a button press for {self._forced_until - now:.0f} more seconds."
         if s.dark:
             return f"Decision: {self.state}. The screen is dark, and after {DARK_RESET_SECONDS:.0f} seconds dark it goes back to game."
-        after_black = f" and {LONG_BLACK_GAME_LEAN:+.1f} for the long black before it" if self._long_black(s) else ""
-        rate, total = self._rate(s), f"With {GAME_LEAN:+.1f} in favor of the game{after_black} that's {self._total(s):+.1f}"
+        rate, total = self._rate(s), f"The evidence adds up to {self._total(s):+.1f}"
         if self.state == GAME and rate < 0:
             return f"Decision: game for now. {total}, so it calls an ad in {self.level / -rate:.1f} seconds unless that changes."
         if self.state == AD and rate > 0:

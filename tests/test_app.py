@@ -46,7 +46,7 @@ def test_phone_page_flow(tmp_path):
     assert status["score_bugs"] == ["cbs"], status["message"]
 
     feed(controller, game_screen, 17, 3)
-    assert client.get("/api/status").json["signals"]["bug_ok"]
+    assert client.get("/api/status").json["evidence"][1]["adds"] > 0
     feed(controller, game_screen, 20, 2)
     assert client.get("/api/status").json["score_bug_group"] == "cbs"
     feed(controller, ad_screen, 22, 6)
@@ -75,10 +75,10 @@ def test_reset_forgets_the_field_and_group_but_keeps_the_score_bugs(tmp_path):
     controller.learning = OverlayLearner("CBS", window=10, limit=10)
     feed(controller, game_screen, 6, 21)
     before = client.get("/api/status").json
-    assert before["score_bug_group"] == "cbs" and before["group_score_bugs"] == ["cbs"] and before["field_learned"]
+    assert before["score_bug_group"] == "cbs" and [o["name"] for o in before["group_overlays"]] == ["cbs"] and before["field_learned"]
 
     after = client.post("/api/reset", json={}).json
-    assert after["score_bug_group"] is None and after["group_score_bugs"] == [] and not after["field_learned"]
+    assert after["score_bug_group"] is None and after["group_overlays"] == [] and not after["field_learned"]
     assert after["score_bugs"] == ["cbs"]
     feed(controller, game_screen, 27, 8)
     again = client.get("/api/status").json
