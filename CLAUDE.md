@@ -119,7 +119,7 @@ After new recordings, relabeling or learning score bugs, run `scripts/pull-recor
 - Time per frame on the Pi 4 with the picture model and 8 learned overlays: 248 ms median, 275 ms for 95% of frames, against the 333 ms budget, measured when every overlay was matched on every frame; now only one group's score bugs are. Matching the overlays takes 172 ms of it (about 21 ms each) and the picture model 26 ms. Finding the TV takes up to 0.7 s extra, only while it settles and at each re-find.
 - Next: recordings from other networks, camera spots and live (not replayed) games, then the BroadLink and music.
 - Signals not used yet: loudness jumps.
-- Music is the Pi's own songs in `music/`, played over Bluetooth or aux. Spotify was ruled out: the recipient has Spotify Basic, and the Web API's player control needs Premium. `MusicPlayer` starts mpv on the first play, keeps mpv's playlist in the song order (`music-order.json`), and fades in at an ad break only when nothing is playing; only music it started is paused when the game returns.
+- Music is the Pi's own songs in `music/`, played over Bluetooth or aux. Spotify was ruled out: the recipient has Spotify Basic, and the Web API's player control needs Premium. `MusicPlayer` starts mpv on the first play, keeps mpv's playlist in the song order (`music-order.json`), and fades in at an ad break, and pauses whatever is playing when the game returns.
 
 ## Testing
 

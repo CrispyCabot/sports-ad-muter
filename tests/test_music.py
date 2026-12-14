@@ -35,7 +35,7 @@ def test_song_order_survives_new_and_removed_files(tmp_path):
 
 
 @pytest.mark.skipif(shutil.which("mpv") is None, reason="mpv is not installed")
-def test_plays_in_order_and_fades_only_what_the_ad_started(tmp_path, monkeypatch):
+def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkeypatch):
     mpv_home = tmp_path / "mpv"
     mpv_home.mkdir()
     (mpv_home / "mpv.conf").write_text("ao=null\n")
@@ -60,7 +60,8 @@ def test_plays_in_order_and_fades_only_what_the_ad_started(tmp_path, monkeypatch
         player.set_volume(40)
         player.ad_started()
         player.ad_ended()
-        assert player.status() == {"songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": True, "volume": 40}
+        assert player.status() == {"songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": False, "volume": 40}
+        player.play()
 
         player.remove("b.wav")
         time.sleep(0.3)

@@ -456,7 +456,7 @@ The results, the timeline pictures and the CSVs are what's needed to tune the de
 
 ## 12. Add music
 
-The Pi plays its own songs on a speaker during ad breaks, fades them in, and pauses them when the game comes back. If someone starts the music themselves from the phone page, it keeps playing through the game.
+The Pi plays its own songs on a speaker during ad breaks, fades them in, and pauses them when the game comes back. Music started from the phone page pauses when the game comes back too.
 
 1. Connect a speaker:
    - **Bluetooth (a surround system or Bluetooth speaker):** put the speaker in pairing mode, then on the Pi run `bluetoothctl` and type these one at a time (replace the address with the one that appears next to the speaker's name after `scan on`):

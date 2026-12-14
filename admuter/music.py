@@ -16,7 +16,7 @@ AUDIO_TYPES = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav"}
 
 
 class MusicPlayer:
-    """The song list on the phone page, played through mpv. Plays on its own during ad breaks when nothing else is."""
+    """The song list on the phone page, played through mpv. Fades in at each ad break and pauses when the game returns."""
 
     def __init__(self, cfg: MusicConfig, data_dir: Path):
         self.cfg = cfg
@@ -27,7 +27,6 @@ class MusicPlayer:
         self.process: subprocess.Popen | None = None
         self.lock = threading.RLock()
         self.next_id = 0
-        self.auto = False
 
     def songs(self) -> list[str]:
         on_disk = sorted(p.name for p in self.folder.glob("*") if p.suffix.lower() in AUDIO_TYPES)
@@ -157,13 +156,11 @@ class MusicPlayer:
                 self._request("set_property", "playlist-pos", 0)
             self._request("set_property", "volume", self.cfg.volume)
             self._request("set_property", "pause", False)
-            self.auto = False
 
     def pause(self) -> None:
         with self.lock:
             if self.running:
                 self._request("set_property", "pause", True)
-            self.auto = False
 
     def next(self) -> None:
         with self.lock:
@@ -201,17 +198,15 @@ class MusicPlayer:
                 self._request("set_property", "playlist-pos", 0)
             self._request("set_property", "volume", 0)
             self._request("set_property", "pause", False)
-            self.auto = True
         self._fade(0, self.cfg.volume)
 
     def ad_ended(self) -> None:
-        if not self.auto:
+        if not self._is_playing():
             return
         self._fade(self.cfg.volume, 0)
         with self.lock:
             self._request("set_property", "pause", True)
             self._request("set_property", "volume", self.cfg.volume)
-            self.auto = False
 
     def close(self) -> None:
         if self.running:
