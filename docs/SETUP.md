@@ -39,6 +39,20 @@ The parts this was built and tested with, bought December 2026:
 | [Raspberry Pi Camera Module 3](https://www.amazon.com/dp/B0C9PYCV9S) | $36 |
 | [BroadLink RM4C Mini IR blaster](https://www.amazon.com/dp/B0CNCKFZK9) (not needed for a Google TV, see step 13) | $21 |
 
+A cheaper build that should work, not tried yet. Prices and stock checked December 13, 2026, before shipping:
+
+| Part | Price |
+|---|---|
+| [Raspberry Pi 4 1GB, board only](https://www.canakit.com/raspberry-pi-4.html) (CanaKit) | $38.15 |
+| [CanaKit 3.5A USB-C power supply](https://www.canakit.com/raspberry-pi-4.html) (on the same page as the board) | $9.95 |
+| [CanaKit fan](https://www.canakit.com/raspberry-pi-fan.html), the one the printed case's lid is made for | $7.95 |
+| [Raspberry Pi Camera Module 3](https://www.canakit.com/raspberry-pi-camera-module-3-standard.html) (CanaKit) | $26.95 |
+| [SanDisk Ultra 32GB microSD](https://www.pishop.us/product/microsd-card-32-gb-class-10-blank/) (PiShop) | $13.95 |
+| [Aluminum heat sinks for the Pi 4, 3-pack](https://www.pishop.us/product/aluminum-heatsink-for-raspberry-pi-4b-3-pack/) (PiShop) | $2.95 |
+| The [printed case](CASE.md) instead of the kit's case | filament |
+
+That's $99.90 instead of $227. The ad muter uses less than a full Pi 4's speed, so the 1GB board is only a question of memory: check it with `systemctl --user show admuter -p MemoryCurrent -p MemoryPeak` and `free -h` on a Pi that has run through a whole game. If the peak stays under about 600 MB, 1GB is enough. Leave out the IR blaster for a Google TV. A Pi Zero 2 W ($15) is about 3 times slower and would miss the 3 looks a second.
+
 You don't need a monitor, keyboard or mouse for the Pi. Everything is done from the PC over Wi-Fi.
 
 ## 2. Put the Pi together

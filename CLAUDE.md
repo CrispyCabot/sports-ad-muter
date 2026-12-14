@@ -36,6 +36,7 @@ Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in 
 | `scripts/update.sh` | Run by the service before each start: fast-forwards to `origin/main` and reruns the installer when it changed. If it fails (no network yet at boot) the start fails and `Restart=on-failure` retries every 5 s. |
 | `scripts/train-picture.py` | Run on the PC: trains `football.npy` on every labeled recording, plus `tests/real/<recording>.npy` trained without that recording |
 | `tests/recordings.py`, `tests/test_recordings.py`, `tests/real/` | Regression tests on the real recordings: baseline, known moments, held-out weights |
+| `docs/prompts/test-newest-recording.md` | Prompt Chris gives a Claude Code session on his PC to test, add and tune on the newest recording. Keep its steps in line with this file. |
 | `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. Give Chris this instead of raw scp commands. |
 | `scripts/backup-data.ps1` | Backs up the PC's `admuter-data`: marks and score bugs into `data/`, and those plus the videos and examples to S3 (see "Backups") |
 | `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script; nothing reads them |
