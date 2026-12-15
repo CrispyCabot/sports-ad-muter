@@ -45,7 +45,7 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
     for name in ("a.wav", "b.wav", "c.wav"):
         add_song(player, name)
     try:
-        assert player.status() == {"songs": ["a.wav", "b.wav", "c.wav"], "current": None, "playing": False, "volume": 70}
+        assert player.status() == {"player": "songs", "songs": ["a.wav", "b.wav", "c.wav"], "current": None, "playing": False, "volume": 70}
 
         player.ad_started()
         assert player.status()["current"] == "a.wav" and player.status()["playing"]
@@ -60,7 +60,7 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
         player.set_volume(40)
         player.ad_started()
         player.ad_ended()
-        assert player.status() == {"songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": False, "volume": 40}
+        assert player.status() == {"player": "songs", "songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": False, "volume": 40}
         player.play()
 
         player.remove("b.wav")

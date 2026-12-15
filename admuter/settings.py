@@ -10,6 +10,7 @@ PHONE_OVERRIDES = {("detector", "sport"): "sport", ("detector", "preset"): "pres
 FIXED_CHOICES = {
     ("mute", "backend"): ("none", "broadlink", "googletv"),
     ("mute", "mode"): ("toggle", "volume"),
+    ("music", "player"): ("songs", "spotify"),
 }
 RANGES = {
     ("music", "volume"): (0, 100),

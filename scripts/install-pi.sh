@@ -37,6 +37,15 @@ for meta in "$repo"/data/scorebugs/*/*.json; do
   fi
 done
 
+librespot="v0.10.8"
+if [ "$(cat "$data/go-librespot-version" 2>/dev/null)" != "$librespot" ]; then
+  echo "Installing the Spotify speaker (go-librespot $librespot)..."
+  mkdir -p "$HOME/.local/bin"
+  curl -fsSL "https://github.com/devgianlu/go-librespot/releases/download/$librespot/go-librespot_linux_arm64.tar.gz" \
+    | tar -xz -C "$HOME/.local/bin" go-librespot
+  echo "$librespot" > "$data/go-librespot-version"
+fi
+
 sudo ln -sf "$venv/bin/admuter" /usr/local/bin/admuter
 
 echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/admuter-nopasswd >/dev/null

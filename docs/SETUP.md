@@ -491,6 +491,14 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
    Songs stay on the Pi in `~/admuter-data/music` and never go in this repo, because it's public.
 3. On the phone page under **Music**, tap play. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
 4. If the sound comes out of the wrong place, run `mpv --audio-device=help` on the Pi, then pick one with `admuter config set music.audio_device <name>`. `admuter config set music.fade_seconds 3` sets how gradual the fades are.
+5. Optional, if the house has **Spotify Premium**: the Pi can be a Spotify speaker instead of playing its own songs. Free Spotify accounts can't pick it.
+
+   ```
+   admuter config set music.player spotify
+   systemctl --user restart admuter
+   ```
+
+   Then in the Spotify app, on a phone on the same Wi-Fi, start a playlist, tap the speaker icon and pick **Ad Muter**. Pause it right away; from then on it plays during ad breaks and pauses when the game comes back, the same as the Pi's own songs. The phone page's play, skip and volume controls work on it too. The Pi remembers the account, so this is only needed once. To go back to the Pi's own songs, run `admuter config set music.player songs` and restart.
 
 ## 13. Set up muting: IR blaster first, Google TV Wi-Fi if that fails
 

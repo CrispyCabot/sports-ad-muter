@@ -18,7 +18,10 @@ mode = "toggle"
 volume_steps = 10
 
 [music]
-# Songs are added on the phone page and kept in admuter-data/music. 0 to 100
+# "songs" plays the songs added on the phone page (kept in admuter-data/music).
+# "spotify" makes the Pi a Spotify speaker named Ad Muter instead, which needs Spotify Premium.
+player = "songs"
+# 0 to 100
 volume = 70
 fade_seconds = 3
 # Leave empty for the default output. List outputs with: mpv --audio-device=help

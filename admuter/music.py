@@ -104,7 +104,8 @@ class MusicPlayer:
 
     def status(self) -> dict:
         with self.lock:
-            return {"songs": self.songs(), "current": self._current(), "playing": self._is_playing(), "volume": self.cfg.volume}
+            return {"player": "songs", "songs": self.songs(), "current": self._current(), "playing": self._is_playing(),
+                    "volume": self.cfg.volume}
 
     def upload(self, filename: str, save) -> None:
         name = Path(filename).name

@@ -24,6 +24,7 @@ from .music import MusicPlayer
 from .mute import make_muter
 from .scorebug import BugLibrary, directed_edges
 from .screen import ScreenTracker, draw_corners, order_corners, warp
+from .spotify import SpotifyPlayer
 from .sports import available_sports, load_sport
 from .version import version
 
@@ -46,7 +47,7 @@ def resident_mb() -> int:
 class Actuator:
     """Applies mute and music changes on its own thread so fades never stall the camera loop."""
 
-    def __init__(self, cfg: Config, data_dir: Path, store: StateStore, music: MusicPlayer):
+    def __init__(self, cfg: Config, data_dir: Path, store: StateStore, music: MusicPlayer | SpotifyPlayer):
         self.store = store
         self.muter = make_muter(cfg.mute, data_dir)
         self.music = music
@@ -125,7 +126,7 @@ class Controller:
         self.learning: OverlayLearner | None = None
         self.trust_saved_at = 0.0
         self.turn_around_to: bool | None = None
-        self.music = MusicPlayer(cfg.music, data_dir)
+        self.music = SpotifyPlayer(cfg.music, data_dir) if cfg.music.player == "spotify" else MusicPlayer(cfg.music, data_dir)
         self.actuator = Actuator(cfg, data_dir, self.store, self.music) if muting else None
 
     def _load_sport(self, sport_key: str, preset: str) -> None:

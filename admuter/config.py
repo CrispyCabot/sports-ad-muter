@@ -36,6 +36,7 @@ class MuteConfig:
 
 @dataclass
 class MusicConfig:
+    player: str = "songs"
     volume: int = 70
     fade_seconds: float = 3.0
     audio_device: str = ""

@@ -80,7 +80,7 @@
     <label for="music-volume">Volume</label>
     <input type="range" id="music-volume" min="0" max="100">
     <p style="color:var(--muted)">Plays on its own during ad breaks and pauses whenever the game comes back.</p>
-    <details>
+    <details id="songs">
       <summary id="songs-summary">Songs</summary>
       <div id="song-items"></div>
       <label for="music-files">Add songs from this phone</label>
@@ -271,9 +271,16 @@ const title = name => name.replace(/\.[^.]+$/, "");
 
 let songKey = "";
 function renderMusic(m) {
-  $("now-playing").textContent = m.current ? `${m.playing ? "Playing" : "Paused"}: ${title(m.current)}` : (m.songs.length ? "Not playing" : "No songs yet. Add some under Songs.");
   $("music-play").innerHTML = m.playing ? "&#9208;" : "&#9654;";
   if (document.activeElement !== $("music-volume")) $("music-volume").value = m.volume;
+  const spotify = m.player === "spotify";
+  $("music-shuffle").hidden = spotify;
+  $("songs").hidden = spotify;
+  if (spotify) {
+    $("now-playing").textContent = m.current ? `${m.playing ? "Playing" : "Paused"}: ${m.current}` : "Open Spotify, pick Ad Muter as the speaker and start a playlist.";
+    return;
+  }
+  $("now-playing").textContent = m.current ? `${m.playing ? "Playing" : "Paused"}: ${title(m.current)}` : (m.songs.length ? "Not playing" : "No songs yet. Add some under Songs.");
   $("songs-summary").textContent = `Songs (${m.songs.length})`;
   const key = JSON.stringify([m.songs, m.current]);
   if (key === songKey) return;

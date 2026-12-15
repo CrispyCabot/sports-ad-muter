@@ -118,7 +118,7 @@ def create_app(controller) -> Flask:
     def music(action: str):
         player, data = controller.music, body()
         actions = {
-            "play": lambda: player.play(data.get("name")),
+            "play": lambda: player.play(str(data["name"])) if "name" in data else player.play(),
             "pause": player.pause,
             "next": player.next,
             "previous": player.previous,
