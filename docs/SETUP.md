@@ -488,6 +488,22 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
      scp (Get-ChildItem "$HOME\Music\Game Day").FullName "${env:ADMUTER_PI}:admuter-data/music/"
      ```
 
+   - **From the private songs repo (Chris's ad muters):** the songs in CrispyCabot/admuter-music are added automatically. Its README covers adding songs from the PC. To set up a new ad muter for it, run this on the Pi:
+
+     ```
+     ssh-keygen -t ed25519 -f ~/.ssh/admuter-music -N "" -C "$(hostname) songs"
+     cat ~/.ssh/admuter-music.pub
+     ```
+
+     On GitHub, open the admuter-music repo's **Settings**, then **Deploy keys**, then **Add deploy key**. Paste the line that `cat` printed, name it after the Pi, leave **Allow write access** off, and save. Then on the Pi:
+
+     ```
+     git clone -c core.sshCommand="ssh -i ~/.ssh/admuter-music -o StrictHostKeyChecking=accept-new" git@github.com:CrispyCabot/admuter-music.git ~/admuter-music
+     ~/sports-ad-muter/scripts/sync-music.sh
+     ```
+
+     From then on, every start pulls new songs. A song removed on the phone page stays removed even if it's still in the repo.
+
    Songs stay on the Pi in `~/admuter-data/music` and never go in this repo, because it's public.
 3. On the phone page under **Music**, tap play. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
 4. If the sound comes out of the wrong place, run `mpv --audio-device=help` on the Pi, then pick one with `admuter config set music.audio_device <name>`. `admuter config set music.fade_seconds 3` sets how gradual the fades are.

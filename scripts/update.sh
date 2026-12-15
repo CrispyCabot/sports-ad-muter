@@ -9,3 +9,7 @@ git pull -q --ff-only
 if [ "$(git rev-parse HEAD)" != "$before" ]; then
   ./scripts/install-pi.sh
 fi
+
+if [ -d "$HOME/admuter-music" ]; then
+  ./scripts/sync-music.sh
+fi
