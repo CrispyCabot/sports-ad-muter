@@ -48,8 +48,8 @@
   <table id="sections"></table>
   <div id="keys">
     <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>4</kbd> speed<br>
-    <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark<br>
-    <kbd>L</kbd> low-importance game ends here: adds one going back to the end of the last ad or section. Pressed inside one, it moves the start here. Inside an ad, the rest of the ad becomes low-importance game<br>
+    <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark, joining an ad that starts there<br>
+    <kbd>L</kbd> low-importance game ends here: adds one going back to the last mark, joining low-importance game that ends there. Pressed inside one, it moves the start here. Inside an ad, the rest of the ad becomes low-importance game<br>
     <kbd>G</kbd> normal game from here: ends the section you're in, or moves the end of the last one before here<br>
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
@@ -65,12 +65,7 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")
 const now = () => video.currentTime;
 const KINDS = { ad: "Ad break", minor: "Low-importance game" };
 const sectionAt = t => current.sections.findIndex(([s, e]) => s <= t && t < e);
-const ofKind = kind => current.sections.filter(([, , k]) => k === kind).reduce((joined, [s, e]) => {
-  const last = joined[joined.length - 1];
-  if (last && last[1] === s) last[1] = e;
-  else joined.push([s, e]);
-  return joined;
-}, []);
+const ofKind = kind => current.sections.filter(([, , k]) => k === kind).map(([s, e]) => [s, e]);
 
 async function loadLibrary() {
   videos = await (await fetch("/api/videos")).json();
@@ -102,7 +97,7 @@ function normalize(sections) {
   const tidy = [];
   for (const [s, e, kind] of sections.sort((a, b) => a[0] - b[0])) {
     const last = tidy[tidy.length - 1];
-    if (last && last[2] === kind && s < last[1]) last[1] = Math.max(last[1], e);
+    if (last && last[2] === kind && s <= last[1]) last[1] = Math.max(last[1], e);
     else tidy.push([last ? Math.max(s, last[1]) : s, e, kind]);
   }
   return tidy.filter(([s, e]) => e > s);

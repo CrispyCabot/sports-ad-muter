@@ -79,8 +79,8 @@ A page opens in your browser with every recording in `$HOME\admuter-data\recordi
 
 The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
 
-- **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. Press G where it ends.
-- **L:** low-importance game ends here. In the game it adds a section from the end of the last break (or last low-importance section) up to here. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
+- **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. If that next mark is an ad starting, the two become one break. Press G where it ends.
+- **L:** low-importance game ends here. In the game it adds a section from the last mark before here (the end of a break or a low-importance section) up to here, joined into one if it was low-importance game. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
 - **G:** normal game from here. It ends the section you're in, or moves the end of the last one before you.
 - **X:** deletes the section you're in.
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.
