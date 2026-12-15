@@ -472,13 +472,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
 
      If `power on` says `Failed to set power on`, Bluetooth is switched off on the Pi. Type `exit`, run `sudo rfkill unblock bluetooth`, then start again from `bluetoothctl`.
 
-     Then run `wpctl status`. The speaker should be listed under **Sinks** with a `*` in front of it. If it isn't listed, the Pi's sound system is ignoring Bluetooth because nobody is signed in at a screen. Run these, then pair again:
-
-     ```
-     mkdir -p ~/.config/wireplumber/wireplumber.conf.d
-     echo 'wireplumber.profiles = { main = { monitor.bluez.seat-monitoring = disabled } }' > ~/.config/wireplumber/wireplumber.conf.d/50-bluetooth.conf
-     systemctl --user restart wireplumber
-     ```
+     Then run `wpctl status`. The speaker should be listed under **Audio**, then **Sinks**, with a `*` in front of it. If it's listed without the `*`, run `wpctl set-default` with the number next to it. `install-pi.sh` installs Bluetooth audio and lets it work with nobody signed in at a screen, so if the speaker isn't listed at all, rerun `./scripts/install-pi.sh` from `~/sports-ad-muter`, then `bluetoothctl connect` the speaker again.
 
      Once trusted, the speaker reconnects by itself when it's turned on near the Pi. Keep the Pi within about 5 to 10 meters of it with nothing big in between, because the Pi's antenna is small. The Pi's Wi-Fi shares that radio, so if songs skip, connect the Pi to the router's 5 GHz network.
    - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.

@@ -8,7 +8,7 @@ data="$HOME/admuter-data"
 echo "Installing system packages (this takes a few minutes)..."
 sudo apt-get update
 sudo apt-get install -y python3-venv python3-picamera2 python3-av python3-opencv python3-numpy python3-flask \
-  python3-cryptography mpv ffmpeg git
+  python3-cryptography mpv ffmpeg git libspa-0.2-bluetooth
 
 echo "Setting up the Python environment..."
 if [ ! -d "$venv" ]; then
@@ -17,6 +17,11 @@ fi
 "$venv/bin/pip" install --upgrade -e "$repo"
 
 mkdir -p "$data/recordings" "$data/music"
+
+mkdir -p "$HOME/.config/wireplumber/wireplumber.conf.d"
+echo 'wireplumber.profiles = { main = { monitor.bluez.seat-monitoring = disabled } }' \
+  > "$HOME/.config/wireplumber/wireplumber.conf.d/50-bluetooth.conf"
+systemctl --user restart wireplumber
 if [ ! -f "$data/config.toml" ]; then
   cp "$repo/config.example.toml" "$data/config.toml"
 fi
