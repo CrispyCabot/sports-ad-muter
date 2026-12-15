@@ -18,6 +18,7 @@ fi
 
 mkdir -p "$data/recordings" "$data/music"
 
+sudo systemctl set-default multi-user.target
 mkdir -p "$HOME/.config/wireplumber/wireplumber.conf.d"
 echo 'wireplumber.profiles = { main = { monitor.bluez.seat-monitoring = disabled } }' \
   > "$HOME/.config/wireplumber/wireplumber.conf.d/50-bluetooth.conf"
