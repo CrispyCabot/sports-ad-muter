@@ -69,8 +69,11 @@
   </section>
 
   <section class="panel">
-    <b>Music</b>
+    <details>
+    <summary id="music-summary">Music</summary>
     <p id="now-playing" style="color:var(--muted)"></p>
+    <input type="range" id="music-seek" min="0" step="1" value="0" aria-label="Song position">
+    <p id="music-time" style="color:var(--muted)"></p>
     <div class="controls">
       <button id="music-prev" aria-label="Previous song">&#9198;</button>
       <button class="primary" id="music-play" aria-label="Play or pause">&#9654;</button>
@@ -88,6 +91,7 @@
       <label for="music-link">Add a song from a YouTube link</label>
       <div class="row"><input type="url" id="music-link" placeholder="https://youtu.be/..."><button id="music-add-link">Add</button></div>
       <p id="music-adding" style="color:var(--muted)"></p>
+    </details>
     </details>
   </section>
 
@@ -273,7 +277,15 @@ const esc = text => text.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", "
 const title = name => name.replace(/\.[^.]+$/, "");
 
 let songKey = "";
+let seeking = false;
 function renderMusic(m) {
+  $("music-summary").textContent = m.current ? `Music: ${m.playing ? "playing" : "paused"}` : "Music";
+  $("music-seek").disabled = m.duration === null;
+  $("music-seek").max = Math.round(m.duration || 0);
+  if (!seeking) {
+    $("music-seek").value = Math.round(m.position || 0);
+    $("music-time").textContent = m.duration === null ? "" : `${fmt(m.position || 0)} / ${fmt(m.duration)}`;
+  }
   $("music-play").innerHTML = m.playing ? "&#9208;" : "&#9654;";
   if (document.activeElement !== $("music-volume")) $("music-volume").value = m.volume;
   const spotify = m.player === "spotify";
@@ -309,6 +321,8 @@ $("song-items").onclick = e => {
   if (act === "remove" && confirm(`Remove '${title(name)}' from the ad muter?`)) api("/api/music/remove", { name });
 };
 $("music-play").onclick = () => api(status.music.playing ? "/api/music/pause" : "/api/music/play", {});
+$("music-seek").oninput = e => { seeking = true; $("music-time").textContent = `${fmt(Number(e.target.value))} / ${fmt(Number(e.target.max))}`; };
+$("music-seek").onchange = async e => { await api("/api/music/seek", { seconds: Number(e.target.value) }); seeking = false; };
 $("music-prev").onclick = () => api("/api/music/previous", {});
 $("music-next").onclick = () => api("/api/music/next", {});
 $("music-shuffle").onclick = () => api("/api/music/shuffle", {});

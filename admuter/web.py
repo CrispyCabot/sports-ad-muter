@@ -126,6 +126,7 @@ def create_app(controller) -> Flask:
             "play-next": lambda: player.play_next(str(data["name"])),
             "move": lambda: player.move(str(data["name"]), int(data["to"])),
             "remove": lambda: player.remove(str(data["name"])),
+            "seek": lambda: player.seek(float(data["seconds"])),
             "add-link": lambda: player.add_link(str(data["url"]).strip()),
             "volume": lambda: player.set_volume(int(data["volume"])),
         }

@@ -60,7 +60,9 @@ class SpotifyPlayer:
         state = self._state()
         current = f"{state['track']['name']} by {', '.join(state['track']['artist_names'])}" if state else None
         playing = state is not None and not state["paused"] and not state["stopped"]
-        return {"player": "spotify", "current": current, "playing": playing, "volume": self.cfg.volume}
+        return {"player": "spotify", "current": current, "playing": playing,
+                "position": state["track"]["position"] / 1000 if state else None,
+                "duration": state["track"]["duration"] / 1000 if state else None, "volume": self.cfg.volume}
 
     def _volume(self, volume: float) -> None:
         self._call("POST", "/player/volume", {"volume": round(volume)})
@@ -78,6 +80,9 @@ class SpotifyPlayer:
 
     def pause(self) -> None:
         self._call("POST", "/player/pause")
+
+    def seek(self, seconds: float) -> None:
+        self._call("POST", "/player/seek", {"position": round(seconds * 1000)})
 
     def next(self) -> None:
         self._call("POST", "/player/next", {})

@@ -502,7 +502,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
      From then on, every start pulls new songs. A song removed on the phone page stays removed even if it's still in the repo.
 
    Songs stay on the Pi in `~/admuter-data/music` and never go in this repo, because it's public.
-3. On the phone page under **Music**, tap play. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
+3. On the phone page, open **Music** and tap play. Drag the bar under the song's name to skip ahead or back within the song. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
 4. If the sound comes out of the wrong place, run `mpv --audio-device=help` on the Pi, then pick one with `admuter config set music.audio_device <name>`. `admuter config set music.fade_seconds 3` sets how gradual the fades are.
 5. Optional, if the house has **Spotify Premium**: the Pi can be a Spotify speaker instead of playing its own songs. Free Spotify accounts can't pick it.
 

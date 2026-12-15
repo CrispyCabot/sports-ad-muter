@@ -64,6 +64,21 @@ class MusicPlayer:
             time.sleep(0.05)
 
     def _request(self, *command):
+        reply = self._send(*command)
+        if reply["error"] != "success":
+            raise RuntimeError(f"The music player refused {command[0]}: {reply['error']}")
+        return reply.get("data")
+
+    def _loaded_property(self, name: str) -> float | None:
+        """None while mpv is still opening the song, when it doesn't know the position or length yet."""
+        reply = self._send("get_property", name)
+        if reply["error"] == "property unavailable":
+            return None
+        if reply["error"] != "success":
+            raise RuntimeError(f"The music player refused get_property {name}: {reply['error']}")
+        return reply["data"]
+
+    def _send(self, *command) -> dict:
         with self.lock:
             self.next_id += 1
             request_id = self.next_id
@@ -74,9 +89,7 @@ class MusicPlayer:
                 for line in sock.makefile():
                     reply = json.loads(line)
                     if reply.get("request_id") == request_id:
-                        if reply["error"] != "success":
-                            raise RuntimeError(f"The music player refused {command[0]}: {reply['error']}")
-                        return reply.get("data")
+                        return reply
 
     def _playlist(self) -> list[dict]:
         return self._request("get_property", "playlist")
@@ -111,8 +124,15 @@ class MusicPlayer:
 
     def status(self) -> dict:
         with self.lock:
-            return {"player": "songs", "songs": self.songs(), "current": self._current(), "playing": self._is_playing(),
+            current = self._current()
+            return {"player": "songs", "songs": self.songs(), "current": current, "playing": self._is_playing(),
+                    "position": self._loaded_property("time-pos") if current else None,
+                    "duration": self._loaded_property("duration") if current else None,
                     "volume": self.cfg.volume, "adding": self.adding, "add_error": self.add_error}
+
+    def seek(self, seconds: float) -> None:
+        with self.lock:
+            self._request("set_property", "time-pos", seconds)
 
     def add_link(self, url: str) -> None:
         if not url.startswith("https://"):

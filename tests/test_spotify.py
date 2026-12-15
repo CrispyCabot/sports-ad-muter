@@ -13,6 +13,7 @@ class FakeLibrespot(BaseHTTPRequestHandler):
     track = None
     paused = True
     volumes: list[int] = []
+    seeks: list[int] = []
     calls: list[str] = []
 
     def log_message(self, *args):
@@ -32,6 +33,8 @@ class FakeLibrespot(BaseHTTPRequestHandler):
     def do_POST(self):
         data = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         FakeLibrespot.calls.append(self.path)
+        if self.path == "/player/seek":
+            FakeLibrespot.seeks.append(json.loads(data)["position"])
         if self.path == "/player/volume":
             FakeLibrespot.volumes.append(json.loads(data)["volume"])
         FakeLibrespot.paused = {"/player/pause": True, "/player/resume": False}.get(self.path, self.paused)
@@ -48,7 +51,7 @@ def player(tmp_path, monkeypatch):
     binary.chmod(0o755)
     monkeypatch.setattr(spotify, "PORT", server.server_address[1])
     monkeypatch.setattr(spotify, "BINARY", binary)
-    FakeLibrespot.track, FakeLibrespot.paused, FakeLibrespot.volumes, FakeLibrespot.calls = None, True, [], []
+    FakeLibrespot.track, FakeLibrespot.paused, FakeLibrespot.volumes, FakeLibrespot.seeks, FakeLibrespot.calls = None, True, [], [], []
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     (data_dir / "config.toml").write_text("")
@@ -60,7 +63,8 @@ def player(tmp_path, monkeypatch):
 
 def test_waits_for_a_phone_to_pick_it_as_the_speaker(player):
     assert json.loads((player.folder / "config.yml").read_text())["initial_volume"] == 60
-    assert player.status() == {"player": "spotify", "current": None, "playing": False, "volume": 60}
+    assert player.status() == {"player": "spotify", "current": None, "playing": False, "position": None, "duration": None,
+                               "volume": 60}
     with pytest.raises(ValueError):
         player.play()
     player.ad_started()
@@ -68,8 +72,9 @@ def test_waits_for_a_phone_to_pick_it_as_the_speaker(player):
 
 
 def test_fades_in_for_ads_and_always_pauses_when_the_game_returns(player):
-    FakeLibrespot.track = {"name": "Mr. Brightside", "artist_names": ["The Killers"]}
-    assert player.status()["current"] == "Mr. Brightside by The Killers"
+    FakeLibrespot.track = {"name": "Mr. Brightside", "artist_names": ["The Killers"], "position": 61500, "duration": 222000}
+    status = player.status()
+    assert (status["current"], status["position"], status["duration"]) == ("Mr. Brightside by The Killers", 61.5, 222)
     player.ad_started()
     assert player.status()["playing"]
     assert FakeLibrespot.volumes[0] == 0 and FakeLibrespot.volumes[-1] == 60
@@ -78,5 +83,7 @@ def test_fades_in_for_ads_and_always_pauses_when_the_game_returns(player):
     assert FakeLibrespot.volumes[-1] == 60
     player.set_volume(30)
     player.next()
-    assert FakeLibrespot.calls[-2:] == ["/player/volume", "/player/next"]
+    player.seek(90.25)
+    assert FakeLibrespot.calls[-3:] == ["/player/volume", "/player/next", "/player/seek"]
+    assert FakeLibrespot.seeks == [90250]
     assert "volume = 30" in (player.data_dir / "config.toml").read_text()
