@@ -79,7 +79,7 @@ After new recordings, relabeling or learning score bugs, run `scripts/pull-recor
 - The installer gives the Pi user passwordless sudo (`/etc/sudoers.d/admuter-nopasswd`) so the update before each start can rerun it unattended, and so the phone page's Turn off works.
 - Runs as a systemd **user** service with lingering enabled, so PipeWire audio (headphone jack or Bluetooth) works without a desktop login.
 - Picamera2 `RGB888` arrays are BGR order, which OpenCV expects.
-- `admuter run` logs `Memory in use: N MB` (resident memory) every 10 minutes, to watch for growth on a Pi that runs for days: `journalctl --user -u admuter | grep Memory`.
+- `admuter run` logs `Memory in use: N MB` (resident memory) every 10 minutes, to watch for growth on a Pi that runs for days: `sudo journalctl --user-unit admuter | grep Memory` (`journalctl --user` finds nothing on Raspberry Pi OS, whose journal keeps no per-user files).
 - Only one process can hold the camera; `record` and `snapshot` need the service stopped.
 - Mute state is persisted; on startup a persisted "muted" sends an unmute, which keeps toggle-mode mute in step after a crash. A failed mute or unmute is tried again on the next frame (the controller requests the wanted state every frame, and the actuator compares it with the persisted mute state, not with the last decision), so one dropped command can't leave a whole break unmuted.
 

@@ -567,7 +567,7 @@ A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way
 
    Stop any copy you started with `admuter run` first (Ctrl+C in its window), since only one can use the camera.
 
-   Each time it starts, it first gets the latest version from GitHub and reruns the installer if anything changed. Updating can add a few minutes to that start. It needs the internet to start: without it, it keeps retrying every few seconds. The installer turns off sudo's password prompt for your Pi user so this can run with nobody there, which is how Raspberry Pi OS used to come set up. To see what the update did, run `journalctl --user -u admuter -b`.
+   Each time it starts, it first gets the latest version from GitHub and reruns the installer if anything changed. Updating can add a few minutes to that start. It needs the internet to start: without it, it keeps retrying every few seconds. The installer turns off sudo's password prompt for your Pi user so this can run with nobody there, which is how Raspberry Pi OS used to come set up. To see what the update did, run `sudo journalctl --user-unit admuter -b`.
 
 2. On the phone, open `http://<lastname>-admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 
@@ -585,7 +585,7 @@ Useful commands:
 | Command | What it does |
 | --- | --- |
 | `systemctl --user status admuter` | Shows whether it's running |
-| `journalctl --user -u admuter -f` | Shows its log live (Ctrl+C to stop watching). Each mute and unmute is logged with the reason. |
+| `sudo journalctl --user-unit admuter -f` | Shows its log live (Ctrl+C to stop watching). Each mute and unmute is logged with the reason. |
 | `systemctl --user restart admuter` | Restarts it, for example after editing `config.toml` by hand |
 | `systemctl --user stop admuter` | Stops it, for example before recording or `admuter snapshot` |
 | `systemctl --user disable admuter` | Stops it from starting on boot |
