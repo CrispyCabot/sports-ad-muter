@@ -470,6 +470,8 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
      exit
      ```
 
+     If `power on` says `Failed to set power on`, Bluetooth is switched off on the Pi. Type `exit`, run `sudo rfkill unblock bluetooth`, then start again from `bluetoothctl`.
+
      Then run `wpctl status`. The speaker should be listed under **Sinks** with a `*` in front of it. If it isn't listed, the Pi's sound system is ignoring Bluetooth because nobody is signed in at a screen. Run these, then pair again:
 
      ```
