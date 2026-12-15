@@ -1,6 +1,6 @@
 # Setup guide
 
-This guide takes a Raspberry Pi from the box to muting ads. No Raspberry Pi experience is needed. Every command goes in exactly as written; text in angle brackets, like `<this>`, is something to replace.
+This guide takes a Raspberry Pi from the box to muting ads, once. Recording games to improve the detector is in [RECORDINGS.md](RECORDINGS.md), and moving it to a new house is in [MOVING.md](MOVING.md). No Raspberry Pi experience is needed. Every command goes in exactly as written; text in angle brackets, like `<this>`, is something to replace.
 
 The steps, in order:
 
@@ -13,13 +13,11 @@ The steps, in order:
 7. [Aim the camera at the TV](#7-aim-the-camera-at-the-tv)
 8. [Choose the sport](#8-choose-the-sport)
 9. [Teach it the score bug](#9-teach-it-the-score-bug)
-10. [Record test footage](#10-record-test-footage)
-11. [Test the detector on your PC](#11-test-the-detector-on-your-pc)
-12. [Add music](#12-add-music)
-13. [Set up muting: IR blaster first, Google TV Wi-Fi if that fails](#13-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)
-14. [Run it for real and start on boot](#14-run-it-for-real-and-start-on-boot)
-15. [Move it to its new home](#15-move-it-to-its-new-home)
-16. [Troubleshooting](#16-troubleshooting)
+10. [Add music](#10-add-music)
+11. [Set up muting: IR blaster first, Google TV Wi-Fi if that fails](#11-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)
+12. [Run it for real and start on boot](#12-run-it-for-real-and-start-on-boot)
+13. [Move it to its new home](#13-move-it-to-its-new-home)
+14. [Troubleshooting](#14-troubleshooting)
 
 ---
 
@@ -37,7 +35,7 @@ The parts this was built and tested with, bought December 2026:
 |---|---|
 | [CanaKit Raspberry Pi 4 4GB starter kit](https://www.amazon.com/dp/B07V5JTMV9) | $170 |
 | [Raspberry Pi Camera Module 3](https://www.amazon.com/dp/B0C9PYCV9S) | $36 |
-| [BroadLink RM4C Mini IR blaster](https://www.amazon.com/dp/B0CNCKFZK9) (not needed for a Google TV, see step 13) | $21 |
+| [BroadLink RM4C Mini IR blaster](https://www.amazon.com/dp/B0CNCKFZK9) (not needed for a Google TV, see step 11) | $21 |
 
 A cheaper build that should work, not tried yet. Prices and stock checked December 13, 2026, before shipping:
 
@@ -212,7 +210,7 @@ The install script installs the camera, image and music libraries, sets up the p
 | `admuter config set music.volume 60` | Changes one setting. A wrong name or value is refused with what's allowed. |
 | `admuter config reset music.volume` | Puts one setting back to its default |
 
-When the ad muter is running on its own (step 14), `set` and `reset` restart it so the change takes effect. Values with spaces go in quotes, for example `admuter config set music.audio_device "pipewire/bluez_output.AA_BB_CC_DD_EE_FF.1"`.
+When the ad muter is running on its own (step 12), `set` and `reset` restart it so the change takes effect. Values with spaces go in quotes, for example `admuter config set music.audio_device "pipewire/bluez_output.AA_BB_CC_DD_EE_FF.1"`.
 
 The settings live in `~/admuter-data/config.toml`, which has a short note above each one. You can also edit it directly with `nano ~/admuter-data/config.toml` (**Ctrl+O**, **Enter** to save, **Ctrl+X** to leave).
 
@@ -222,7 +220,7 @@ To update to a newer version later:
 cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh
 ```
 
-Once it runs on its own (step 14), it updates itself every time it starts, so restarting the Pi or running `systemctl --user restart admuter` is enough.
+Once it runs on its own (step 12), it updates itself every time it starts, so restarting the Pi or running `systemctl --user restart admuter` is enough.
 
 ## 7. Aim the camera at the TV
 
@@ -262,7 +260,7 @@ Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
 
 For a quick check without the phone, `admuter snapshot` saves two pictures in `~/admuter-data` (`snapshot-camera.jpg` with the found corners drawn on, and `snapshot-tv.jpg`, the flattened view). Copy them to the PC with `scp "${env:ADMUTER_PI}:admuter-data/snapshot-*.jpg" .`
 
-Only one program can use the camera at a time. If something says the camera is busy, stop the other one first (Ctrl+C, or `systemctl --user stop admuter` once it runs on its own from step 14).
+Only one program can use the camera at a time. If something says the camera is busy, stop the other one first (Ctrl+C, or `systemctl --user stop admuter` once it runs on its own from step 12).
 
 ## 8. Choose the sport
 
@@ -313,148 +311,7 @@ The **game level** moves up or down with the total. At 0% it calls an ad and at 
 
 **Field check.** Football is decided by the score bug and the picture. The field only decides in a sport without a trained picture, but it's always shown: **What it sees** has a second picture, where what it counts as field is tinted green, field lines it found are drawn in red, and the spot of the recognized score bug is outlined. The outlines show where each was learned, so the real one can sit a little off its outline and still match. If the field isn't mostly green during play, or no red lines show on a clear shot of the field, send a few of these pictures for tuning.
 
-## 10. Record test footage
-
-Real game footage is the best way to tune it before Christmas. The plan: record a game (for example the Bengals game) on your DVR or streaming service, play it back on your TV, and let the Pi film it while you mark the ad breaks on your phone.
-
-1. Put the camera in the first spot (straight on). The ad muter must be running (`admuter run`, or the background service from step 14).
-2. Open the phone page (`http://<lastname>-admuter.local:8080`) and open **Test recordings**.
-3. Type a name, for example `bengals-spot1`, and tap **Start recording**. Ad muting pauses while it records, and the page shows **Recording** with a timer.
-4. Start the game playback on the TV.
-5. Each time an ad break starts, tap **Ad started**. When the game comes back, tap **Game back**. Being a second or two late is fine.
-6. When you're done, tap **Stop and save recording**. Always stop it this way rather than unplugging the Pi.
-
-Then film from two more spots, for example off to one side and farther back, named `bengals-spot2` and `bengals-spot3`. These can be shorter, 20 to 30 minutes each with at least two ad breaks.
-
-**Test recordings** lists every recording with its size and how many ad breaks were marked, and each has a **Delete** button. It also shows how much space is left.
-
-To record without the ad muter muting anything at all (for example before the IR blaster is set up), stop the background service with `systemctl --user stop admuter` and run `admuter record` instead of `admuter run`. The page works the same way.
-
-Recordings are saved in `~/admuter-data/recordings/`: the video (`bengals-spot1.mkv`) and the ad break marks (`bengals-spot1.labels.csv`). An hour takes about 2 GB. Check free space with `df -h /` (look at the **Avail** column).
-
-### Make a small copy to share
-
-A full recording is large (about 300 MB for 20 minutes), too big to send to some tools. `admuter export` makes a small copy with only the TV, the way the detector sees it, at 3 frames a second. It's split into parts under 9 MB. On the Pi:
-
-```
-admuter export clip-20261212-1952
-```
-
-Use your recording's name. It takes a few minutes and makes a folder `~/admuter-data/recordings/clip-20261212-1952-tv` with the parts, a copy of the ad break marks and one camera photo showing where it found the TV. The copy script in step 11 brings it to the PC with everything else.
-
-`admuter evaluate` works on a part directly and knows where in the recording it starts.
-
-### Writing ad break times by hand instead
-
-If you'd rather note the ad break times from the DVR's clock, write them in a text file, one break per line, as start and end times:
-
-```
-start,end
-0:14:20,0:17:05
-0:31:40,0:34:10
-```
-
-When a camera clip starts partway into the game recording, pass where it started with `--offset` when testing (step 11), and the times are shifted to match. For example, if spot 2's clip started at 0:30:00 on the DVR clock, use `--labels breaks.csv --offset 0:30:00`.
-
-## 11. Test the detector on your PC
-
-This runs the detector over a recording and compares its decisions with your ad break marks. It runs on the PC because it's faster there, but the same commands work on the Pi too.
-
-### One-time PC setup
-
-1. Install **Python** from <https://www.python.org/downloads/> (3.11 or newer). In the installer, tick **Add python.exe to PATH**.
-2. Install **Git** from <https://git-scm.com/download/win> (if it isn't already installed).
-3. In PowerShell:
-
-   ```
-   cd $HOME
-   git clone https://github.com/CrispyCabot/sports-ad-muter.git
-   cd sports-ad-muter
-   py -m venv .venv
-   .venv\Scripts\activate
-   pip install -e ".[desktop]"
-   ```
-
-   Next time, only `cd $HOME\sports-ad-muter` and `.venv\Scripts\activate` are needed.
-
-### Copy the recordings and score bugs to the PC
-
-From the `sports-ad-muter` folder on the PC, after the recording has stopped:
-
-```
-git pull
-aws login
-powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
-```
-
-The script copies every recording and folder in the Pi's `~/admuter-data/recordings` that isn't in `$HOME\admuter-data\recordings` on the PC yet, and skips the rest. A file copied while it was still recording stays cut short, so delete it on the PC and run the script again. It also copies the learned score bugs.
-
-Then it backs everything up: the videos go to a private storage bucket on AWS (`sports-ad-muter-recordings`), and the ad break marks and score bugs also go into the `data` folder of this project. `aws login` signs the PC in for that; skip it if you're still signed in. The first upload of a recording takes a while.
-
-### Check the ad break marks
-
-The test is only as good as your marks, so check them before testing. In the same PowerShell window:
-
-```
-admuter labels
-```
-
-A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
-
-The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
-
-- **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. Press G where it ends.
-- **L:** low-importance game ends here. In the game it adds a section from the end of the last break (or last low-importance section) up to here. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
-- **G:** normal game from here. It ends the section you're in, or moves the end of the last one before you.
-- **X:** deletes the section you're in.
-- **[** and **]:** jump to the previous or next mark, to check each one quickly.
-- **Ctrl+Z:** undo.
-
-Mark booth shots and other game moments without a score bug as game, since it should learn those.
-
-**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
-
-```
-powershell -ExecutionPolicy Bypass -File .\scripts\backup-data.ps1
-git add data
-git commit -m "Back up ad muter data"
-git push
-```
-
-### Run the test
-
-```
-admuter evaluate $HOME\admuter-data\recordings\bengals-spot1.mkv
-```
-
-If no score bug was learned yet, add `--learn-bug-at 5:00` with a time when the game is on with the score showing, at least 2 minutes before an ad break; it learns the score bug from the recording first. Without it, one is learned 30 seconds into the first stretch of game. If it can't find the TV in the recording, see `--corners` in `admuter evaluate --help`.
-
-The score bug it learns is saved and used again in later runs. To start over, delete it with `admuter bugs delete <name>` (`admuter bugs` lists the names).
-
-It prints a table with a row for each sensitivity setting:
-
-| Column | Meaning |
-| --- | --- |
-| ad time muted | Share of the ad time it had the TV muted. Higher is better. |
-| game time muted | Game time it muted by mistake. Lower is better. |
-| wrong mutes | Times it muted during the game, including early, over a second before the break. Lower is better. |
-| wrong unmutes | Times it unmuted in the middle of a break. Lower is better. |
-| breaks caught | Ad breaks it muted at some point, out of all marked breaks. |
-| mute delay | Average seconds from the ad starting to muting. |
-| unmute delay | Average seconds from the game coming back to unmuting. |
-
-It also writes two files next to the video:
-
-- `bengals-spot1.timeline.png`: a picture of the whole recording. Red is ad, green is game. The top row is your marks; the rows under it are each sensitivity setting; then the score bug match, the picture (above the line looks like the game) and the field share over time.
-- `bengals-spot1.timeline.csv`: the same, second by second, for digging into a specific moment.
-
-The football picture weights in this repo were trained on the recordings listed in `CLAUDE.md`, so results on those look better than on a new game.
-
-Run it for each spot. To try the decisions again without re-analyzing the video (for example after changing sensitivity code), add `--reuse-signals`.
-
-The results, the timeline pictures and the CSVs are what's needed to tune the detector, so keep them.
-
-## 12. Add music
+## 10. Add music
 
 The Pi plays its own songs on a speaker during ad breaks, fades them in, and pauses them when the game comes back. Music started from the phone page pauses when the game comes back too.
 
@@ -513,7 +370,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
 
    Then in the Spotify app, on a phone on the same Wi-Fi, start a playlist, tap the speaker icon and pick **Ad Muter**. Pause it right away; from then on it plays during ad breaks and pauses when the game comes back, the same as the Pi's own songs. The phone page's play, skip and volume controls work on it too. The Pi remembers the account, so this is only needed once. To go back to the Pi's own songs, run `admuter config set music.player songs` and restart.
 
-## 13. Set up muting: IR blaster first, Google TV Wi-Fi if that fails
+## 11. Set up muting: IR blaster first, Google TV Wi-Fi if that fails
 
 Try the BroadLink first. If `admuter ir learn mute` keeps saying no remote button was seen even from close up, the remote probably isn't infrared (many Google TV remotes use Bluetooth). Then, if the TV is a Google TV, use [Google TV over Wi-Fi](#if-the-ir-blaster-doesnt-work-mute-a-google-tv-over-wi-fi) below instead.
 
@@ -578,7 +435,7 @@ A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way
    The TV should mute, then unmute 4 seconds later.
 5. Turn it on: `admuter config set mute.backend googletv`.
 
-## 14. Run it for real and start on boot
+## 12. Run it for real and start on boot
 
 1. Make the program start by itself whenever the Pi is powered on:
 
@@ -613,11 +470,11 @@ Useful commands:
 
 To turn the Pi off safely, tap **Turn off** on the phone page or run `sudo poweroff`, then wait 30 seconds and unplug it. Unplugging it without that is usually fine, but it can damage a file the Pi was saving at that moment.
 
-## 15. Move it to its new home
+## 13. Move it to its new home
 
 Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding their Wi-Fi, remote access, deleting your recordings) and at their house (the BroadLink's Wi-Fi, muting, camera, speaker). The score bugs and settings come along on the Pi.
 
-## 16. Troubleshooting
+## 14. Troubleshooting
 
 | Problem | What to try |
 | --- | --- |
@@ -632,6 +489,6 @@ Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding the
 | Ads never get muted | Look at the score bug's picture in **Settings**. If it isn't the score and clock, delete it and learn again (step 9). |
 | Everything gets muted, even the game | Check in **What it sees** that the flattened picture is the whole TV, then learn the score bug (step 9). |
 | Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and the picture looks like an ad, like a promo for another show. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |
-| TV mute ends up backwards | Use volume mode (step 13), or Google TV over Wi-Fi, which checks whether the TV is muted. |
-| No music | Check that **Music** on the phone page lists songs and plays when you tap play. If it says playing but nothing comes out, check `wpctl status` from step 12. |
+| TV mute ends up backwards | Use volume mode (step 11), or Google TV over Wi-Fi, which checks whether the TV is muted. |
+| No music | Check that **Music** on the phone page lists songs and plays when you tap play. If it says playing but nothing comes out, check `wpctl status` from step 10. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |

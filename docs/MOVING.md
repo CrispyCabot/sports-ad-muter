@@ -48,13 +48,13 @@ Do these while the Pi is still on your Wi-Fi.
    admuter config reset mute.host
    ```
 
-5. **Check that it starts by itself**, on the Pi. This should print `enabled`; if not, see [setup step 14](SETUP.md#14-run-it-for-real-and-start-on-boot):
+5. **Check that it starts by itself**, on the Pi. This should print `enabled`; if not, see [setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot):
 
    ```
    systemctl --user is-enabled admuter
    ```
 
-6. **Back up, then delete your recordings.** Test recordings show your room, so don't leave them on a Pi you're giving away. On your PC, copy and back them up ([setup step 11](SETUP.md#copy-the-recordings-and-score-bugs-to-the-pc)) and check that they arrived. Then delete them on the phone page under **Test recordings**.
+6. **Back up, then delete your recordings.** Test recordings show your room, so don't leave them on a Pi you're giving away. On your PC, copy and back them up ([RECORDINGS.md step 3](RECORDINGS.md#3-copy-new-recordings-to-the-pc)) and check that they arrived. Then delete them on the phone page under **Test recordings**.
 7. **Remove the BroadLink from your BroadLink app**, so it can be added to someone else's.
 8. **Turn it off properly.** Make sure the TV is unmuted, tap **Turn off** at the bottom of the phone page and wait 30 seconds before unplugging.
 
@@ -135,7 +135,7 @@ systemctl --user restart admuter
 
 ### 5. Check the speaker
 
-Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired before reconnects when it's turned on near the Pi; a new one has to be paired ([setup step 12](SETUP.md#12-add-music)). On the phone page, tap play under **Music**, check that it comes out of the speaker, then tap pause.
+Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired before reconnects when it's turned on near the Pi; a new one has to be paired ([setup step 10](SETUP.md#10-add-music)). On the phone page, tap play under **Music**, check that it comes out of the speaker, then tap pause.
 
 ### 6. Try it with a game
 
@@ -160,6 +160,6 @@ Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired
 | New TV or sound bar | Set up muting (step 3), then aim the camera (step 4). |
 | Camera moved | Tap **Find automatically** (step 4). |
 | Network changed its score graphics | Learn it again under the same name ([setup step 9](SETUP.md#9-teach-it-the-score-bug)). |
-| Mute is backwards | Press mute on the remote once. If it keeps happening, use volume mode ([setup step 13](SETUP.md#13-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)). |
+| Mute is backwards | Press mute on the remote once. If it keeps happening, use volume mode ([setup step 11](SETUP.md#11-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)). |
 
-For anything else, see [Troubleshooting](SETUP.md#16-troubleshooting).
+For anything else, see [Troubleshooting](SETUP.md#14-troubleshooting).

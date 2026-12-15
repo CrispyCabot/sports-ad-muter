@@ -26,57 +26,31 @@ AD_EVENTS = ("ad_start", "game_back")
 MINOR_EVENTS = ("minor_start", "minor_end")
 
 
-def load_ad_breaks(path: Path, offset: float = 0.0, duration: float | None = None) -> list[tuple[float, float]]:
-    """Reads ad breaks as start,end rows, or as time,event rows written by the record page."""
-    return _load_stretches(path, AD_EVENTS, offset, duration)
+def load_ad_breaks(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
+    """Reads the time,event rows written by the record page and the label editor."""
+    return _load_stretches(path, AD_EVENTS, duration)
 
 
-def load_minor_game(path: Path, offset: float = 0.0, duration: float | None = None) -> list[tuple[float, float]]:
-    """Game of low importance, where either decision is fine. Only time,event rows can hold it."""
-    return _load_stretches(path, MINOR_EVENTS, offset, duration)
+def load_minor_game(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
+    """Game of low importance, where either decision is fine."""
+    return _load_stretches(path, MINOR_EVENTS, duration)
 
 
-def _load_stretches(path: Path, events: tuple[str, str], offset: float, duration: float | None) -> list[tuple[float, float]]:
-    rows = []
-    with path.open(newline="") as handle:
-        for row in csv.reader(line for line in handle if line.strip() and not line.lstrip().startswith("#")):
-            rows.append([cell.strip() for cell in row])
-    if rows and not _is_time(rows[0][0]):
-        header, rows = [c.lower() for c in rows[0]], rows[1:]
-    else:
-        header = ["start", "end"]
+def _load_stretches(path: Path, events: tuple[str, str], duration: float | None) -> list[tuple[float, float]]:
     end_of_video = duration if duration is not None else float("inf")
-
     stretches: list[tuple[float, float]] = []
-    if "event" in header:
-        t_col, e_col = header.index("time"), header.index("event")
-        start = None
-        for row in rows:
-            t, event = parse_time(row[t_col]), row[e_col].lower()
-            if event == events[0] and start is None:
+    start = None
+    with path.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            t = parse_time(row["time"])
+            if row["event"] == events[0] and start is None:
                 start = t
-            elif event == events[1] and start is not None:
+            elif row["event"] == events[1] and start is not None:
                 stretches.append((start, t))
                 start = None
-        if start is not None:
-            stretches.append((start, end_of_video + offset))
-    elif events == AD_EVENTS:
-        s_col, e_col = header.index("start"), header.index("end")
-        for row in rows:
-            end = row[e_col] if len(row) > e_col else ""
-            stretches.append((parse_time(row[s_col]), parse_time(end) if end else end_of_video + offset))
-
-    shifted = [(s - offset, e - offset) for s, e in stretches]
-    clipped = [(max(0.0, s), min(end_of_video, e)) for s, e in shifted if e > 0 and s < end_of_video]
-    return sorted(clipped)
-
-
-def _is_time(text: str) -> bool:
-    try:
-        parse_time(text)
-        return True
-    except ValueError:
-        return False
+    if start is not None:
+        stretches.append((start, end_of_video))
+    return sorted((s, min(end_of_video, e)) for s, e in stretches if s < end_of_video)
 
 
 def in_break(t: float, breaks: list[tuple[float, float]]) -> bool:

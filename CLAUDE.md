@@ -6,7 +6,7 @@ Also follow the global rules in CrispyCabot/agent-rules `CLAUDE.md`.
 
 A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster, or over Wi-Fi on a Google TV, and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Nothing deploys from this repo; commits go straight to `main`.
 
-Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in `docs/MOVING.md`; keep both accurate whenever commands, settings, file locations or the phone page change.
+First-time setup lives in `docs/SETUP.md` (only that), recording games and testing on the PC in `docs/RECORDINGS.md`, and moving it to another house in `docs/MOVING.md`; keep all three accurate whenever commands, settings, file locations or the phone page change.
 
 ## Layout
 
@@ -38,7 +38,7 @@ Beginner setup steps live in `docs/SETUP.md`, and moving it to another house in 
 | `scripts/train-picture.py`, `admuter/training.py` | Run on the PC: trains `football.npy` on every labeled recording, plus `tests/real/<recording>.npy` trained without that recording. Each recording's picture features (every frame where the TV was found, plus the altered copies) are saved as `<recording>.<hash>.features.npz` next to it. The hash covers `picture.py`, `screen.py`, `follow.py`, the network, `video_frames`, `tv_frames`, `altered` and the sample settings, so only those make it read the videos again. Labels are applied after loading, so relabeling and training changes (`training.py`, e.g. `L2`) take seconds. |
 | `tests/recordings.py`, `tests/test_recordings.py`, `tests/real/` | Regression tests on the real recordings: baseline, known moments, held-out weights |
 | `docs/prompts/test-newest-recording.md` | Prompt Chris gives a Claude Code session on his PC to test, add and tune on the newest recording. Keep its steps in line with this file. |
-| `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. Give Chris this instead of raw scp commands. |
+| `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. `docs/RECORDINGS.md` also gives the single-recording `scp` for when the backup isn't wanted. |
 | `scripts/backup-data.ps1` | Backs up the PC's `admuter-data`: marks and score bugs into `data/`, and those plus the videos and examples to S3 (see "Backups") |
 | `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script. `install-pi.sh` copies each score bug here into a Pi once (listed in `scorebugs-shipped.txt`), so new ad muters start with them and a deleted one stays deleted |
 | `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case in Bengals colors (black base and camera pod, orange lid with raised black WHO DEY letters as a separate `lid-text.stl` part, DejaVu Sans Bold); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |

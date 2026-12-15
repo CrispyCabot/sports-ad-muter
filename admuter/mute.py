@@ -55,7 +55,7 @@ def learn_code(device, name: str, path: Path, timeout: float = 30.0) -> None:
         return
     raise TimeoutError(
         "No remote button seen. Point the remote at the BroadLink from close up and try again. "
-        "If the remote isn't infrared and the TV is a Google TV, mute it over Wi-Fi instead (setup step 13): admuter tv find"
+        "If the remote isn't infrared and the TV is a Google TV, mute it over Wi-Fi instead (setup step 11): admuter tv find"
     )
 
 
