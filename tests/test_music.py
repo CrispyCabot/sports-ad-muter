@@ -5,6 +5,7 @@ import wave
 import pytest
 
 from admuter.config import MusicConfig
+from admuter import music
 from admuter.music import MusicPlayer
 
 
@@ -45,7 +46,8 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
     for name in ("a.wav", "b.wav", "c.wav"):
         add_song(player, name)
     try:
-        assert player.status() == {"player": "songs", "songs": ["a.wav", "b.wav", "c.wav"], "current": None, "playing": False, "volume": 70}
+        assert player.status() == {"player": "songs", "songs": ["a.wav", "b.wav", "c.wav"], "current": None, "playing": False, "volume": 70,
+                               "adding": 0, "add_error": ""}
 
         player.ad_started()
         assert player.status()["current"] == "a.wav" and player.status()["playing"]
@@ -60,7 +62,8 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
         player.set_volume(40)
         player.ad_started()
         player.ad_ended()
-        assert player.status() == {"player": "songs", "songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": False, "volume": 40}
+        assert player.status() == {"player": "songs", "songs": ["a.wav", "c.wav", "b.wav"], "current": "b.wav", "playing": False, "volume": 40,
+                               "adding": 0, "add_error": ""}
         player.play()
 
         player.remove("b.wav")
@@ -68,3 +71,34 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
         assert player.status()["current"] in ("a.wav", "c.wav")
     finally:
         player.close()
+
+
+def test_songs_are_added_from_a_link(tmp_path, monkeypatch):
+    fake = tmp_path / "fake-yt-dlp"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'case "$*" in *bad*) echo "ERROR: Video unavailable" >&2; exit 1;; esac\n'
+        'out="$(dirname "$(echo "$@" | sed "s/.* -o \\([^ ]*\\) .*/\\1/")")/Bengals Growl.mp3"\n'
+        'echo song > "$out"\n'
+        'echo "$out"\n')
+    fake.chmod(0o755)
+    monkeypatch.setattr(music, "YT_DLP", [str(fake)])
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    player = MusicPlayer(MusicConfig(), data_dir)
+    with pytest.raises(ValueError):
+        player.add_link("youtube.com/watch")
+    player.add_link("https://youtu.be/good")
+    wait_until(lambda: player.status()["adding"] == 0)
+    assert player.songs() == ["Bengals Growl.mp3"]
+    player.add_link("https://youtu.be/bad")
+    wait_until(lambda: player.status()["adding"] == 0)
+    assert player.status()["add_error"] == "ERROR: Video unavailable"
+    assert sorted(p.name for p in data_dir.iterdir()) == ["music"]
+
+
+def wait_until(done) -> None:
+    deadline = time.monotonic() + 10
+    while not done():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)

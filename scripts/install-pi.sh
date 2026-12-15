@@ -15,6 +15,7 @@ if [ ! -d "$venv" ]; then
   python3 -m venv --system-site-packages "$venv"
 fi
 "$venv/bin/pip" install --upgrade -e "$repo"
+"$venv/bin/pip" install --upgrade yt-dlp
 
 mkdir -p "$data/recordings" "$data/music"
 

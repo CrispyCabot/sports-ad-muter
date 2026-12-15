@@ -1,8 +1,10 @@
 import json
 import os
 import random
+import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -13,6 +15,9 @@ from .settings import set_setting
 
 FADE_STEPS = 20
 AUDIO_TYPES = {".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wav"}
+YT_DLP = [sys.executable, "-m", "yt_dlp"]
+TRIM_SILENCE = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.2,areverse,"
+                "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.2,areverse")
 
 
 class MusicPlayer:
@@ -27,6 +32,8 @@ class MusicPlayer:
         self.process: subprocess.Popen | None = None
         self.lock = threading.RLock()
         self.next_id = 0
+        self.adding = 0
+        self.add_error = ""
 
     def songs(self) -> list[str]:
         on_disk = sorted(p.name for p in self.folder.glob("*") if p.suffix.lower() in AUDIO_TYPES)
@@ -105,7 +112,28 @@ class MusicPlayer:
     def status(self) -> dict:
         with self.lock:
             return {"player": "songs", "songs": self.songs(), "current": self._current(), "playing": self._is_playing(),
-                    "volume": self.cfg.volume}
+                    "volume": self.cfg.volume, "adding": self.adding, "add_error": self.add_error}
+
+    def add_link(self, url: str) -> None:
+        if not url.startswith("https://"):
+            raise ValueError("Paste a YouTube link that starts with https://")
+        with self.lock:
+            self.adding += 1
+        threading.Thread(target=self._download, args=(url,), daemon=True).start()
+
+    def _download(self, url: str) -> None:
+        with tempfile.TemporaryDirectory(dir=self.data_dir) as folder:
+            result = subprocess.run(
+                [*YT_DLP, "--no-playlist", "-x", "--audio-format", "mp3", "--audio-quality", "0", "--embed-metadata",
+                 "--ppa", f"ExtractAudio:-af {TRIM_SILENCE}", "-o", f"{folder}/%(title)s.%(ext)s",
+                 "--print", "after_move:filepath", url],
+                capture_output=True, text=True)
+            if result.returncode == 0:
+                song = Path(result.stdout.strip().splitlines()[-1])
+                self.upload(song.name, lambda path: shutil.move(song, path))
+            with self.lock:
+                self.add_error = "" if result.returncode == 0 else result.stderr.strip().splitlines()[-1]
+                self.adding -= 1
 
     def upload(self, filename: str, save) -> None:
         name = Path(filename).name

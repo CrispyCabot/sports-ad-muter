@@ -85,6 +85,9 @@
       <div id="song-items"></div>
       <label for="music-files">Add songs from this phone</label>
       <input type="file" id="music-files" accept="audio/*" multiple>
+      <label for="music-link">Add a song from a YouTube link</label>
+      <div class="row"><input type="url" id="music-link" placeholder="https://youtu.be/..."><button id="music-add-link">Add</button></div>
+      <p id="music-adding" style="color:var(--muted)"></p>
     </details>
   </section>
 
@@ -281,6 +284,7 @@ function renderMusic(m) {
     return;
   }
   $("now-playing").textContent = m.current ? `${m.playing ? "Playing" : "Paused"}: ${title(m.current)}` : (m.songs.length ? "Not playing" : "No songs yet. Add some under Songs.");
+  $("music-adding").textContent = m.adding ? `Adding ${m.adding} song${m.adding === 1 ? "" : "s"} from YouTube...` : (m.add_error ? `Couldn't add that song: ${m.add_error}` : "");
   $("songs-summary").textContent = `Songs (${m.songs.length})`;
   const key = JSON.stringify([m.songs, m.current]);
   if (key === songKey) return;
@@ -309,6 +313,9 @@ $("music-prev").onclick = () => api("/api/music/previous", {});
 $("music-next").onclick = () => api("/api/music/next", {});
 $("music-shuffle").onclick = () => api("/api/music/shuffle", {});
 $("music-volume").onchange = e => api("/api/music/volume", { volume: Number(e.target.value) });
+$("music-add-link").onclick = async () => {
+  if (await api("/api/music/add-link", { url: $("music-link").value })) $("music-link").value = "";
+};
 $("music-files").onchange = async e => {
   const form = new FormData();
   [...e.target.files].forEach(f => form.append("songs", f));

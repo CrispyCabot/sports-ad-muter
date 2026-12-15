@@ -7,7 +7,7 @@ name = "admuter"
 version = "0.1.0"
 description = "Mutes the TV and plays music during commercial breaks in sports broadcasts, using a camera pointed at the TV."
 requires-python = ">=3.11"
-dependencies = ["numpy", "flask", "broadlink>=0.19", "androidtvremote2>=0.3", "zeroconf"]
+dependencies = ["numpy", "flask", "broadlink>=0.19", "androidtvremote2>=0.3", "zeroconf", "yt-dlp"]
 
 [project.optional-dependencies]
 desktop = ["opencv-python-headless", "av>=14"]

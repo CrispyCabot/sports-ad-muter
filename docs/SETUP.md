@@ -478,6 +478,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
    - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.
 2. Add songs (mp3, m4a, aac, flac, ogg, opus or wav):
    - **From a phone:** open **Music** on the phone page, then **Songs**, and tap **Add songs from this phone**.
+   - **From a YouTube link:** under **Songs**, paste the link into **Add a song from a YouTube link** and tap **Add**. The Pi downloads it, cuts the silence off both ends and adds it to the list in a minute or so. It stays on that Pi only; to give a song to every ad muter, use the private songs repo below.
    - **From the PC:** copy a folder of songs into the Pi's music folder, then reload the phone page:
 
      ```
