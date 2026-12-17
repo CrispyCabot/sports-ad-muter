@@ -21,7 +21,7 @@ REAL = Path(__file__).parent / "real"
 PI_BUGS = REAL / "scorebugs" / "football"
 PI = "pi"
 LEARN_AT = {"clip-20261212-1952": "8:10", "clip-20261213-1337": "8:00", "clip-20261213-1451": "5:00",
-            "clip-20261213-1634": "10:00", "clip-20261213-1956": "1:30"}
+            "clip-20261213-1634": "10:00", "clip-20261213-1956": "1:30", "clip-20261215-1036": "8:00"}
 SAMPLE_FPS = 3.0
 REFIND_MINUTES = 5.0
 DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "picture", "scorebug", "screen"]

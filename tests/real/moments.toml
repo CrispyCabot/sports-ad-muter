@@ -262,7 +262,6 @@ end = "17:55"
 expect = "game"
 within = 0
 what = "coaches' booth with drive stats"
-open = true
 
 [[moment]]
 recording = "clip-20261213-1634"
@@ -328,3 +327,183 @@ end = "12:39"
 expect = "game"
 within = 0
 what = "dark stadium after a studio segment"
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "4:42"
+end = "4:50"
+expect = "ad"
+within = 0
+what = "phone ad in a red room"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "5:02"
+end = "5:17"
+expect = "ad"
+within = 0
+what = "promo for the network with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "5:24"
+end = "5:35"
+expect = "game"
+within = 0
+what = "full-screen player stats"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "12:34"
+end = "12:46"
+expect = "game"
+within = 0
+what = "players in street clothes, then a replay without a score bug"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "16:59.7"
+end = "17:05"
+expect = "game"
+within = 0
+what = "team graphic before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "19:47"
+end = "19:53"
+expect = "game"
+within = 0
+what = "sponsor graphic before a play"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "24:20"
+end = "24:30"
+expect = "ad"
+within = 0
+what = "studio show promo with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "26:00"
+end = "26:07"
+expect = "game"
+within = 0
+what = "stadium from above and from inside"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "29:53"
+end = "30:05"
+expect = "ad"
+within = 0
+what = "hardware store ad"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "38:48"
+end = "39:01.5"
+expect = "game"
+within = 0
+what = "team graphic before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "39:06"
+end = "39:20"
+expect = "ad"
+within = 0
+what = "ad with a football coach"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "41:41"
+end = "41:58"
+expect = "game"
+within = 0
+what = "military family segment"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "45:58"
+end = "46:04"
+expect = "ad"
+within = 0
+what = "living room ad"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "46:44"
+end = "46:53"
+expect = "ad"
+within = 0
+what = "hotel ad with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "47:02"
+end = "47:12"
+expect = "game"
+within = 3
+what = "coaches' close-ups after the break"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "53:36"
+end = "53:51"
+expect = "ad"
+within = 0
+what = "promo for other games with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "53:52.9"
+end = "54:07"
+expect = "game"
+within = 3
+what = "coaches with division standings after the break"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "58:49"
+end = "59:08"
+expect = "game"
+within = 0
+what = "field goal in the dark stands, then close-ups"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "63:16"
+end = "63:28"
+expect = "game"
+within = 0
+what = "players leaving the field at halftime"
+open = true
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "64:19"
+end = "64:31"
+expect = "ad"
+within = 0
+what = "veterans in a stadium in an insurance ad"
+open = true
