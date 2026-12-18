@@ -17,9 +17,8 @@ import cv2
 import numpy as np
 
 from .config import Config, StateStore
-from .decider import AD, GAME, PRESETS, Decider
+from .decider import AD, BUG_RAMP, GAME, PRESETS, Decider
 from .detector import Detector, Signals
-from .groups import RECOGNIZE_SCORE
 from .labels import EventLog
 from .learner import OverlayLearner
 from .music import MusicPlayer
@@ -118,7 +117,7 @@ class Controller:
         self.recordings_dir = data_dir / "recordings"
         self.recording: dict | None = None
         self.auto_record_armed = cfg.recording.auto_start
-        self.bug_seen: deque[float] = deque()
+        self.looks: deque[tuple[float, bool]] = deque()
         self.uploader = Uploader(data_dir, lambda: self.recording["name"] if self.recording else None)
         self.message = ""
         self.version = version()
@@ -193,17 +192,16 @@ class Controller:
             if state != previous:
                 log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
                 self._mark(state)
-            self._auto_record(signals.bug_score >= RECOGNIZE_SCORE, now)
+            self._auto_record(signals.bug_score > BUG_RAMP[0], now)
 
     def _mark(self, state: str) -> None:
         if self.recording:
             self.recording["events"].add(time.monotonic() - self.recording["started"], "ad_start" if state == AD else "game_back")
 
     def _auto_record(self, bug_seen: bool, now: float) -> None:
-        if bug_seen:
-            self.bug_seen.append(now)
-        while self.bug_seen and self.bug_seen[0] < now - GAME_SEEN_WINDOW:
-            self.bug_seen.popleft()
+        self.looks.append((now, bug_seen))
+        while self.looks[0][0] < now - GAME_SEEN_WINDOW:
+            self.looks.popleft()
         if self.recording:
             if bug_seen or self.recording["game_seen_at"] is None:
                 self.recording["game_seen_at"] = now
@@ -211,9 +209,13 @@ class Controller:
                 self.stop_recording()
                 self.auto_record_armed = self.cfg.recording.auto_start
             return
-        game_on = len(self.bug_seen) >= GAME_SEEN_SHARE * GAME_SEEN_WINDOW * self.cfg.camera.process_fps
+        watched_long_enough = now - self.looks[0][0] >= GAME_SEEN_WINDOW * 0.9
+        game_on = watched_long_enough and self._bug_share() >= GAME_SEEN_SHARE
         if self.auto_record_armed and self.store.state.enabled and game_on and self._free_gb() >= MIN_FREE_GB_TO_RECORD:
             self.start_recording()
+
+    def _bug_share(self) -> float:
+        return sum(seen for _, seen in self.looks) / len(self.looks) if self.looks else 0.0
 
     def _learn_step(self, flat: np.ndarray, now: float) -> None:
         if not self.learning:
@@ -263,6 +265,7 @@ class Controller:
                 "recording": recording,
                 "auto_record": self.cfg.recording.auto_start,
                 "auto_record_armed": self.auto_record_armed,
+                "score_bug_share": round(self._bug_share(), 2),
                 "upload": self.uploader.status(),
                 "recordings": self.list_recordings(),
                 "free_gb": round(self._free_gb(), 1),

@@ -9,6 +9,7 @@ log = logging.getLogger(__name__)
 BUCKET = "sports-ad-muter-recordings"
 PREFIX = "incoming/"
 KEY_FILE = "upload-key.json"
+RETRY_SECONDS = 15 * 60
 
 
 def s3_client(key_path: Path):
@@ -45,7 +46,7 @@ class Uploader:
 
     def _run(self) -> None:
         while True:
-            self.wake.wait()
+            self.wake.wait(RETRY_SECONDS if self.error else None)
             self.wake.clear()
             if self.key_path.exists():
                 self._upload_all()
@@ -72,7 +73,7 @@ class Uploader:
                 client.upload_file(str(bug), BUCKET, PREFIX + bug.relative_to(self.data_dir).as_posix())
             self.error = None
         except (BotoCoreError, ClientError, S3UploadFailedError) as error:
-            self.error = f"Couldn't upload {self.uploading or 'the score bugs'}: {error}. It tries again after the next recording or restart."
+            self.error = f"Couldn't upload {self.uploading or 'the score bugs'}: {error}. It tries again in 15 minutes."
             log.error(self.error)
         finally:
             self.uploading = None
