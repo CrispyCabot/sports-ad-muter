@@ -52,7 +52,7 @@
   </div>
   <table id="sections"></table>
   <div id="keys">
-    <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>4</kbd> speed<br>
+    <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>5</kbd> speed<br>
     <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark, joining an ad that starts there<br>
     <kbd>L</kbd> low-importance game ends here: adds one going back to the last mark, joining low-importance game that ends there. Pressed inside one, it moves the start here. Inside an ad, the rest of the ad becomes low-importance game<br>
     <kbd>H</kbd> halftime show starts here, like A: moves the start if you're already in it, or adds it up to the next mark. Mark its ads as ad breaks as usual. It isn't scored or trained on yet.<br>
@@ -65,7 +65,7 @@
   </div>
 </main>
 <script>
-const SPEEDS = [1, 2, 4, 8];
+const SPEEDS = [1, 2, 4, 8, 16];
 const video = document.getElementById("video");
 let videos = [], current = null, undoStack = [], speed = 1;
 
