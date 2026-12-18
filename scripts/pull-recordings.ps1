@@ -8,7 +8,8 @@ if ($LASTEXITCODE -ne 0) {
     Write-Output "Couldn't read the uploads. Sign in with 'aws login', then run this again."
     exit 1
 }
-$new = @($labelKeys -split "\s+" | Where-Object { $_ -and $_ -ne "None" } | ForEach-Object { ($_ -replace '^incoming/', '') -replace '\.labels\.csv$', '' })
+$uploaded = @($labelKeys -split "\s+" | Where-Object { $_ -and $_ -ne "None" } | ForEach-Object { ($_ -replace '^incoming/', '') -replace '\.labels\.csv$', '' })
+$new = @($uploaded | Where-Object { -not (Test-Path (Join-Path $recordings "$_.mkv")) })
 foreach ($name in $new) {
     Write-Output "Downloading $name"
     aws s3 cp "s3://$bucket/incoming/$name.mkv" $recordings --only-show-errors
@@ -18,7 +19,7 @@ aws s3 sync "s3://$bucket/incoming/scorebugs" (Join-Path $local "scorebugs") --o
 
 & (Join-Path $PSScriptRoot "backup-data.ps1")
 if ($LASTEXITCODE -ne 0) { exit 1 }
-foreach ($name in $new) {
+foreach ($name in $uploaded) {
     aws s3 rm "s3://$bucket/incoming/$name.mkv" --only-show-errors
     aws s3 rm "s3://$bucket/incoming/$name.labels.csv" --only-show-errors
 }
