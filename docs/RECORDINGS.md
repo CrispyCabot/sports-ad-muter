@@ -101,6 +101,7 @@ The bar under the video shows ad breaks in red, low-importance game in yellow an
 
 - **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. If that next mark is an ad starting, the two become one break. Press G where it ends.
 - **L:** low-importance game ends here. In the game it adds a section from the last mark before here (the end of a break or a low-importance section) up to here, joined into one if it was low-importance game. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
+- **H:** the halftime show starts here. It works like A: inside the show it moves its start; in the game it adds the show up to the next mark. Press G where it ends, and mark its ads as ad breaks as usual. For now it isn't trained or scored on, the same as low-importance game; it's marked so halftime can be tried once there are enough examples.
 - **G:** normal game from here. It ends the section you're in, or moves the end of the last one before you.
 - **X:** deletes the section you're in.
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.

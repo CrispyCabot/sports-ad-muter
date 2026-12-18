@@ -11,7 +11,7 @@ import numpy as np
 import admuter
 from admuter.detector import Signals
 from admuter.evaluate import compute_signals, learn_bug_from_video, load_signals, save_signals
-from admuter.labels import load_ad_breaks, load_minor_game, parse_time
+from admuter.labels import load_ad_breaks, load_ignored, parse_time
 from admuter.scorebug import BugLibrary
 from admuter.sports import SportProfile, load_sport
 
@@ -40,8 +40,8 @@ def breaks(recording: str) -> list[tuple[float, float]]:
     return load_ad_breaks(RECORDINGS / f"{recording}.labels.csv")
 
 
-def minor_game(recording: str) -> list[tuple[float, float]]:
-    return load_minor_game(RECORDINGS / f"{recording}.labels.csv")
+def ignored(recording: str) -> list[tuple[float, float]]:
+    return load_ignored(RECORDINGS / f"{recording}.labels.csv")
 
 
 def moments(recording: str) -> list[dict]:

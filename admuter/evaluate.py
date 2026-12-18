@@ -118,7 +118,7 @@ HEADERS = ["preset", "ad time muted", "game time muted", "wrong mutes", "wrong u
 
 def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, float]], preset: str,
           minor: Sequence[tuple[float, float]] = ()) -> Report:
-    """Muting during minor game counts neither for nor against it."""
+    """Muting during the ignored stretches (low-importance game, the halftime show) counts neither for nor against it."""
     times = [s.t for s in signals]
     ad_seconds = ad_muted = false_mute = 0.0
     for t, dt, state in zip(times, np.diff(times), states):

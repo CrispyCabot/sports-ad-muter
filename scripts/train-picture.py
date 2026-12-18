@@ -72,8 +72,8 @@ def read_features(recording: str) -> None:
 def examples(recording: str) -> tuple[np.ndarray, np.ndarray]:
     """The saved features without low-importance game, and whether each is game."""
     saved = np.load(features_path(recording))
-    breaks, minor = recordings.breaks(recording), recordings.minor_game(recording)
-    keep = np.array([not in_break(t, minor) for t in saved["times"]])
+    breaks, ignored = recordings.breaks(recording), recordings.ignored(recording)
+    keep = np.array([not in_break(t, ignored) for t in saved["times"]])
     game = np.array([not in_break(t, breaks) for t in saved["times"]])
     return saved["features"][keep], game[keep]
 

@@ -24,6 +24,7 @@ def format_time(seconds: float) -> str:
 
 AD_EVENTS = ("ad_start", "game_back")
 MINOR_EVENTS = ("minor_start", "minor_end")
+HALFTIME_EVENTS = ("halftime_start", "halftime_end")
 VERIFIED_EVENT = "verified"
 
 
@@ -35,6 +36,16 @@ def load_ad_breaks(path: Path, duration: float | None = None) -> list[tuple[floa
 def load_minor_game(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
     """Game of low importance, where either decision is fine."""
     return _load_stretches(path, MINOR_EVENTS, duration)
+
+
+def load_halftime(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
+    """The halftime show, marked to try handling it later; for now nothing trains or scores on it."""
+    return _load_stretches(path, HALFTIME_EVENTS, duration)
+
+
+def load_ignored(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
+    """Stretches that neither training nor scoring use: low-importance game and the halftime show."""
+    return sorted(load_minor_game(path, duration) + load_halftime(path, duration))
 
 
 def _load_stretches(path: Path, events: tuple[str, str], duration: float | None) -> list[tuple[float, float]]:
@@ -69,9 +80,10 @@ def clock(seconds: float) -> str:
     return f"{int(m)}:{s:04.1f}"
 
 
-def save_labels(path: Path, breaks: list[tuple[float, float]], minor: list[tuple[float, float]], verified: bool) -> None:
+def save_labels(path: Path, breaks: list[tuple[float, float]], minor: list[tuple[float, float]],
+                halftime: list[tuple[float, float]], verified: bool) -> None:
     """Writes time,event rows like the record page."""
-    rows = [(t, event) for stretches, events in ((breaks, AD_EVENTS), (minor, MINOR_EVENTS))
+    rows = [(t, event) for stretches, events in ((breaks, AD_EVENTS), (minor, MINOR_EVENTS), (halftime, HALFTIME_EVENTS))
             for stretch in stretches for t, event in zip(stretch, events)]
     rows.sort(key=lambda row: row[0])
     if verified:

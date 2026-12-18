@@ -6,7 +6,7 @@ import av
 import numpy as np
 
 from admuter.labeler import Labeler, create_labeler_app
-from admuter.labels import load_ad_breaks, load_minor_game
+from admuter.labels import load_ad_breaks, load_ignored, load_minor_game
 
 
 def write_recording(path, seconds=4, fps=10, first_ms=5000):
@@ -36,15 +36,16 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     with av.open(str(tmp_path / ".label-previews" / "clip-a.mp4")) as preview:
         assert next(preview.demux(preview.streams.video[0])).pts == 0
 
-    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]], "minor": [[1.5, 2.0]], "verified": False}).get_json()
-    assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]] and saved["minor"] == [[1.5, 2.0]]
+    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]], "minor": [[1.5, 2.0]], "halftime": [[3.0, 3.5]], "verified": False}).get_json()
+    assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]] and saved["minor"] == [[1.5, 2.0]] and saved["halftime"] == [[3.0, 3.5]]
+    assert load_ignored(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0), (3.0, 3.5)]
     assert load_minor_game(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0)]
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
     assert not client.get("/api/videos").get_json()[0]["verified"]
-    verified = client.put("/api/labels/clip-a", json={"breaks": [[0.5, 1.5]], "minor": [], "verified": True}).get_json()
+    verified = client.put("/api/labels/clip-a", json={"breaks": [[0.5, 1.5]], "minor": [], "halftime": [], "verified": True}).get_json()
     assert verified["verified"] and verified["breaks"] == [[0.5, 1.5]]
     assert client.get("/api/videos").get_json()[0]["verified"]
-    client.put("/api/labels/clip-a", json={"breaks": [], "minor": [], "verified": False})
+    client.put("/api/labels/clip-a", json={"breaks": [], "minor": [], "halftime": [], "verified": False})
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
 
     response = client.get("/video/clip-a", headers={"Range": "bytes=0-99"})
