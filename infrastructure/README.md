@@ -20,10 +20,12 @@ npm ci
 npx cdk deploy --all
 ```
 
-Then in Git Bash, from your `chrisbridewell-infrastructure` folder, give the repo its deploy role:
+Then, in the same PowerShell window, give the repo its deploy role with the infrastructure repo's setup script, which runs in Git's bash:
 
 ```
-scripts/setup-app-repo.sh CrispyCabot/sports-ad-muter --aws-region us-east-1 --aws-deploy-role-arn "$(aws cloudformation describe-stacks --stack-name SportsAdMuterBootstrap --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text)"
+cd <your chrisbridewell-infrastructure folder>
+$arn = aws cloudformation describe-stacks --stack-name SportsAdMuterBootstrap --query "Stacks[0].Outputs[?OutputKey=='DeployRoleArn'].OutputValue" --output text
+& "C:\Program Files\Git\bin\bash.exe" scripts/setup-app-repo.sh CrispyCabot/sports-ad-muter --aws-region us-east-1 --aws-deploy-role-arn $arn
 ```
 
 ## Working on it
