@@ -1,3 +1,5 @@
+import json
+import tomllib
 from fractions import Fraction
 
 import av
@@ -48,3 +50,33 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     response = client.get("/video/clip-a", headers={"Range": "bytes=0-99"})
     assert response.status_code == 206 and len(response.data) == 100
     assert client.get("/api/labels/nope").status_code == 400
+
+
+def test_deleting_a_recording_takes_it_out_of_the_tests_and_backups(tmp_path):
+    folder, repo = tmp_path / "recordings", tmp_path / "repo"
+    folder.mkdir()
+    for name in ("clip-a", "clip-b"):
+        write_recording(folder / f"{name}.mkv")
+        (folder / f"{name}.labels.csv").write_text("time,event\n")
+    (folder / "clip-a.abc123.features.npz").write_bytes(b"f")
+    labels, real = repo / "data" / "labels", repo / "tests" / "real"
+    labels.mkdir(parents=True)
+    real.mkdir(parents=True)
+    (labels / "clip-a.labels.csv").write_text("time,event\n")
+    (labels / "clip-a.labels.orig.csv").write_text("time,event\n")
+    (labels / "clip-b.labels.csv").write_text("time,event\n")
+    (real / "clip-a.npy").write_bytes(b"w")
+    (real / "baseline.json").write_text('{"clip-a pi balanced": {}, "clip-b pi balanced": {}}')
+    (real / "learn-at.toml").write_text('# when\nclip-a = "1:00"\nclip-b = "2:00"\n')
+    (real / "moments.toml").write_text('# moments\n\n[[moment]]\nrecording = "clip-a"\n\n[[moment]]\nrecording = "clip-b"\n')
+    client = create_labeler_app(Labeler(folder, repo)).test_client()
+
+    assert [v["name"] for v in client.delete("/api/recordings/clip-a").get_json()] == ["clip-b"]
+    assert sorted(p.name for p in folder.iterdir()) == ["clip-b.labels.csv", "clip-b.mkv"]
+    assert [p.name for p in labels.iterdir()] == ["clip-b.labels.csv"]
+    assert not (real / "clip-a.npy").exists()
+    assert list(json.loads((real / "baseline.json").read_text())) == ["clip-b pi balanced"]
+    assert tomllib.loads((real / "learn-at.toml").read_text()) == {"clip-b": "2:00"}
+    assert [m["recording"] for m in tomllib.loads((real / "moments.toml").read_text())["moment"]] == ["clip-b"]
+    assert (repo / "data" / "deleted-recordings.txt").read_text() == "clip-a\n"
+    assert client.delete("/api/recordings/clip-a").status_code == 400

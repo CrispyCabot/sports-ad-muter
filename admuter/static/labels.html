@@ -47,6 +47,7 @@
     <span id="speeds"></span>
     <span id="saved"></span>
     <button id="verified">Mark verified</button>
+    <button id="delete">Delete recording</button>
   </div>
   <table id="sections"></table>
   <div id="keys">
@@ -57,7 +58,8 @@
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
     Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.<br>
-    <b>Mark verified</b> once you've checked every mark in a recording; the list shows which still need it.
+    <b>Mark verified</b> once you've checked every mark in a recording; the list shows which still need it.<br>
+    <b>Delete recording</b> removes it from this PC, the repo's label backups and regression tests, and S3 at the next backup. The shipped picture weights still include it until they're retrained.
   </div>
 </main>
 <script>
@@ -233,6 +235,23 @@ document.onkeydown = event => {
   else if (SPEEDS[Number(key) - 1]) setSpeed(SPEEDS[Number(key) - 1]);
   else return;
   event.preventDefault();
+};
+
+document.getElementById("delete").onclick = async () => {
+  if (!current || !confirm(`Delete ${current.name} from this PC, the regression tests and S3? It can't be trained or tested on afterwards.`)) return;
+  const name = current.name;
+  const response = await fetch(`/api/recordings/${name}`, { method: "DELETE" });
+  if (!response.ok) {
+    document.getElementById("saved").textContent = "Not deleted";
+    return;
+  }
+  current = null;
+  video.removeAttribute("src");
+  video.load();
+  document.getElementById("timeline").querySelectorAll(".section").forEach(el => el.remove());
+  document.getElementById("sections").innerHTML = "";
+  document.getElementById("title").textContent = `Deleted ${name}. Retrain with scripts/train-picture.py so the shipped weights forget it too.`;
+  loadLibrary();
 };
 
 document.getElementById("verified").onclick = () => {

@@ -1,3 +1,4 @@
+import json
 import logging
 import shutil
 from importlib import resources
@@ -9,6 +10,7 @@ from flask import Flask, Response, jsonify, request, send_file
 from .labels import is_verified, load_ad_breaks, load_minor_game, save_labels
 
 PREVIEW_DIR = ".label-previews"
+REPO = Path(__file__).resolve().parent.parent
 
 
 def make_preview(video: Path, preview: Path) -> None:
@@ -36,9 +38,34 @@ def preview_duration(preview: Path) -> float:
         return float(stream.duration * stream.time_base)
 
 
+def forget_recording(repo: Path, name: str) -> None:
+    """Takes a recording out of the repo's label backups and regression tests, and lists it for removal from S3."""
+    for path in (repo / "data" / "labels").glob(f"{name}.labels*.csv"):
+        path.unlink()
+    real = repo / "tests" / "real"
+    (real / f"{name}.npy").unlink(missing_ok=True)
+
+    baseline_path = real / "baseline.json"
+    baseline = json.loads(baseline_path.read_text())
+    kept = {key: value for key, value in baseline.items() if not key.startswith(f"{name} ")}
+    baseline_path.write_text(json.dumps(kept, indent=1) + "\n")
+
+    learn_at = real / "learn-at.toml"
+    learn_at.write_text("".join(line for line in learn_at.read_text().splitlines(keepends=True) if not line.startswith(f"{name} =")))
+
+    moments = real / "moments.toml"
+    header, *blocks = moments.read_text().split("\n[[moment]]\n")
+    kept_blocks = [block for block in blocks if f'recording = "{name}"' not in block]
+    moments.write_text("\n[[moment]]\n".join([header, *kept_blocks]))
+
+    with (repo / "data" / "deleted-recordings.txt").open("a") as handle:
+        handle.write(f"{name}\n")
+
+
 class Labeler:
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path, repo: Path = REPO):
         self.folder = folder
+        self.repo = repo
 
     def videos(self) -> list[dict]:
         items = []
@@ -69,6 +96,13 @@ class Labeler:
                          if labels.exists() else ([], []))
         verified = labels.exists() and is_verified(labels)
         return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "verified": verified}
+
+    def delete(self, name: str) -> None:
+        self.video(name)
+        for path in self.folder.glob(f"{name}.*"):
+            path.unlink()
+        (self.folder / PREVIEW_DIR / f"{name}.mp4").unlink(missing_ok=True)
+        forget_recording(self.repo, name)
 
     def save(self, name: str, breaks: list[list[float]], minor: list[list[float]], verified: bool) -> None:
         labels = self.video(name).with_suffix(".labels.csv")
@@ -104,6 +138,11 @@ def create_labeler_app(labeler: Labeler) -> Flask:
         sent = request.get_json()
         labeler.save(name, sent["breaks"], sent["minor"], sent["verified"])
         return jsonify(labeler.load(name))
+
+    @app.delete("/api/recordings/<name>")
+    def delete(name):
+        labeler.delete(name)
+        return jsonify(labeler.videos())
 
     @app.get("/video/<name>")
     def video(name):

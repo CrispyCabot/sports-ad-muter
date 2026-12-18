@@ -14,7 +14,7 @@ Before that, he downloads the Pi's uploaded recordings with `powershell -Executi
    - Report ad time muted, game seconds muted, wrong mutes, wrong unmutes and mute and unmute delays, as in the table in `CLAUDE.md`.
    - List each wrong mute and wrong unmute with its time in the video and what was on screen, so Chris can check it.
 5. Add it to the regression tests:
-   - Pick a `LEARN_AT` time for it in `tests/recordings.py`.
+   - Pick a time for it in `tests/real/learn-at.toml`.
    - If the Pi learned score bugs for a network the frozen copy doesn't have, add them to `tests/real/scorebugs`.
    - Add the hard moments Chris points out, and the ones found in step 4, to `tests/real/moments.toml`.
    - Run `scripts/train-picture.py`, then the regression tests, and compare every recording with held-out weights before and after.
