@@ -12,7 +12,7 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 
 | Path | Role |
 | --- | --- |
-| `admuter/cli.py` | All commands (`run`, `record`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`, `tv`, `labels`) |
+| `admuter/cli.py` | All commands (`run`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`, `tv`, `labels`) |
 | `admuter/app.py` | Live `Controller` (camera loop, state, phone page actions) and `Actuator` (mute and music on a worker thread) |
 | `admuter/web.py`, `admuter/static/index.html` | Flask phone page and JSON API |
 | `admuter/version.py` | Version shown at the bottom of the phone page: commit count and short hash of the git checkout (the Pi install is editable, so it runs from the repo) |
@@ -28,7 +28,8 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 | `admuter/decider.py` | Presets and the game level that evidence fills and drains |
 | `admuter/sports/` | Sport profiles (`football.toml`) and their loader |
 | `admuter/evaluate.py` | Offline scoring against labeled ad breaks, timeline CSV and PNG |
-| `admuter/labels.py` | Time parsing, label files, the record page's event log |
+| `admuter/labels.py` | Time parsing, label files, the event log that recordings write as the decision switches |
+| `admuter/upload.py`, `deploy/pi-upload-policy.json`, `scripts/setup-pi-upload.ps1` | `Uploader`: after each recording and at start, uploads every finished recording (video, then labels) and the score bugs to `s3://sports-ad-muter-recordings/incoming/`, then deletes the local video and labels. A failed upload is logged, shown on the phone page and tried again after the next recording or start. The key (`upload-key.json`) belongs to the IAM user `sports-ad-muter-pi`, made by the setup script outside the infrastructure stack, which can only put objects under `incoming/` |
 | `admuter/labeler.py`, `admuter/static/labels.html` | `admuter labels`: PC page to play recordings and edit their ad break marks. Remuxes each `.mkv` to an MP4 in `recordings/.label-previews/` (PyAV, no re-encode, time shifted to start at 0 as OpenCV reads it) so browsers can play and seek it. Saves `time,event` rows (`ad_start`/`game_back`, and `minor_start`/`minor_end` for low-importance game, which `score` and the training skip) and keeps the first version as `<name>.labels.orig.csv`. |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink and Google TV muting; `MusicPlayer`, the phone page's song list played through mpv over its JSON IPC socket |
 | `admuter/spotify.py` | `SpotifyPlayer`, the optional Spotify Connect speaker (go-librespot) with the same controls |
@@ -38,7 +39,7 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 | `scripts/train-picture.py`, `admuter/training.py` | Run on the PC: trains `football.npy` on every labeled recording, plus `tests/real/<recording>.npy` trained without that recording. Each recording's picture features (every frame where the TV was found, plus the altered copies) are saved as `<recording>.<hash>.features.npz` next to it. The hash covers `picture.py`, `screen.py`, `follow.py`, the network, `video_frames`, `tv_frames`, `altered` and the sample settings, so only those make it read the videos again. Labels are applied after loading, so relabeling and training changes (`training.py`, e.g. `L2`) take seconds. |
 | `tests/recordings.py`, `tests/test_recordings.py`, `tests/real/` | Regression tests on the real recordings: baseline, known moments, held-out weights |
 | `docs/prompts/test-newest-recording.md` | Prompt Chris gives a Claude Code session on his PC to test, add and tune on the newest recording. Keep its steps in line with this file. |
-| `scripts/pull-recordings.ps1` | Run on the Windows PC: copies whatever in the Pi's `~/admuter-data/recordings` isn't in `$HOME\admuter-data\recordings` yet, plus the Pi's score bugs and examples, then runs the backup. `docs/RECORDINGS.md` also gives the single-recording `scp` for when the backup isn't wanted. |
+| `scripts/pull-recordings.ps1` | Run on the Windows PC: downloads every recording in `incoming/` (one counts once its labels are there) and syncs `incoming/scorebugs`, runs the backup, removes the downloaded ones from `incoming/`, then lists new recordings and every local recording without `<name>.labels.orig.csv` as needing label review. The label editor shows the same and its Done reviewing button writes that file. |
 | `scripts/backup-data.ps1` | Backs up the PC's `admuter-data`: marks and score bugs into `data/`, and those plus the videos and examples to S3 (see "Backups") |
 | `data/labels/`, `data/scorebugs/` | Backup copies of the ad break marks and the Pi's score bugs, written by the backup script. `install-pi.sh` copies each score bug here into a Pi once (listed in `scorebugs-shipped.txt`), so new ad muters start with them and a deleted one stays deleted |
 | `case/admuter-case.scad`, `docs/CASE.md` | 3D printed case in Bengals colors (black base and camera pod, orange lid with raised black WHO DEY letters as a separate `lid-text.stl` part, DejaVu Sans Bold); STLs in `case/` are generated from the `.scad` and committed so printing needs only Bambu Studio |
@@ -61,17 +62,19 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 
 ## Data folder (`~/admuter-data`)
 
-`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted, whether the camera is upside down), `ir_codes.json`, `googletv-cert.pem` + `googletv-key.pem` (Google TV pairing), `scorebugs/<sport>/`, `scorebugs-shipped.txt`, `music/` + `music-order.json` + `music-shipped.txt` (songs already copied from the private songs repo), `spotify/` (go-librespot config and saved Spotify sign-in), `go-librespot-version`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
+`config.toml` (settings, from `config.example.toml`), `state.json` (phone page choices: enabled, sport, preset, manual corners, whether the TV is muted, whether the camera is upside down), `ir_codes.json`, `googletv-cert.pem` + `googletv-key.pem` (Google TV pairing), `upload-key.json` (the Pi's S3 upload key), `scorebugs/<sport>/`, `scorebugs-shipped.txt`, `music/` + `music-order.json` + `music-shipped.txt` (songs already copied from the private songs repo), `spotify/` (go-librespot config and saved Spotify sign-in), `go-librespot-version`, `sports/` (local profiles), `recordings/<name>.mkv` + `<name>.labels.csv` (+ `<name>.labels.orig.csv` and `.label-previews/` on the PC after `admuter labels`), `examples/{ad,game}/` (frames saved by the phone buttons, not used yet), `snapshot-*.jpg`.
+
+Recordings run alongside muting. Their labels are the decider's own switches (and phone button presses), written as they happen, for Chris to correct in the label editor. With `recording.auto_start` (default on, left out of `config.example.toml` so a code default change reaches every Pi on restart) a recording starts once a score bug matched (>= the group recognize score) for half of the last 60 s, while muting is on, with 4 GB free. Starting a recording disarms that; turning muting on re-arms it. A recording stops when muting is turned off, on the Stop button, or 20 minutes after the last score bug (which re-arms it, so the next game records too).
 
 Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock timestamps from Picamera2's `FfmpegOutput`, so `video_frames` takes times from `CAP_PROP_POS_MSEC`. Evaluate writes `<video>.signals.csv` (cache for `--reuse-signals`), `.timeline.csv` and `.timeline.png` next to the video.
 
 ## Backups
 
-After new recordings, relabeling or learning score bugs, run `scripts/pull-recordings.ps1` (or `scripts/backup-data.ps1` when nothing is new on the Pi), then commit `data/`. This is part of every task that adds or changes admuter data, so nothing exists only on the PC or the Pi.
+After new recordings, relabeling or learning score bugs, run `scripts/pull-recordings.ps1` (or `scripts/backup-data.ps1` when nothing new was uploaded), then commit `data/`. This is part of every task that adds or changes admuter data, so nothing exists only on the PC or the Pi.
 
 - The videos go to the private S3 bucket `sports-ad-muter-recordings`, never into this repo: it is public, they show the inside of a home and NFL broadcasts, and the Pi clones it. The bucket is the `SportsAdMuter` stack in CrispyCabot/chrisbridewell-infrastructure, tagged `project: sports-ad-muter`. It keeps replaced and deleted files for 30 days.
 - Uploading needs `aws login` on the PC. Deleting a recording locally leaves it in S3.
-- `googletv-key.pem`, `googletv-cert.pem`, `config.toml` and `state.json` are never backed up here, since the key lets anyone on the network control the TV.
+- `googletv-key.pem`, `googletv-cert.pem`, `upload-key.json`, `config.toml` and `state.json` are never backed up here, since the key lets anyone on the network control the TV.
 - To restore on a new PC: `aws s3 sync s3://sports-ad-muter-recordings $HOME\admuter-data`.
 
 ## Pi specifics
@@ -81,7 +84,7 @@ After new recordings, relabeling or learning score bugs, run `scripts/pull-recor
 - Runs as a systemd **user** service with lingering enabled, so PipeWire audio (headphone jack or Bluetooth) works without a desktop login.
 - Picamera2 `RGB888` arrays are BGR order, which OpenCV expects.
 - `admuter run` logs `Memory in use: N MB` (resident memory) every 10 minutes, to watch for growth on a Pi that runs for days: `sudo journalctl --user-unit admuter | grep Memory` (`journalctl --user` finds nothing on Raspberry Pi OS, whose journal keeps no per-user files).
-- Only one process can hold the camera; `record` and `snapshot` need the service stopped.
+- Only one process can hold the camera; `snapshot` needs the service stopped.
 - Mute state is persisted; on startup a persisted "muted" sends an unmute, which keeps toggle-mode mute in step after a crash. A failed mute or unmute is tried again on the next frame (the controller requests the wanted state every frame, and the actuator compares it with the persisted mute state, not with the last decision), so one dropped command can't leave a whole break unmuted.
 
 ## Status and next steps

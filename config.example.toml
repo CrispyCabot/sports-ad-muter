@@ -27,12 +27,17 @@ fade_seconds = 3
 # Leave empty for the default output. List outputs with: mpv --audio-device=help
 audio_device = ""
 
+[recording]
+# Starts a test recording by itself once the game is on. Left out here so the Pi follows the default in the code (on).
+# Turn it off with: admuter config set recording.auto_start false
+# auto_start = true
+
 [camera]
 width = 1280
 height = 720
 # How many frames a second the detector looks at.
 process_fps = 3
-# Frame rate and bitrate used by "admuter record".
+# Frame rate and bitrate of test recordings.
 record_fps = 15
 record_bitrate = 4000000
 

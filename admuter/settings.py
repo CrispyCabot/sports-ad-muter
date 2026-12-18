@@ -64,6 +64,10 @@ def parse_value(section: str, name: str, text: str, data_dir: Path):
     kind = type(default(section, name))
     if kind is str:
         value = text
+    elif kind is bool:
+        if text not in ("true", "false"):
+            raise ValueError(f"{section}.{name} needs true or false, not '{text}'")
+        value = text == "true"
     else:
         try:
             value = kind(text)

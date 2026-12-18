@@ -22,7 +22,6 @@ The detector is organized by sport. Football is the first profile.
 | Command | Purpose |
 | --- | --- |
 | `admuter run` | Live mode with the phone page on port 8080 |
-| `admuter record` | Phone page without ad muting; start test recordings and mark ad breaks there (recordings also work from `admuter run`) |
 | `admuter evaluate NAME` | Run the detector on a recording, score it against the marks, write a timeline |
 | `admuter learn-bug VIDEO --at 12:30` | Learn a score bug from a recording |
 | `admuter snapshot` | Save the camera view and the flattened TV view |
@@ -43,7 +42,7 @@ python -m venv .venv
 
 `tests/test_recordings.py` also checks every labeled recording in `~/admuter-data/recordings` against `tests/real/baseline.json` and `tests/real/moments.toml`, and is skipped where there are none. Save new results as the baseline with `pytest tests/test_recordings.py --update-baseline`. Retrain the picture weights after adding or relabeling recordings with `python scripts/train-picture.py`.
 
-Recordings live in the private S3 bucket `sports-ad-muter-recordings`; `data/` holds copies of the ad break marks and score bugs. `scripts/pull-recordings.ps1` copies new data from the Pi and backs it all up, and `scripts/backup-data.ps1` does only the backup. Both need `aws login`.
+Recordings live in the private S3 bucket `sports-ad-muter-recordings`; `data/` holds copies of the ad break marks and score bugs. The Pi uploads finished recordings to the bucket's `incoming/` folder (`scripts/setup-pi-upload.ps1` gives it a key that can only do that). `scripts/pull-recordings.ps1` downloads them, backs it all up and lists the recordings that need label review, and `scripts/backup-data.ps1` does only the backup. Both need `aws login`.
 
 The tests build synthetic "camera filming a TV" footage, so the whole pipeline runs without hardware. On the Pi, `scripts/install-pi.sh` installs OpenCV, NumPy, Flask and Picamera2 from apt and the package into a venv that sees them.
 

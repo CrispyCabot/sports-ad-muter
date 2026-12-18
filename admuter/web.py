@@ -88,14 +88,9 @@ def create_app(controller) -> Flask:
             return Response(status=404)
         return Response(data, mimetype="image/png", headers={"Cache-Control": "no-store"})
 
-    @app.post("/api/mark")
-    def mark():
-        controller.mark(str(body().get("event")))
-        return ok()
-
     @app.post("/api/record/start")
     def record_start():
-        controller.start_recording(str(body().get("name", "")))
+        controller.start_recording()
         return ok()
 
     @app.post("/api/record/stop")

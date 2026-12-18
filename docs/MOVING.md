@@ -54,7 +54,7 @@ Do these while the Pi is still on your Wi-Fi.
    systemctl --user is-enabled admuter
    ```
 
-6. **Back up, then delete your recordings.** Test recordings show your room, so don't leave them on a Pi you're giving away. On your PC, copy and back them up ([RECORDINGS.md step 3](RECORDINGS.md#3-copy-new-recordings-to-the-pc)) and check that they arrived. Then delete them on the phone page under **Test recordings**.
+6. **Clear out your recordings.** Test recordings show your room, so don't leave them on a Pi you're giving away. With the upload key set up, each one uploads and is deleted from the Pi by itself, so **Test recordings** on the phone page should list none. Delete any left there after copying them to your PC ([RECORDINGS.md step 3](RECORDINGS.md#3-copy-new-recordings-to-the-pc)).
 7. **Remove the BroadLink from your BroadLink app**, so it can be added to someone else's.
 8. **Turn it off properly.** Make sure the TV is unmuted, tap **Turn off** at the bottom of the phone page and wait 30 seconds before unplugging.
 
@@ -149,7 +149,7 @@ Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired
 - Save the phone page to their phones' home screens (iPhone: **Share**, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 - Reserve the Pi's address in their router if they use the number address, so it doesn't change.
 - Show them the **Ad muting** switch, the two correction buttons, and **Turn off** before unplugging.
-- Tell them it's a camera in their room: it only looks for the TV, and it saves video only when someone starts a test recording. **This is an ad** and **This is the game** each save one picture. Everything it saves stays on the Pi.
+- Tell them it's a camera in their room. It looks for the TV, and during games it records video of the camera's whole view, which can include the room and anyone in it, and uploads it to your private storage so you can improve the detector. Recording starts once a game is on and stops when ad muting is turned off or 20 minutes after the game. **This is an ad** and **This is the game** each save one picture on the Pi. To stop the recordings, run `admuter config set recording.auto_start false` on the Pi.
 - Check that the Pi is online at <https://connect.raspberrypi.com> before you leave.
 
 ## If something changes later

@@ -26,7 +26,7 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     client = create_labeler_app(Labeler(tmp_path)).test_client()
 
     videos = client.get("/api/videos").get_json()
-    assert [(v["name"], v["ad_breaks"]) for v in videos] == [("clip-a", 1), ("clip-b", 0)]
+    assert [(v["name"], v["ad_breaks"], v["reviewed"]) for v in videos] == [("clip-a", 1, False), ("clip-b", 0, False)]
 
     loaded = client.get("/api/labels/clip-a").get_json()
     assert loaded["breaks"] == [[1.0, 2.0]]
@@ -38,6 +38,7 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]] and saved["minor"] == [[1.5, 2.0]]
     assert load_minor_game(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0)]
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
+    assert client.get("/api/videos").get_json()[0]["reviewed"]
     client.put("/api/labels/clip-a", json={"breaks": [], "minor": []})
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
 

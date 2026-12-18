@@ -11,6 +11,7 @@
   .item:hover { background: #23262b; }
   .item.current { background: #2d4a7a; }
   .item small { color: #9aa; display: block; }
+  .item small.review { color: #eb5; }
   main { flex: 1; padding: 12px 16px; overflow-y: auto; }
   h1 { font-size: 18px; margin: 0 0 8px; }
   video { width: 100%; max-height: 62vh; background: #000; }
@@ -44,6 +45,7 @@
     <span id="where"></span>
     <span id="speeds"></span>
     <span id="saved"></span>
+    <button id="done">Done reviewing</button>
   </div>
   <table id="sections"></table>
   <div id="keys">
@@ -53,7 +55,7 @@
     <kbd>G</kbd> normal game from here: ends the section you're in, or moves the end of the last one before here<br>
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
-    Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.
+    Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv, which also marks the recording as reviewed. <b>Done reviewing</b> does that when nothing needed changing.
   </div>
 </main>
 <script>
@@ -71,7 +73,7 @@ async function loadLibrary() {
   videos = await (await fetch("/api/videos")).json();
   document.getElementById("items").innerHTML = videos.map(v =>
     `<div class="item ${current && v.name === current.name ? "current" : ""}" data-name="${v.name}">${v.name}` +
-    `<small>${v.ad_breaks} ad breaks · ${v.size_mb} MB</small></div>`).join("") || "<p>No recordings in the folder yet.</p>";
+    `<small>${v.ad_breaks} ad breaks · ${v.size_mb} MB</small>${v.reviewed ? "" : `<small class="review">Needs review</small>`}</div>`).join("") || "<p>No recordings in the folder yet.</p>";
   document.querySelectorAll(".item").forEach(el => el.onclick = () => openVideo(el.dataset.name));
 }
 
@@ -226,6 +228,8 @@ document.onkeydown = event => {
   else return;
   event.preventDefault();
 };
+
+document.getElementById("done").onclick = () => current && save(current.sections);
 
 setSpeed(1);
 loadLibrary();

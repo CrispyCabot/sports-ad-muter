@@ -1,6 +1,7 @@
 import io
 import time
 
+from admuter import app
 from admuter.app import Actuator, Controller
 from admuter.config import Config, StateStore
 from admuter.decider import AD, GAME
@@ -62,7 +63,6 @@ def test_phone_page_flow(tmp_path):
     assert client.post("/api/corners", json={"points": corners}).json["screen"] == "manual"
     assert client.post("/api/corners", json={"points": None}).json["screen"] == "not found"
     assert client.get("/camera.jpg").status_code == 200
-    assert client.post("/api/mark", json={"event": "ad_start"}).status_code == 400
     assert client.get("/field.jpg").status_code == 200
     assert client.get("/scorebug/cbs.png").status_code == 200
     assert client.post("/api/delete-bug", json={"name": "cbs"}).json["score_bugs"] == []
@@ -97,25 +97,70 @@ def test_cancel_learning_saves_nothing(tmp_path):
     assert client.post("/api/cancel-learn-bug", json={}).status_code == 400
 
 
-def test_recordings_from_phone_page(tmp_path):
+def recording_camera():
     camera = FakeCamera()
     camera.stop_recording = lambda: None
-    controller = Controller(Config(), tmp_path, camera)
+    return camera
+
+
+def test_recordings_from_phone_page_are_marked_by_detection(tmp_path):
+    controller = Controller(Config(), tmp_path, recording_camera())
     client = create_app(controller).test_client()
-    assert client.post("/api/record/start", json={"name": "bad name!"}).status_code == 400
-    assert client.post("/api/record/start", json={"name": "spot1"}).json["recording"]["name"] == "spot1"
-    (tmp_path / "recordings" / "spot1.mkv").write_bytes(b"v" * 20_000)
-    assert client.post("/api/record/start", json={"name": "spot2"}).status_code == 400
-    client.post("/api/mark", json={"event": "ad_start"})
-    client.post("/api/mark", json={"event": "game_back"})
-    assert client.post("/api/record/delete", json={"name": "spot1"}).status_code == 400
+    name = client.post("/api/record/start", json={}).json["recording"]["name"]
+    assert name.startswith("clip-")
+    (tmp_path / "recordings" / f"{name}.mkv").write_bytes(b"v" * 20_000)
+    assert client.post("/api/record/start", json={}).status_code == 400
+    feed(controller, game_screen, 0, 6)
+    feed(controller, ad_screen, 6, 6)
+    feed(controller, game_screen, 12, 20)
+    assert client.post("/api/record/delete", json={"name": name}).status_code == 400
     status = client.post("/api/record/stop", json={}).json
     assert status["recording"] is None and status["recordings"][0]["ad_breaks"] == 1, status["message"]
-    lines = (tmp_path / "recordings" / "spot1.labels.csv").read_text().splitlines()
+    lines = (tmp_path / "recordings" / f"{name}.labels.csv").read_text().splitlines()
     assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")
-    assert client.post("/api/record/start", json={"name": "spot1"}).status_code == 400
-    assert client.post("/api/record/delete", json={"name": "spot1"}).json["recordings"] == []
+    assert client.post("/api/record/delete", json={"name": name}).json["recordings"] == []
     assert not list((tmp_path / "recordings").iterdir())
+
+
+def test_recording_starts_once_the_game_is_on_and_stops_with_ad_muting(tmp_path, monkeypatch):
+    monkeypatch.setattr(app, "GAME_SEEN_WINDOW", 6.0)
+    controller = Controller(Config(), tmp_path, recording_camera())
+    client = create_app(controller).test_client()
+    feed(controller, game_screen, 0, 6)
+    controller.learning = OverlayLearner("CBS", window=10, limit=10)
+    feed(controller, game_screen, 6, 11)
+    assert controller.recording is None
+    feed(controller, game_screen, 17, 8)
+    status = client.get("/api/status").json
+    assert status["recording"] and not status["auto_record_armed"]
+
+    assert client.post("/api/enabled", json={"enabled": False}).json["recording"] is None
+    feed(controller, game_screen, 25, 8)
+    assert controller.recording is None
+    client.post("/api/enabled", json={"enabled": True})
+    feed(controller, game_screen, 33, 3)
+    assert controller.recording is not None
+    client.post("/api/record/stop", json={})
+    feed(controller, game_screen, 36, 8)
+    assert controller.recording is None
+
+
+def test_recording_stops_after_the_game_is_gone_and_waits_for_the_next(tmp_path, monkeypatch):
+    monkeypatch.setattr(app, "GAME_GONE_SECONDS", 10.0)
+    controller = Controller(Config(), tmp_path, recording_camera())
+    controller.start_recording()
+    feed(controller, game_screen, 0, 20)
+    assert controller.recording is None and controller.auto_record_armed
+
+
+def test_auto_recording_can_be_turned_off(tmp_path):
+    cfg = Config()
+    cfg.recording.auto_start = False
+    controller = Controller(cfg, tmp_path, recording_camera())
+    assert not controller.auto_record_armed
+    controller.set_enabled(False)
+    controller.set_enabled(True)
+    assert not controller.auto_record_armed
 
 
 def test_power_off_stops_controller(tmp_path):
@@ -132,9 +177,8 @@ def test_recording_without_video_is_reported(tmp_path):
     camera.recording_problem = lambda: "The video writer stopped (disk full)"
     controller = Controller(Config(), tmp_path, camera)
     client = create_app(controller).test_client()
-    status = client.post("/api/record/start", json={"name": "spot1"}).json
+    status = client.post("/api/record/start", json={}).json
     assert "disk full" in status["recording"]["problem"]
-    client.post("/api/mark", json={"event": "ad_start"})
     status = client.post("/api/record/stop", json={}).json
     assert "didn't save" in status["message"] and "disk full" in status["message"]
     assert not list((tmp_path / "recordings").iterdir())
@@ -156,7 +200,7 @@ def test_turning_the_camera_around_moves_saved_corners_and_survives_restart(tmp_
     assert restarted.store.state.upside_down
     assert restarted.corners.tolist() == [[170, 70], [1190, 80], [1180, 670], [180, 660]]
 
-    client.post("/api/record/start", json={"name": "flip-test"})
+    client.post("/api/record/start", json={})
     assert client.post("/api/upside-down", json={"upside_down": False}).status_code == 400
 
 
@@ -205,7 +249,7 @@ def test_a_failed_mute_is_tried_again_while_the_ad_lasts(tmp_path):
 
 
 def test_songs_are_added_and_ordered_from_the_phone_page(tmp_path):
-    client = create_app(Controller(Config(), tmp_path, FakeCamera(), muting=False)).test_client()
+    client = create_app(Controller(Config(), tmp_path, FakeCamera())).test_client()
     files = {"songs": [(io.BytesIO(b"x"), "Zombie Nation.mp3"), (io.BytesIO(b"x"), "Kernkraft.flac")]}
     assert client.post("/api/music/upload", data=files).json["music"]["songs"] == ["Kernkraft.flac", "Zombie Nation.mp3"]
     assert client.post("/api/music/play-next", json={"name": "Zombie Nation.mp3"}).json["music"]["songs"][0] == "Zombie Nation.mp3"

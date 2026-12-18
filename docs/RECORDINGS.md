@@ -18,13 +18,20 @@ Each time after that, it's steps 1, 3, 4 and 5.
 
 The more recordings the better. Each one is more footage to test and train the detector on. Different networks (CBS, Fox, NBC, ESPN, NFL Network, Amazon), day and night games, and a few different camera spots help most. Each recording needs at least two ad breaks, so aim for 20 minutes or more.
 
-1. Make sure the ad muter is running (it starts on its own once [setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot) is done). To record without it muting anything, for example before muting is set up, run `systemctl --user stop admuter` and then `admuter record`.
-2. On the phone page, open **Test recordings**. The name is filled in from the date and time, like `clip-20261215-1036`. Tap **Start recording**. Ad muting pauses while it records.
-3. Play the game on the TV, live or recorded.
-4. Tap **Ad started** when an ad break starts and **Game back** when the game returns. These only need to be close, since you fix them on the PC in [step 4](#4-mark-the-ad-breaks-exactly).
-5. Tap **Stop and save recording**. Always stop it this way rather than unplugging the Pi.
+Recording is automatic. Once the ad muter is running ([setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot)) and ad muting is on, it starts a recording once it has seen the score bug for half of a minute, so turning it on during the pregame show records nothing yet. Ad muting keeps working while it records, and every switch it makes between game and ad is written into the recording's marks, so you only fix its mistakes in step 4.
 
-Recordings are saved on the Pi in `~/admuter-data/recordings/`: the video (`.mkv`) and the ad break marks (`.labels.csv`). An hour takes about 2 GB, and **Test recordings** shows how much space is left. Delete a recording there once it's on the PC and backed up.
+A recording stops when:
+
+- ad muting is turned off on the phone page (turning it back on waits for the game again and starts a new recording),
+- you tap **Stop recording** under **Test recordings** at the bottom of the phone page (it then waits until ad muting is turned off and back on before recording again),
+- no score bug has been seen for 20 minutes, after the game or with the TV off (it then records the next game by itself), or
+- the ad muter stops or the Pi turns off.
+
+**Start recording** under **Test recordings** starts one by hand.
+
+To stop recording by itself, run `admuter config set recording.auto_start false` on the Pi. `admuter config reset recording.auto_start` goes back to the default, which is on.
+
+Once the Pi has its upload key (step 2), each finished recording is uploaded to a private storage bucket on AWS and then deleted from the Pi, so a Pi at someone else's house can still send recordings. Without the key they stay in `~/admuter-data/recordings/` on the Pi. An hour takes about 2 GB, and **Test recordings** shows how much space is left. It doesn't start recording by itself with less than 4 GB free.
 
 ## 2. Set up the PC (once)
 
@@ -44,6 +51,15 @@ Recordings are saved on the Pi in `~/admuter-data/recordings/`: the video (`.mkv
    Next time, only `cd $HOME\sports-ad-muter` and `.venv\Scripts\activate` are needed.
 
 4. Install the AWS command line from <https://aws.amazon.com/cli/>, which the backup uses.
+5. Give the Pi its upload key, with the Pi turned on at your house. Sign in to AWS as yourself first:
+
+   ```
+   cd $HOME\sports-ad-muter
+   aws login
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup-pi-upload.ps1
+   ```
+
+   This makes an AWS user named `sports-ad-muter-pi` that can only add files to the `incoming` folder of the recordings bucket, so the Pi can't read, change or delete anything. It sends the Pi its key and restarts the ad muter. Run it again for a second Pi, or to replace the key.
 
 ## 3. Copy new recordings to the PC
 
@@ -57,17 +73,23 @@ aws login
 powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
 ```
 
-`aws login` can be skipped while you're still signed in. The script copies every recording on the Pi that isn't on the PC yet into `$HOME\admuter-data\recordings`, along with the Pi's learned score bugs. Then it backs them up to a private storage bucket on AWS (`sports-ad-muter-recordings`) and copies the marks and score bugs into this project's `data` folder. The first upload of a big recording takes a while.
+`aws login` can be skipped while you're still signed in. The script downloads every recording the Pi has uploaded into `$HOME\admuter-data\recordings`, along with the Pi's learned score bugs. Then it backs everything up in the bucket and copies the marks and score bugs into this project's `data` folder. It ends with a list like this:
 
-To copy just one recording without the backup, use `scp` with its name:
+```
+New recordings: clip-20261220-1302
+Need label review (2):
+  clip-20261215-1036
+  clip-20261220-1302
+Check them with: admuter labels
+```
+
+A recording needs review until you change one of its marks or press **Done reviewing** in step 4.
+
+To copy a recording straight from a Pi at your house instead, for example one that has no upload key yet, use `scp` with its name, then run `pull-recordings.ps1` to back it up:
 
 ```
 scp "${env:ADMUTER_PI}:admuter-data/recordings/clip-20261215-1036.*" $HOME\admuter-data\recordings\
 ```
-
-Run `pull-recordings.ps1` later so it gets backed up.
-
-Only copy a recording once it has been stopped. A copy made while it was still recording stays cut short: delete it on the PC and run the script again.
 
 ## 4. Mark the ad breaks exactly
 
@@ -75,7 +97,7 @@ Only copy a recording once it has been stopped. A copy made while it was still r
 admuter labels
 ```
 
-A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
+A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. Ones still needing review say **Needs review**. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
 
 The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
 
@@ -88,7 +110,7 @@ The bar under the video shows ad breaks in red, low-importance game in yellow an
 
 Mark booth shots and other game moments without a score bug as game, since it should learn those.
 
-**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
+**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back, and marks the recording as reviewed. When a recording's marks are all right as they are, press **Done reviewing** instead. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-data.ps1

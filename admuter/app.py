@@ -8,6 +8,7 @@ import signal
 import subprocess
 import threading
 import time
+from collections import deque
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -18,6 +19,7 @@ import numpy as np
 from .config import Config, StateStore
 from .decider import AD, GAME, PRESETS, Decider
 from .detector import Detector, Signals
+from .groups import RECOGNIZE_SCORE
 from .labels import EventLog
 from .learner import OverlayLearner
 from .music import MusicPlayer
@@ -26,6 +28,7 @@ from .scorebug import BugLibrary, directed_edges
 from .screen import ScreenTracker, draw_corners, order_corners, warp
 from .spotify import SpotifyPlayer
 from .sports import available_sports, load_sport
+from .upload import Uploader
 from .version import version
 
 log = logging.getLogger(__name__)
@@ -37,6 +40,10 @@ AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
 SAVE_TRUST_SECONDS = 60.0
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+GAME_SEEN_WINDOW = 60.0
+GAME_SEEN_SHARE = 0.5
+GAME_GONE_SECONDS = 20 * 60
+MIN_FREE_GB_TO_RECORD = 4.0
 
 
 def resident_mb() -> int:
@@ -100,7 +107,7 @@ class Actuator:
 
 
 class Controller:
-    def __init__(self, cfg: Config, data_dir: Path, camera, muting: bool = True, suggested_name: str = ""):
+    def __init__(self, cfg: Config, data_dir: Path, camera):
         self.cfg = cfg
         self.data_dir = data_dir
         self.camera = camera
@@ -110,7 +117,9 @@ class Controller:
         self.power_off_requested = False
         self.recordings_dir = data_dir / "recordings"
         self.recording: dict | None = None
-        self.suggested_name = suggested_name
+        self.auto_record_armed = cfg.recording.auto_start
+        self.bug_seen: deque[float] = deque()
+        self.uploader = Uploader(data_dir, lambda: self.recording["name"] if self.recording else None)
         self.message = ""
         self.version = version()
 
@@ -127,7 +136,7 @@ class Controller:
         self.trust_saved_at = 0.0
         self.turn_around_to: bool | None = None
         self.music = SpotifyPlayer(cfg.music, data_dir) if cfg.music.player == "spotify" else MusicPlayer(cfg.music, data_dir)
-        self.actuator = Actuator(cfg, data_dir, self.store, self.music) if muting else None
+        self.actuator = Actuator(cfg, data_dir, self.store, self.music)
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
         self.sport = load_sport(sport_key, self.data_dir)
@@ -135,17 +144,10 @@ class Controller:
         self.detector = Detector(self.sport, self.library)
         self.decider = Decider(self.sport, preset)
 
-    @property
-    def mode(self) -> str:
-        return "run" if self.actuator else "record"
-
-    def _muting_active(self) -> bool:
-        return self.store.state.enabled and self.recording is None
-
     def run(self) -> None:
         self.camera.start(self.store.state.upside_down)
-        if self.actuator:
-            self.actuator.start()
+        self.actuator.start()
+        self.uploader.start()
         period = 1.0 / self.cfg.camera.process_fps
         memory_logged = float("-inf")
         try:
@@ -164,8 +166,7 @@ class Controller:
         finally:
             if self.recording:
                 self.stop_recording()
-            if self.actuator:
-                self.actuator.close()
+            self.actuator.close()
             self.music.close()
             self.camera.stop()
 
@@ -176,6 +177,7 @@ class Controller:
             if self.corners is None and self.tracker.looked:
                 self.message = "Looking for the TV. Make sure the game is on, or set the corners by hand."
             if self.corners is None:
+                self._auto_record(False, now)
                 return
             flat = warp(frame, self.corners)
             self.latest_flat = flat
@@ -187,10 +189,31 @@ class Controller:
                 self.trust_saved_at = now
             previous = self.decider.state
             state = self.decider.update(signals)
-            if self.actuator:
-                self.actuator.request(state if self._muting_active() else GAME)
+            self.actuator.request(state if self.store.state.enabled else GAME)
             if state != previous:
                 log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
+                self._mark(state)
+            self._auto_record(signals.bug_score >= RECOGNIZE_SCORE, now)
+
+    def _mark(self, state: str) -> None:
+        if self.recording:
+            self.recording["events"].add(time.monotonic() - self.recording["started"], "ad_start" if state == AD else "game_back")
+
+    def _auto_record(self, bug_seen: bool, now: float) -> None:
+        if bug_seen:
+            self.bug_seen.append(now)
+        while self.bug_seen and self.bug_seen[0] < now - GAME_SEEN_WINDOW:
+            self.bug_seen.popleft()
+        if self.recording:
+            if bug_seen or self.recording["game_seen_at"] is None:
+                self.recording["game_seen_at"] = now
+            if now - self.recording["game_seen_at"] > GAME_GONE_SECONDS:
+                self.stop_recording()
+                self.auto_record_armed = self.cfg.recording.auto_start
+            return
+        game_on = len(self.bug_seen) >= GAME_SEEN_SHARE * GAME_SEEN_WINDOW * self.cfg.camera.process_fps
+        if self.auto_record_armed and self.store.state.enabled and game_on and self._free_gb() >= MIN_FREE_GB_TO_RECORD:
+            self.start_recording()
 
     def _learn_step(self, flat: np.ndarray, now: float) -> None:
         if not self.learning:
@@ -213,11 +236,9 @@ class Controller:
                 recording = {
                     "name": self.recording["name"],
                     "seconds": round(time.monotonic() - self.recording["started"], 1),
-                    "in_ad": self.recording["in_ad"],
                     "problem": self._recording_problem(),
                 }
             return {
-                "mode": self.mode,
                 "enabled": self.store.state.enabled,
                 "upside_down": self.store.state.upside_down if self.turn_around_to is None else self.turn_around_to,
                 "state": self.decider.state,
@@ -240,20 +261,29 @@ class Controller:
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
                 "recording": recording,
+                "auto_record": self.cfg.recording.auto_start,
+                "auto_record_armed": self.auto_record_armed,
+                "upload": self.uploader.status(),
                 "recordings": self.list_recordings(),
-                "suggested_name": self.suggested_name,
-                "free_gb": round(shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9, 1),
+                "free_gb": round(self._free_gb(), 1),
                 "music": self.music.status(),
                 "message": self.message,
                 "version": self.version,
             }
 
+    def _free_gb(self) -> float:
+        return shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9
+
     def set_enabled(self, enabled: bool) -> None:
         with self.lock:
             self.store.state.enabled = enabled
             self.store.save()
-            if self.actuator and not enabled:
-                self.actuator.request(GAME)
+            if enabled:
+                self.auto_record_armed = self.cfg.recording.auto_start
+                return
+            self.actuator.request(GAME)
+            if self.recording:
+                self.stop_recording()
 
     def set_preset(self, preset: str) -> None:
         with self.lock:
@@ -266,12 +296,12 @@ class Controller:
             self._load_sport(sport_key, self.decider.preset_name)
             self.store.state.sport = sport_key
             self.store.save()
-            if self.actuator:
-                self.actuator.request(GAME)
+            self.actuator.request(GAME)
 
     def override(self, label: str) -> None:
         with self.lock:
             now = time.monotonic()
+            previous = self.decider.state
             if label == "ad":
                 self.decider.force(AD, now, AD_BUTTON_HOLD)
                 self._note_bugs_during_ad()
@@ -279,8 +309,9 @@ class Controller:
                 self.decider.force(GAME, now, GAME_BUTTON_HOLD)
             else:
                 raise ValueError("label must be 'ad' or 'game'")
-            if self.actuator:
-                self.actuator.request(self.decider.state if self._muting_active() else GAME)
+            self.actuator.request(self.decider.state if self.store.state.enabled else GAME)
+            if self.decider.state != previous:
+                self._mark(self.decider.state)
             self._save_example(label)
 
     def _note_bugs_during_ad(self) -> None:
@@ -372,36 +403,26 @@ class Controller:
             self.learning = None
             self.message = "Stopped learning. Nothing was saved."
 
-    def mark(self, event: str) -> None:
+    def start_recording(self) -> None:
         with self.lock:
-            if not self.recording:
-                raise RuntimeError("Not recording")
-            if event not in ("ad_start", "game_back"):
-                raise ValueError("event must be ad_start or game_back")
-            self.recording["events"].add(time.monotonic() - self.recording["started"], event)
-            self.recording["in_ad"] = event == "ad_start"
-
-    def start_recording(self, name: str) -> None:
-        with self.lock:
-            name = name.strip()
             if self.recording:
                 raise RuntimeError(f"Already recording '{self.recording['name']}'")
-            if not RECORDING_NAME.match(name):
-                raise ValueError("Use letters, numbers, - and _ for the recording name, for example bengals-spot1")
+            name = datetime.now().strftime("clip-%Y%m%d-%H%M")
+            if list(self.recordings_dir.glob(f"{name}.*")):
+                name = datetime.now().strftime("clip-%Y%m%d-%H%M%S")
             path = self.recordings_dir / f"{name}.mkv"
-            if path.exists():
-                raise ValueError(f"A recording named {name} already exists")
             self.camera.start_recording(path)
             self.recording = {
                 "name": name,
                 "path": path,
                 "started": time.monotonic(),
                 "events": EventLog(path.with_suffix(".labels.csv")),
-                "in_ad": False,
+                "game_seen_at": None,
             }
-            if self.actuator:
-                self.actuator.request(GAME)
-            self.message = f"Recording '{name}'. Ad muting is paused until you stop."
+            self.auto_record_armed = False
+            if self.decider.state == AD:
+                self._mark(AD)
+            self.message = f"Recording '{name}'."
             log.info("Recording to %s", path)
 
     def stop_recording(self) -> None:
@@ -415,6 +436,7 @@ class Controller:
             if path.exists() and path.stat().st_size > MIN_VIDEO_BYTES:
                 self.message = f"Saved recording '{name}'."
                 log.info("Stopped recording %s", name)
+                self.uploader.upload_soon()
                 return
             path.with_suffix(".labels.csv").unlink(missing_ok=True)
             path.unlink(missing_ok=True)
@@ -436,6 +458,8 @@ class Controller:
         with self.lock:
             if self.recording and self.recording["name"] == name:
                 raise RuntimeError("Stop this recording before deleting it")
+            if self.uploader.uploading == name:
+                raise RuntimeError("This recording is uploading now")
             if not RECORDING_NAME.match(name) or not list(self.recordings_dir.glob(f"{name}.*")):
                 raise ValueError(f"No recording named '{name}'")
             for path in self.recordings_dir.glob(f"{name}.*"):

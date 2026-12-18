@@ -2,7 +2,7 @@
 
 Chris starts a Claude Code session in this repo on his PC and says: "Follow docs/prompts/test-newest-recording.md".
 
-Before that, he copies the recording from the Pi with `powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1` and checks its ad break marks in `admuter labels`.
+Before that, he downloads the Pi's uploaded recordings with `powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1` and checks its ad break marks in `admuter labels`.
 
 ## The task
 

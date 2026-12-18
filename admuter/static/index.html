@@ -48,18 +48,6 @@
   <div id="banner"><h1 id="state-title">Starting</h1><p id="state-reason"></p></div>
   <p id="message"></p>
 
-  <section class="panel" id="record-panel" hidden>
-    <h2 style="margin-top:0">Recording <span id="rec-name"></span></h2>
-    <p>Time: <b id="rec-time">0:00</b>. Tap when each ad break starts and when the game comes back.</p>
-    <div class="row">
-      <button class="big" id="mark-ad">Ad started</button>
-      <button class="big" id="mark-game">Game back</button>
-    </div>
-    <p id="rec-status"></p>
-    <p id="rec-problem" style="color:#e66;font-weight:bold" hidden></p>
-    <button id="stop-rec" style="width:100%">Stop and save recording</button>
-  </section>
-
   <section class="panel" id="run-panel">
     <div class="toggle"><b>Ad muting</b><button class="switch" id="enabled" aria-label="Ad muting on or off"></button></div>
     <div class="row" style="margin-top:14px">
@@ -147,11 +135,18 @@
 
   <section class="panel">
     <details id="recordings-details">
-      <summary>Test recordings</summary>
-      <p style="color:var(--muted)">Films the TV so the detector can be tested and tuned on a PC. Ad muting pauses while recording.</p>
-      <label for="rec-new-name">Recording name</label>
-      <input id="rec-new-name" placeholder="For example bengals-spot1">
-      <button class="primary" id="start-rec" style="margin-top:8px; width:100%">Start recording</button>
+      <summary>Test recordings<span id="rec-summary"></span></summary>
+      <p style="color:var(--muted)">Films the TV so the detector can be tested and tuned on a PC. Ad muting keeps working, and the ad breaks it detects are marked in the recording.</p>
+      <div id="rec-now" hidden>
+        <p>Recording <b id="rec-name"></b> for <b id="rec-time">0:00</b>.</p>
+        <p id="rec-problem" style="color:#e66;font-weight:bold" hidden></p>
+        <button id="stop-rec" style="width:100%">Stop recording</button>
+      </div>
+      <div id="rec-idle">
+        <p id="rec-auto" style="color:var(--muted)"></p>
+        <button id="start-rec" style="width:100%">Start recording</button>
+      </div>
+      <p id="upload-status" style="color:var(--muted)"></p>
       <p id="free-space" style="color:var(--muted)"></p>
       <div id="rec-items"></div>
     </details>
@@ -192,16 +187,7 @@ function fill(select, options, value) {
 function render(s) {
   status = s;
   const banner = $("banner");
-  const recording = s.recording !== null;
-  if (recording) {
-    banner.className = "";
-    $("state-title").textContent = "Recording test footage";
-    $("state-reason").textContent = "Ad muting is paused while recording";
-  } else if (s.mode === "record") {
-    banner.className = "";
-    $("state-title").textContent = "Ready to record";
-    $("state-reason").textContent = "Ad muting is off in recording mode. Start a recording under Test recordings.";
-  } else if (!s.enabled) {
+  if (!s.enabled) {
     banner.className = "";
     $("state-title").textContent = "Ad muting is off";
     $("state-reason").textContent = "Tap the switch to turn it back on";
@@ -211,22 +197,12 @@ function render(s) {
     $("state-reason").textContent = s.reason;
   }
   $("message").textContent = s.message || "";
-  $("run-panel").hidden = recording || s.mode === "record";
-  $("record-panel").hidden = !recording;
-  $("start-rec").disabled = recording;
-  if (!$("rec-new-name").value && document.activeElement !== $("rec-new-name")) $("rec-new-name").value = s.suggested_name || defaultName();
+  renderRecording(s);
   $("free-space").textContent = `${s.free_gb} GB free. An hour of recording takes about 2 GB.`;
   renderRecordings(s.recordings);
   renderMusic(s.music);
   $("enabled").classList.toggle("on", s.enabled);
   $("upside-down").classList.toggle("on", s.upside_down);
-  if (s.recording) {
-    $("rec-name").textContent = s.recording.name;
-    $("rec-time").textContent = fmt(s.recording.seconds);
-    $("rec-status").textContent = s.recording.in_ad ? "Marked as ad break" : "Marked as game";
-    $("rec-problem").hidden = !s.recording.problem;
-    $("rec-problem").textContent = s.recording.problem ? `Video problem: ${s.recording.problem}` : "";
-  }
   fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
   fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
   $("learn-bug").hidden = s.learning !== null;
@@ -249,9 +225,22 @@ function render(s) {
     <tr><td>Brightness</td><td>${Math.round(g.brightness)}</td></tr>` : "");
 }
 
-function defaultName() {
-  const d = new Date(), p = n => String(n).padStart(2, "0");
-  return `clip-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+function renderRecording(s) {
+  const r = s.recording;
+  $("rec-now").hidden = !r;
+  $("rec-idle").hidden = !!r;
+  $("rec-summary").textContent = r ? `: recording ${fmt(r.seconds)}` : "";
+  if (r) {
+    $("rec-name").textContent = r.name;
+    $("rec-time").textContent = fmt(r.seconds);
+    $("rec-problem").hidden = !r.problem;
+    $("rec-problem").textContent = r.problem ? `Video problem: ${r.problem}` : "";
+  }
+  $("rec-auto").textContent = !s.auto_record ? "" : !s.enabled ? "Starts by itself once ad muting is on and a game is on." :
+    s.auto_record_armed ? "Starts by itself once a game is on." : "Starts by itself again after ad muting is turned off and back on.";
+  const u = s.upload;
+  $("upload-status").textContent = !u.ready ? "Recordings stay on the Pi: no upload key is set up." :
+    u.uploading ? `Uploading ${u.uploading}…` : u.error || "Finished recordings upload by themselves and are then deleted from the Pi.";
 }
 
 let recKey = "";
@@ -269,9 +258,7 @@ $("rec-items").onclick = e => {
   const name = e.target.dataset.deleteRec;
   if (name && confirm(`Delete recording '${name}' and its ad break marks?`)) api("/api/record/delete", { name });
 };
-$("start-rec").onclick = async () => {
-  if (await api("/api/record/start", { name: $("rec-new-name").value })) $("rec-new-name").value = "";
-};
+$("start-rec").onclick = () => api("/api/record/start", {});
 
 const esc = text => text.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const title = name => name.replace(/\.[^.]+$/, "");
@@ -390,8 +377,6 @@ $("enabled").onclick = () => api("/api/enabled", { enabled: !status.enabled });
 $("upside-down").onclick = () => api("/api/upside-down", { upside_down: !status.upside_down });
 $("say-ad").onclick = () => api("/api/override", { label: "ad" });
 $("say-game").onclick = () => api("/api/override", { label: "game" });
-$("mark-ad").onclick = () => api("/api/mark", { event: "ad_start" });
-$("mark-game").onclick = () => api("/api/mark", { event: "game_back" });
 $("stop-rec").onclick = () => { if (confirm("Stop and save this recording?")) api("/api/record/stop", {}); };
 $("power-off").onclick = async () => {
   if (!confirm("Turn off the ad muter? To turn it back on, unplug it and plug it back in.")) return;

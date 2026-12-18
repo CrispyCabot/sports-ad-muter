@@ -43,6 +43,11 @@ class MusicConfig:
 
 
 @dataclass
+class RecordingConfig:
+    auto_start: bool = True
+
+
+@dataclass
 class WebConfig:
     port: int = 8080
 
@@ -54,6 +59,7 @@ class Config:
     detector: DetectorConfig = field(default_factory=DetectorConfig)
     mute: MuteConfig = field(default_factory=MuteConfig)
     music: MusicConfig = field(default_factory=MusicConfig)
+    recording: RecordingConfig = field(default_factory=RecordingConfig)
     web: WebConfig = field(default_factory=WebConfig)
 
 

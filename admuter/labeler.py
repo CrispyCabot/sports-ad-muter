@@ -45,7 +45,8 @@ class Labeler:
         for video in sorted(self.folder.glob("*.mkv")):
             labels = video.with_suffix(".labels.csv")
             breaks = sum(1 for line in labels.read_text().splitlines() if line.endswith(",ad_start")) if labels.exists() else 0
-            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks})
+            reviewed = video.with_name(f"{video.stem}.labels.orig.csv").exists()
+            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks, "reviewed": reviewed})
         return items
 
     def video(self, name: str) -> Path:
