@@ -40,7 +40,8 @@ Once the Pi has its upload key (step 2), each finished recording is uploaded to 
 3. In PowerShell:
 
    ```
-   cd $HOME
+   mkdir -Force $HOME\code\owned-apps\sports-ad-muter
+   cd $HOME\code\owned-apps\sports-ad-muter
    git clone https://github.com/CrispyCabot/sports-ad-muter.git
    cd sports-ad-muter
    py -m venv .venv
@@ -48,13 +49,13 @@ Once the Pi has its upload key (step 2), each finished recording is uploaded to 
    pip install -e ".[desktop]"
    ```
 
-   Next time, only `cd $HOME\sports-ad-muter` and `.venv\Scripts\activate` are needed.
+   Next time, only `cd $HOME\code\owned-apps\sports-ad-muter\sports-ad-muter` and `.venv\Scripts\activate` are needed.
 
 4. Install the AWS command line from <https://aws.amazon.com/cli/>, which the backup uses.
 5. Give the Pi its upload key, with the Pi turned on at your house. Sign in to AWS as yourself first:
 
    ```
-   cd $HOME\sports-ad-muter
+   cd $HOME\code\owned-apps\sports-ad-muter\sports-ad-muter
    aws login
    powershell -ExecutionPolicy Bypass -File .\scripts\setup-pi-upload.ps1
    ```
@@ -66,7 +67,7 @@ Once the Pi has its upload key (step 2), each finished recording is uploaded to 
 In PowerShell:
 
 ```
-cd $HOME\sports-ad-muter
+cd $HOME\code\owned-apps\sports-ad-muter\sports-ad-muter
 .venv\Scripts\activate
 git pull
 aws login
@@ -121,7 +122,7 @@ git push
 
 ## 5. Test the detector on them
 
-The usual way is to let Claude Code test it, tune the detector and retrain it. Start Claude Code in `$HOME\sports-ad-muter` and say:
+The usual way is to let Claude Code test it, tune the detector and retrain it. Start Claude Code in `$HOME\code\owned-apps\sports-ad-muter\sports-ad-muter` and say:
 
 ```
 Follow docs/prompts/test-newest-recording.md
