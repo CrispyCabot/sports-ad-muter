@@ -6,7 +6,7 @@ from pathlib import Path
 import av
 from flask import Flask, Response, jsonify, request, send_file
 
-from .labels import load_ad_breaks, load_minor_game, save_labels
+from .labels import is_verified, load_ad_breaks, load_minor_game, save_labels
 
 PREVIEW_DIR = ".label-previews"
 
@@ -45,8 +45,8 @@ class Labeler:
         for video in sorted(self.folder.glob("*.mkv")):
             labels = video.with_suffix(".labels.csv")
             breaks = sum(1 for line in labels.read_text().splitlines() if line.endswith(",ad_start")) if labels.exists() else 0
-            reviewed = video.with_name(f"{video.stem}.labels.orig.csv").exists()
-            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks, "reviewed": reviewed})
+            verified = labels.exists() and is_verified(labels)
+            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks, "verified": verified})
         return items
 
     def video(self, name: str) -> Path:
@@ -67,14 +67,15 @@ class Labeler:
         labels = self.video(name).with_suffix(".labels.csv")
         breaks, minor = ([load(labels, duration=duration) for load in (load_ad_breaks, load_minor_game)]
                          if labels.exists() else ([], []))
-        return {"name": name, "duration": duration, "breaks": breaks, "minor": minor}
+        verified = labels.exists() and is_verified(labels)
+        return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "verified": verified}
 
-    def save(self, name: str, breaks: list[list[float]], minor: list[list[float]]) -> None:
+    def save(self, name: str, breaks: list[list[float]], minor: list[list[float]], verified: bool) -> None:
         labels = self.video(name).with_suffix(".labels.csv")
         original = labels.with_name(f"{name}.labels.orig.csv")
         if labels.exists() and not original.exists():
             shutil.copy(labels, original)
-        save_labels(labels, breaks, minor)
+        save_labels(labels, breaks, minor, verified)
 
 
 def create_labeler_app(labeler: Labeler) -> Flask:
@@ -101,7 +102,7 @@ def create_labeler_app(labeler: Labeler) -> Flask:
     @app.put("/api/labels/<name>")
     def save(name):
         sent = request.get_json()
-        labeler.save(name, sent["breaks"], sent["minor"])
+        labeler.save(name, sent["breaks"], sent["minor"], sent["verified"])
         return jsonify(labeler.load(name))
 
     @app.get("/video/<name>")

@@ -74,17 +74,14 @@ aws login
 powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
 ```
 
-`aws login` can be skipped while you're still signed in. The script downloads every recording the Pi has uploaded into `$HOME\admuter-data\recordings`, along with the Pi's learned score bugs. Then it backs everything up in the bucket and copies the marks and score bugs into this project's `data` folder. It ends with a list like this:
+`aws login` can be skipped while you're still signed in. The script downloads every recording the Pi has uploaded into `$HOME\admuter-data\recordings`, along with the Pi's learned score bugs. Then it backs everything up in the bucket and copies the marks and score bugs into this project's `data` folder. It ends with a list like this, then opens the label editor from step 4 when any recording still needs verifying:
 
 ```
 New recordings: clip-20261220-1302
-Need label review (2):
-  clip-20261215-1036
+Need verifying (1):
   clip-20261220-1302
-Check them with: admuter labels
+Opening the label editor. Press Ctrl+C here when you're done.
 ```
-
-A recording needs review until you change one of its marks or press **Done reviewing** in step 4.
 
 To copy a recording straight from a Pi at your house instead, for example one that has no upload key yet, use `scp` with its name, then run `pull-recordings.ps1` to back it up:
 
@@ -98,7 +95,7 @@ scp "${env:ADMUTER_PI}:admuter-data/recordings/clip-20261215-1036.*" $HOME\admut
 admuter labels
 ```
 
-A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. Ones still needing review say **Needs review**. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
+A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. Ones whose marks you haven't verified yet say **Needs verification**. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
 
 The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `4` set the speed to 1x, 2x, 4x or 8x), and wherever a mark is wrong:
 
@@ -111,7 +108,7 @@ The bar under the video shows ad breaks in red, low-importance game in yellow an
 
 Mark booth shots and other game moments without a score bug as game, since it should learn those.
 
-**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back, and marks the recording as reviewed. When a recording's marks are all right as they are, press **Done reviewing** instead. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
+**Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. Once you've checked every mark in a recording, press **Mark verified**; that saves a `verified` row in its marks file, and the list stops showing it as needing verification. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\scripts\backup-data.ps1

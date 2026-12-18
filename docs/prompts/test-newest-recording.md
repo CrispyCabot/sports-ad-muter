@@ -2,12 +2,12 @@
 
 Chris starts a Claude Code session in this repo on his PC and says: "Follow docs/prompts/test-newest-recording.md".
 
-Before that, he downloads the Pi's uploaded recordings with `powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1` and checks its ad break marks in `admuter labels`.
+Before that, he downloads the Pi's uploaded recordings with `powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1` and checks and verifies its ad break marks in `admuter labels`.
 
 ## The task
 
 1. Read `CLAUDE.md` in this repo and `CLAUDE.md` in CrispyCabot/agent-rules first, and follow them.
-2. The newest recording is the last `clip-*.mkv` in `$HOME\admuter-data\recordings` when sorted by name, since names are `clip-YYYYMMDD-HHMM`. Say which one it is. If it has no `.labels.csv` next to it, stop and ask Chris to mark it in `admuter labels`.
+2. The newest recording is the last `clip-*.mkv` in `$HOME\admuter-data\recordings` when sorted by name, since names are `clip-YYYYMMDD-HHMM`. Say which one it is. If its `.labels.csv` has no `verified` row, stop and ask Chris to check its marks and press **Mark verified** in `admuter labels`.
 3. Ask Chris which network and game it is and anything he noticed while recording, unless he already said.
 4. Test it before training on it, so the result shows how the shipped detector does on footage it hasn't seen:
    - `admuter evaluate` with the shipped weights, both presets, with the Pi's score bugs (`tests/real/scorebugs`) and with score bugs learned at three or more `--learn-bug-at` times, since one learned score bug can look good by luck.

@@ -26,11 +26,15 @@ foreach ($name in $uploaded) {
 
 Write-Output ""
 if ($new) { Write-Output "New recordings: $($new -join ', ')" } else { Write-Output "No new recordings." }
-$review = Get-ChildItem $recordings -Filter *.mkv | Where-Object { -not (Test-Path (Join-Path $recordings "$($_.BaseName).labels.orig.csv")) } | ForEach-Object { $_.BaseName }
-if ($review) {
-    Write-Output "Need label review ($($review.Count)):"
-    $review | ForEach-Object { Write-Output "  $_" }
-    Write-Output "Check them with: admuter labels"
-} else {
-    Write-Output "Every recording's labels are reviewed."
+$unverified = Get-ChildItem $recordings -Filter *.mkv |
+    Where-Object { -not (Select-String -Path (Join-Path $recordings "$($_.BaseName).labels.csv") -Pattern ",verified" -Quiet) } |
+    ForEach-Object { $_.BaseName }
+if (-not $unverified) {
+    Write-Output "Every recording's marks are verified."
+    exit 0
 }
+Write-Output "Need verifying ($(@($unverified).Count)):"
+$unverified | ForEach-Object { Write-Output "  $_" }
+Write-Output "Opening the label editor. Press Ctrl+C here when you're done."
+if (-not $env:VIRTUAL_ENV) { & (Join-Path $PSScriptRoot "..\.venv\Scripts\Activate.ps1") }
+admuter labels
