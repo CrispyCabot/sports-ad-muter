@@ -62,6 +62,7 @@ def test_plays_in_order_and_always_pauses_when_the_game_returns(tmp_path, monkey
         player.set_volume(40)
         player.ad_started()
         player.ad_ended()
+        wait_until(lambda: player.status()["duration"] is not None)
         player.seek(30)
         status = player.status()
         assert (status["songs"], status["current"], status["playing"], status["volume"]) == (["a.wav", "c.wav", "b.wav"], "b.wav", False, 40)
