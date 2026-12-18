@@ -42,7 +42,7 @@ python -m venv .venv
 
 `tests/test_recordings.py` also checks every labeled recording in `~/admuter-data/recordings` against `tests/real/baseline.json` and `tests/real/moments.toml`, and is skipped where there are none. Save new results as the baseline with `pytest tests/test_recordings.py --update-baseline`. Retrain the picture weights after adding or relabeling recordings with `python scripts/train-picture.py`.
 
-Recordings live in the private S3 bucket `sports-ad-muter-recordings`; `data/` holds copies of the ad break marks and score bugs. The Pi uploads finished recordings to the bucket's `incoming/` folder (`scripts/setup-pi-upload.ps1` gives it a key that can only do that). `scripts/pull-recordings.ps1` downloads them, backs it all up and lists the recordings that need label review, and `scripts/backup-data.ps1` does only the backup. Both need `aws login`.
+Recordings live in the private S3 bucket `sports-ad-muter-recordings`; `data/` holds copies of the ad break marks and score bugs. The Pi uploads finished recordings to the bucket's `incoming/` folder (`scripts/setup-pi-upload.ps1` gives it a key that can only do that). The bucket and the Pi's user are this repo's AWS stack, in `infrastructure/`. `scripts/pull-recordings.ps1` downloads them, backs it all up and lists the recordings that need label review, and `scripts/backup-data.ps1` does only the backup. Both need `aws login`.
 
 The tests build synthetic "camera filming a TV" footage, so the whole pipeline runs without hardware. On the Pi, `scripts/install-pi.sh` installs OpenCV, NumPy, Flask and Picamera2 from apt and the package into a venv that sees them.
 

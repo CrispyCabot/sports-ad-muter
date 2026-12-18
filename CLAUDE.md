@@ -4,7 +4,7 @@ Also follow the global rules in CrispyCabot/agent-rules `CLAUDE.md`.
 
 ## What this is
 
-A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster, or over Wi-Fi on a Google TV, and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Nothing deploys from this repo; commits go straight to `main`.
+A Christmas gift device for a man cave: Raspberry Pi 4 (4GB) plus Camera Module 3 (standard lens) watching a 98 inch TCL TV with a sound bar, during football games. It mutes the TV through a BroadLink RM4C Mini IR blaster, or over Wi-Fi on a Google TV, and plays music on a speaker during ad breaks. Built to be tuned at the builder's house and then work at the recipient's house without recalibration. Commits go straight to `main`. The only thing that deploys is `infrastructure/` (its AWS stack), by GitHub Actions on a push to `main` that changes it; the Pi updates itself from `main`.
 
 First-time setup lives in `docs/SETUP.md` (only that), recording games and testing on the PC in `docs/RECORDINGS.md`, and moving it to another house in `docs/MOVING.md`; keep all three accurate whenever commands, settings, file locations or the phone page change.
 
@@ -29,7 +29,8 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 | `admuter/sports/` | Sport profiles (`football.toml`) and their loader |
 | `admuter/evaluate.py` | Offline scoring against labeled ad breaks, timeline CSV and PNG |
 | `admuter/labels.py` | Time parsing, label files, the event log that recordings write as the decision switches |
-| `admuter/upload.py`, `deploy/pi-upload-policy.json`, `scripts/setup-pi-upload.ps1` | `Uploader`: after each recording and at start, uploads every finished recording (video, then labels) and the score bugs to `s3://sports-ad-muter-recordings/incoming/`, then deletes the local video and labels. A failed upload is logged, shown on the phone page and tried again after the next recording or start. The key (`upload-key.json`) belongs to the IAM user `sports-ad-muter-pi`, made by the setup script outside the infrastructure stack, which can only put objects under `incoming/` |
+| `admuter/upload.py`, `scripts/setup-pi-upload.ps1` | `Uploader`: after each recording and at start, uploads every finished recording (video, then labels) and the score bugs to `s3://sports-ad-muter-recordings/incoming/`, then deletes the local video and labels. A failed upload is logged, shown on the phone page and tried again after the next recording or start. The key (`upload-key.json`) belongs to the IAM user `sports-ad-muter-pi` from the stack, which can only put objects under `incoming/`; the setup script makes the key and sends it to the Pi |
+| `infrastructure/`, `.github/workflows/deploy-infrastructure.yml` | CDK app: `SportsAdMuter` (the recordings bucket and the Pi's IAM user; moved here from CrispyCabot/chrisbridewell-infrastructure with the same stack name and construct ids, so the bucket was never replaced) and `SportsAdMuterBootstrap` (the GitHub deploy role, trusted only from `main` since the repo is public, deployed by hand). See `infrastructure/README.md` |
 | `admuter/labeler.py`, `admuter/static/labels.html` | `admuter labels`: PC page to play recordings and edit their ad break marks. Remuxes each `.mkv` to an MP4 in `recordings/.label-previews/` (PyAV, no re-encode, time shifted to start at 0 as OpenCV reads it) so browsers can play and seek it. Saves `time,event` rows (`ad_start`/`game_back`, and `minor_start`/`minor_end` for low-importance game, which `score` and the training skip) and keeps the first version as `<name>.labels.orig.csv`. |
 | `admuter/mute.py`, `admuter/music.py` | BroadLink and Google TV muting; `MusicPlayer`, the phone page's song list played through mpv over its JSON IPC socket |
 | `admuter/spotify.py` | `SpotifyPlayer`, the optional Spotify Connect speaker (go-librespot) with the same controls |
@@ -72,7 +73,7 @@ Recordings are `.mkv` (survives an unclean stop better than mp4) with wall-clock
 
 After new recordings, relabeling or learning score bugs, run `scripts/pull-recordings.ps1` (or `scripts/backup-data.ps1` when nothing new was uploaded), then commit `data/`. This is part of every task that adds or changes admuter data, so nothing exists only on the PC or the Pi.
 
-- The videos go to the private S3 bucket `sports-ad-muter-recordings`, never into this repo: it is public, they show the inside of a home and NFL broadcasts, and the Pi clones it. The bucket is the `SportsAdMuter` stack in CrispyCabot/chrisbridewell-infrastructure, tagged `project: sports-ad-muter`. It keeps replaced and deleted files for 30 days.
+- The videos go to the private S3 bucket `sports-ad-muter-recordings`, never into this repo: it is public, they show the inside of a home and NFL broadcasts, and the Pi clones it. The bucket is in this repo's `SportsAdMuter` stack (`infrastructure/`), tagged `project: sports-ad-muter`. It keeps replaced and deleted files for 30 days.
 - Uploading needs `aws login` on the PC. Deleting a recording locally leaves it in S3.
 - `googletv-key.pem`, `googletv-cert.pem`, `upload-key.json`, `config.toml` and `state.json` are never backed up here, since the key lets anyone on the network control the TV.
 - To restore on a new PC: `aws s3 sync s3://sports-ad-muter-recordings $HOME\admuter-data`.

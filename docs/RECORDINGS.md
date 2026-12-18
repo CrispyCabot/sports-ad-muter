@@ -52,7 +52,7 @@ Once the Pi has its upload key (step 2), each finished recording is uploaded to 
    Next time, only `cd $HOME\code\owned-apps\sports-ad-muter\sports-ad-muter` and `.venv\Scripts\activate` are needed.
 
 4. Install the AWS command line from <https://aws.amazon.com/cli/>, which the backup uses.
-5. Give the Pi its upload key, with the Pi turned on at your house. Sign in to AWS as yourself first:
+5. Give the Pi its upload key, with the Pi turned on at your house. This needs the ad muter's AWS stack, which is set up once with the steps in [infrastructure/README.md](../infrastructure/README.md). Sign in to AWS as yourself first:
 
    ```
    cd $HOME\code\owned-apps\sports-ad-muter\sports-ad-muter
@@ -60,7 +60,7 @@ Once the Pi has its upload key (step 2), each finished recording is uploaded to 
    powershell -ExecutionPolicy Bypass -File .\scripts\setup-pi-upload.ps1
    ```
 
-   This makes an AWS user named `sports-ad-muter-pi` that can only add files to the `incoming` folder of the recordings bucket, so the Pi can't read, change or delete anything. It sends the Pi its key and restarts the ad muter. Run it again for a second Pi, or to replace the key.
+   This makes a key for the AWS user `sports-ad-muter-pi`, which can only add files to the `incoming` folder of the recordings bucket, so the Pi can't read, change or delete anything. It sends the Pi its key and restarts the ad muter. Run it again for a second Pi, or to replace the key.
 
 ## 3. Copy new recordings to the PC
 
