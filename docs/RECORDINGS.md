@@ -97,7 +97,7 @@ admuter labels
 
 A page opens in your browser with every recording in `$HOME\admuter-data\recordings` listed down the side. Ones whose marks you haven't verified yet say **Needs verification**. The list updates by itself when the copy script brings new ones, and a click (or the up and down arrow keys) switches recordings. The first time you open a recording it takes a few seconds to get it ready to play.
 
-The bar under the video shows ad breaks in red, low-importance game in yellow and the rest of the game in green. Play the video (keys `1` to `5` set the speed to 1x, 2x, 4x, 8x or 16x), and wherever a mark is wrong:
+The bar under the video shows ad breaks in red, low-importance game in yellow, the halftime show in purple and the rest of the game in green. Play the video (keys `1` to `5` set the speed to 1x, 2x, 4x, 8x or 16x), and wherever a mark is wrong:
 
 - **A:** the ad starts here. Inside a break it moves that break's start; in the game it adds a break up to the next mark, or the end. If that next mark is an ad starting, the two become one break. Press G where it ends.
 - **L:** low-importance game ends here. In the game it adds a section from the last mark before here (the end of a break or a low-importance section) up to here, joined into one if it was low-importance game. If it should start later, go to where it starts and press L again: inside a low-importance section, L moves its start. Pressed inside a break, it ends the break there and makes the rest of it low-importance game.
