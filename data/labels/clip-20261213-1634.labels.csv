@@ -1,12 +1,14 @@
 time,event
 0:00.0,verified
+7:19.1,minor_start
+7:23.5,minor_end
 7:23.6,ad_start
 9:25.2,game_back
 14:03.8,ad_start
-16:20.5,game_back
+16:20.3,game_back
 16:57.6,minor_start
 17:17.7,minor_end
-25:12.7,ad_start
+25:12.4,ad_start
 27:13.9,game_back
 27:13.9,minor_start
 27:38.0,minor_end

@@ -1,7 +1,9 @@
 time,event
 0:00.0,verified
 9:52.3,ad_start
-12:23.7,game_back
+12:07.5,game_back
+12:07.5,minor_start
+12:23.7,minor_end
 18:20.7,ad_start
 20:35.8,game_back
 22:14.5,ad_start

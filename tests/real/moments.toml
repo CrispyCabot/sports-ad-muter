@@ -461,7 +461,6 @@ end = "47:12"
 expect = "game"
 within = 3
 what = "coaches' close-ups after the break"
-open = true
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -479,7 +478,6 @@ end = "54:07"
 expect = "game"
 within = 3
 what = "coaches with division standings after the break"
-open = true
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -497,7 +495,6 @@ end = "63:28"
 expect = "game"
 within = 0
 what = "players leaving the field at halftime"
-open = true
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -507,3 +504,51 @@ expect = "ad"
 within = 0
 what = "veterans in a stadium in an insurance ad"
 open = true
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "0:55"
+end = "1:08"
+expect = "game"
+within = 0
+what = "full-screen player card"
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "4:38"
+end = "4:47"
+expect = "ad"
+within = 0
+what = "sunny garden in a medicine ad"
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "8:26"
+end = "9:10"
+expect = "game"
+within = 0
+what = "full-screen stats"
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "11:14"
+end = "11:34"
+expect = "game"
+within = 0
+what = "replay without a score bug"
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "19:14"
+end = "19:42"
+expect = "game"
+within = 0
+what = "player interview on the field at night"
+
+[[moment]]
+recording = "clip-20261218-1744"
+start = "20:28"
+end = "20:35"
+expect = "game"
+within = 0
+what = "marching band in the stands"
