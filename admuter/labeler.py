@@ -17,8 +17,8 @@ from flask import Flask, Response, jsonify, request, send_file
 from . import follow, screen
 from .camera import video_frames
 from .evaluate import TRAINING_FPS, TRAINING_REFIND_MINUTES, tv_frames
-from .labels import (CornerFix, is_verified, load_ad_breaks, load_corner_fixes, load_halftime, load_minor_game,
-                     load_skipped, save_corner_fixes, save_labels)
+from .labels import (NETWORKS, CornerFix, is_verified, load_ad_breaks, load_corner_fixes, load_halftime, load_minor_game,
+                     load_network, load_skipped, save_corner_fixes, save_labels)
 
 PREVIEW_DIR = ".label-previews"
 REPO = Path(__file__).resolve().parent.parent
@@ -98,7 +98,8 @@ class Labeler:
             labels = video.with_suffix(".labels.csv")
             breaks = sum(1 for line in labels.read_text().splitlines() if line.endswith(",ad_start")) if labels.exists() else 0
             verified = labels.exists() and is_verified(labels)
-            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks, "verified": verified})
+            items.append({"name": video.stem, "size_mb": round(video.stat().st_size / 1e6), "ad_breaks": breaks, "verified": verified,
+                          "network": load_network(labels) if labels.exists() else None})
         return items
 
     def video(self, name: str) -> Path:
@@ -122,7 +123,8 @@ class Labeler:
                                             if labels.exists() else ([], [], [], []))
         verified = labels.exists() and is_verified(labels)
         return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "halftime": halftime,
-                "skipped": skipped, "fixes": self.corner_fixes(name), "verified": verified}
+                "skipped": skipped, "fixes": self.corner_fixes(name), "verified": verified,
+                "network": load_network(labels) if labels.exists() else None}
 
     def corner_fixes(self, name: str) -> list[CornerFix]:
         return load_corner_fixes(self.video(name).with_suffix(".corners.json"))
@@ -192,12 +194,12 @@ class Labeler:
         forget_recording(self.repo, name)
 
     def save(self, name: str, breaks: list[list[float]], minor: list[list[float]], halftime: list[list[float]],
-             skipped: list[list[float]], verified: bool) -> None:
+             skipped: list[list[float]], verified: bool, network: str | None) -> None:
         labels = self.video(name).with_suffix(".labels.csv")
         original = labels.with_name(f"{name}.labels.orig.csv")
         if labels.exists() and not original.exists():
             shutil.copy(labels, original)
-        save_labels(labels, breaks, minor, halftime, skipped, verified)
+        save_labels(labels, breaks, minor, halftime, skipped, verified, network)
 
 
 def create_labeler_app(labeler: Labeler) -> Flask:
@@ -217,6 +219,10 @@ def create_labeler_app(labeler: Labeler) -> Flask:
     def videos():
         return jsonify(labeler.videos())
 
+    @app.get("/api/networks")
+    def networks():
+        return jsonify([{"id": key, "name": name} for key, name in NETWORKS.items()])
+
     @app.get("/api/labels/<name>")
     def load(name):
         return jsonify(labeler.load(name))
@@ -224,7 +230,8 @@ def create_labeler_app(labeler: Labeler) -> Flask:
     @app.put("/api/labels/<name>")
     def save(name):
         sent = request.get_json()
-        labeler.save(name, sent["breaks"], sent["minor"], sent["halftime"], sent["skipped"], sent["verified"])
+        labeler.save(name, sent["breaks"], sent["minor"], sent["halftime"], sent["skipped"], sent["verified"],
+                     sent["network"])
         return jsonify(labeler.load(name))
 
     @app.get("/api/screen/<name>")

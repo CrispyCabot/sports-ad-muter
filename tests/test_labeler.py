@@ -37,18 +37,20 @@ def test_preview_starts_at_zero_and_labels_round_trip(tmp_path):
     with av.open(str(tmp_path / ".label-previews" / "clip-a.mp4")) as preview:
         assert next(preview.demux(preview.streams.video[0])).pts == 0
 
-    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]], "minor": [[1.5, 2.0]], "halftime": [[3.0, 3.5]], "skipped": [[3.5, 3.8]], "verified": False}).get_json()
+    saved = client.put("/api/labels/clip-a", json={"breaks": [[2.5, 3.0], [0.5, 1.5]], "minor": [[1.5, 2.0]], "halftime": [[3.0, 3.5]], "skipped": [[3.5, 3.8]], "verified": False, "network": "cbs"}).get_json()
     assert saved["breaks"] == [[0.5, 1.5], [2.5, 3.0]] and saved["minor"] == [[1.5, 2.0]] and saved["halftime"] == [[3.0, 3.5]]
     assert saved["skipped"] == [[3.5, 3.8]]
+    assert loaded["network"] is None and saved["network"] == "cbs"
     assert load_ignored(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0), (3.0, 3.5), (3.5, 3.8)]
     assert load_skipped(tmp_path / "clip-a.labels.csv") == [(3.5, 3.8)]
     assert load_minor_game(tmp_path / "clip-a.labels.csv") == [(1.5, 2.0)]
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
     assert not client.get("/api/videos").get_json()[0]["verified"]
-    verified = client.put("/api/labels/clip-a", json={"breaks": [[0.5, 1.5]], "minor": [], "halftime": [], "skipped": [], "verified": True}).get_json()
+    verified = client.put("/api/labels/clip-a", json={"breaks": [[0.5, 1.5]], "minor": [], "halftime": [], "skipped": [], "verified": True, "network": "fox"}).get_json()
+    assert verified["network"] == "fox" and client.get("/api/videos").get_json()[0]["network"] == "fox"
     assert verified["verified"] and verified["breaks"] == [[0.5, 1.5]]
     assert client.get("/api/videos").get_json()[0]["verified"]
-    client.put("/api/labels/clip-a", json={"breaks": [], "minor": [], "halftime": [], "skipped": [], "verified": False})
+    client.put("/api/labels/clip-a", json={"breaks": [], "minor": [], "halftime": [], "skipped": [], "verified": False, "network": None})
     assert load_ad_breaks(tmp_path / "clip-a.labels.orig.csv") == [(1.0, 2.0)]
 
     response = client.get("/video/clip-a", headers={"Range": "bytes=0-99"})

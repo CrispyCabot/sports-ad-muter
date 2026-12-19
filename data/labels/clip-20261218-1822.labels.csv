@@ -1,5 +1,6 @@
 time,event
 0:00.0,verified
+0:00.0,network:cbs
 3:12.2,ad_start
 5:13.7,game_back
 5:13.7,minor_start

@@ -19,7 +19,7 @@ import numpy as np
 from .config import Config, StateStore
 from .decider import AD, BUG_RAMP, GAME, PRESETS, Decider
 from .detector import Detector, Signals
-from .labels import EventLog
+from .labels import NETWORK_EVENT, EventLog, network_of
 from .learner import OverlayLearner
 from .music import MusicPlayer
 from .mute import make_muter
@@ -443,6 +443,9 @@ class Controller:
             if not self.recording:
                 raise RuntimeError("Not recording")
             problem = self._recording_problem(saving=True)
+            network = network_of(self.detector.groups.group or "")
+            if network:
+                self.recording["events"].add(0, f"{NETWORK_EVENT}{network}")
             self.camera.stop_recording()
             path, name = self.recording["path"], self.recording["name"]
             self.recording = None

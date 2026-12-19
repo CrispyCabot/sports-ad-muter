@@ -40,6 +40,7 @@
   #saved { color: #9aa; }
   button { background: #2b2f36; color: #e8e8e8; border: 1px solid #444; border-radius: 5px; padding: 5px 10px; cursor: pointer; }
   button.on { background: #2d4a7a; }
+  select { background: #2b2f36; color: #e8e8e8; border: 1px solid #444; border-radius: 5px; padding: 5px; }
   table { border-collapse: collapse; margin-top: 10px; }
   td { padding: 4px 8px; font-variant-numeric: tabular-nums; }
   tr.here { background: #33373e; }
@@ -60,6 +61,7 @@
     <span id="where"></span>
     <span id="speeds"></span>
     <span id="saved"></span>
+    <label>Network <select id="network"><option value="">Not set</option></select></label>
     <button id="verified">Mark verified</button>
     <button id="delete">Delete recording</button>
   </div>
@@ -85,6 +87,7 @@
     Labels never overlap: the label you add or change wins, so anything it now covers is deleted and anything it partly covers is trimmed.<br>
     Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.<br>
     <b>TV finding:</b> the outline on the video is where training finds the TV (green), or corners set by hand (blue). The bar under the timeline shows where the TV wasn't found (red) and where the corners moved (orange). Pause to see the flattened TV picture the detector reads, and check the score bug isn't cut off. If the outline is wrong, pause where it goes wrong and press <b>Set TV corners from here</b>, then click the TV's four corners; they follow the camera like corners set on the phone page. <b>Find the TV automatically from here</b> goes back to finding it. Training, the regression tests and evaluate use these corners too. <kbd>Esc</kbd> cancels clicking corners.<br>
+    <b>Network</b> is the one whose score bug the Pi recognized while recording. Change it if it is wrong, for example when a game is replayed on another network.<br>
     <b>Mark verified</b> once you've checked every mark in a recording; the list shows which still need it.<br>
     <b>Delete recording</b> removes it from this PC, the repo's label backups and regression tests, and S3 at the next backup. The shipped picture weights still include it until they're retrained.
   </div>
@@ -92,7 +95,7 @@
 <script>
 const SPEEDS = [1, 2, 4, 8, 16];
 const video = document.getElementById("video");
-let videos = [], current = null, undoStack = [], speed = 1, track = null, picking = null, flatTimer = null;
+let networks = {}, videos = [], current = null, undoStack = [], speed = 1, track = null, picking = null, flatTimer = null;
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 const now = () => video.currentTime;
@@ -104,14 +107,14 @@ async function loadLibrary() {
   videos = await (await fetch("/api/videos")).json();
   document.getElementById("items").innerHTML = videos.map(v =>
     `<div class="item ${current && v.name === current.name ? "current" : ""}" data-name="${v.name}">${v.name}` +
-    `<small>${v.ad_breaks} ad breaks · ${v.size_mb} MB</small>${v.verified ? "" : `<small class="unverified">Needs verification</small>`}</div>`).join("") || "<p>No recordings in the folder yet.</p>";
+    `<small>${v.network ? networks[v.network] : "Network not set"} · ${v.ad_breaks} ad breaks · ${v.size_mb} MB</small>${v.verified ? "" : `<small class="unverified">Needs verification</small>`}</div>`).join("") || "<p>No recordings in the folder yet.</p>";
   document.querySelectorAll(".item").forEach(el => el.onclick = () => openVideo(el.dataset.name));
 }
 
 async function openVideo(name) {
   document.getElementById("title").textContent = `${name} (getting the video ready…)`;
-  const { breaks, minor, halftime, skipped, fixes, duration, verified } = await (await fetch(`/api/labels/${name}`)).json();
-  current = { name, duration, verified, fixes, sections: normalize([
+  const { breaks, minor, halftime, skipped, fixes, duration, verified, network } = await (await fetch(`/api/labels/${name}`)).json();
+  current = { name, duration, verified, network, fixes, sections: normalize([
     ...breaks.map(b => [...b, "ad"]), ...minor.map(m => [...m, "minor"]), ...halftime.map(h => [...h, "halftime"]),
     ...skipped.map(k => [...k, "skipped"]),
   ]) };
@@ -162,7 +165,7 @@ async function save(sections) {
   const response = await fetch(`/api/labels/${current.name}`, {
     method: "PUT", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({breaks: ofKind("ad"), minor: ofKind("minor"), halftime: ofKind("halftime"), skipped: ofKind("skipped"),
-                          verified: current.verified}),
+                          verified: current.verified, network: current.network}),
   });
   document.getElementById("saved").textContent = response.ok ? "Saved" : "Not saved";
   loadLibrary();
@@ -214,6 +217,7 @@ function setEdge(i, edge) {
 }
 
 function render() {
+  document.getElementById("network").value = current.network || "";
   const verified = document.getElementById("verified");
   verified.classList.toggle("on", current.verified);
   verified.textContent = current.verified ? "Verified" : "Mark verified";
@@ -468,9 +472,24 @@ document.getElementById("verified").onclick = () => {
   save(current.sections);
 };
 
+document.getElementById("network").onchange = event => {
+  event.target.blur();
+  if (!current) return;
+  current.network = event.target.value || null;
+  save(current.sections);
+};
+
+async function start() {
+  for (const { id, name } of await (await fetch("/api/networks")).json()) {
+    networks[id] = name;
+    document.getElementById("network").add(new Option(name, id));
+  }
+  loadLibrary();
+  setInterval(loadLibrary, 5000);
+}
+
 setSpeed(1);
-loadLibrary();
-setInterval(loadLibrary, 5000);
+start();
 </script>
 </body>
 </html>

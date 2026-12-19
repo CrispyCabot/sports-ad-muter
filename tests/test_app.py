@@ -3,6 +3,7 @@ import time
 
 from admuter import app, logos
 from admuter.app import Actuator, Controller
+from admuter.labels import load_network
 from admuter.config import Config, StateStore
 from admuter.decider import AD, GAME
 from admuter.learner import OverlayLearner
@@ -120,6 +121,16 @@ def test_recordings_from_phone_page_are_marked_by_detection(tmp_path):
     assert lines[0] == "time,event" and lines[1].endswith("ad_start") and lines[2].endswith("game_back")
     assert client.post("/api/record/delete", json={"name": name}).json["recordings"] == []
     assert not list((tmp_path / "recordings").iterdir())
+
+
+def test_recording_is_marked_with_the_recognized_network(tmp_path):
+    controller = Controller(Config(), tmp_path, recording_camera())
+    controller.start_recording()
+    name = controller.recording["name"]
+    (tmp_path / "recordings" / f"{name}.mkv").write_bytes(b"v" * 20_000)
+    controller.detector.groups.group = "altfox"
+    controller.stop_recording()
+    assert load_network(tmp_path / "recordings" / f"{name}.labels.csv") == "fox"
 
 
 def test_recording_starts_once_the_game_is_on_and_keeps_going_when_ad_muting_is_off(tmp_path, monkeypatch):

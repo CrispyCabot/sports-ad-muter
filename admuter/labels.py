@@ -28,6 +28,8 @@ MINOR_EVENTS = ("minor_start", "minor_end")
 HALFTIME_EVENTS = ("halftime_start", "halftime_end")
 SKIPPED_EVENTS = ("skip_start", "skip_end")
 VERIFIED_EVENT = "verified"
+NETWORK_EVENT = "network:"
+NETWORKS = {"cbs": "CBS", "espn": "ESPN", "fox": "Fox", "nbc": "NBC", "abc": "ABC", "nflnetwork": "NFL Network", "prime": "Prime Video"}
 
 CornerFix = tuple[float, list[list[float]] | None]
 
@@ -80,6 +82,18 @@ def is_verified(path: Path) -> bool:
         return any(row["event"] == VERIFIED_EVENT for row in csv.DictReader(handle))
 
 
+def load_network(path: Path) -> str | None:
+    """The network a recording is marked as, a key of NETWORKS."""
+    with path.open(newline="") as handle:
+        return next((row["event"].removeprefix(NETWORK_EVENT) for row in csv.DictReader(handle)
+                     if row["event"].startswith(NETWORK_EVENT)), None)
+
+
+def network_of(group: str) -> str | None:
+    """The network in a score bug group's name: "fox" for "altfox"."""
+    return next((network for network in NETWORKS if network in group), None)
+
+
 def load_corner_fixes(path: Path) -> list[CornerFix]:
     """TV corners set by hand from each time on; None there goes back to finding the TV automatically."""
     if not path.exists():
@@ -106,12 +120,15 @@ def clock(seconds: float) -> str:
 
 
 def save_labels(path: Path, breaks: list[tuple[float, float]], minor: list[tuple[float, float]],
-                halftime: list[tuple[float, float]], skipped: list[tuple[float, float]], verified: bool) -> None:
+                halftime: list[tuple[float, float]], skipped: list[tuple[float, float]], verified: bool,
+                network: str | None) -> None:
     """Writes time,event rows like the record page."""
     kinds = ((breaks, AD_EVENTS), (minor, MINOR_EVENTS), (halftime, HALFTIME_EVENTS), (skipped, SKIPPED_EVENTS))
     rows = [(t, event) for stretches, events in kinds
             for stretch in stretches for t, event in zip(stretch, events)]
     rows.sort(key=lambda row: row[0])
+    if network:
+        rows.insert(0, (0.0, f"{NETWORK_EVENT}{network}"))
     if verified:
         rows.insert(0, (0.0, VERIFIED_EVENT))
     path.write_text("".join(f"{line}\n" for line in ["time,event", *(f"{clock(t)},{event}" for t, event in rows)]))
