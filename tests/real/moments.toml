@@ -552,3 +552,153 @@ end = "20:35"
 expect = "game"
 within = 0
 what = "marching band in the stands"
+
+[[moment]]
+recording = "clip-20261215-1036"
+start = "63:46"
+end = "63:51"
+expect = "game"
+within = 0
+what = "players in the tunnel between a sponsor and the break"
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "0:22"
+end = "0:28"
+expect = "game"
+within = 0
+what = "fumble at the sideline, then close-ups"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "2:36"
+end = "2:45"
+expect = "game"
+within = 0
+what = "replay without a score bug"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "8:33"
+end = "8:41"
+expect = "game"
+within = 0
+what = "replays without a score bug"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "10:39"
+end = "10:48"
+expect = "game"
+within = 0
+what = "helmet close-ups in a replay"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "14:28"
+end = "14:47"
+expect = "game"
+within = 0
+what = "team stats beside a huddle"
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "16:18"
+end = "16:23"
+expect = "game"
+within = 0
+what = "split-screen replay"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "24:16"
+end = "24:19.5"
+expect = "game"
+within = 0
+what = "player close-up before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "38:56"
+end = "39:10"
+expect = "game"
+within = 0
+what = "full-screen player comparison"
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "39:59"
+end = "40:06"
+expect = "game"
+within = 0
+what = "sideline from afar"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "40:41"
+end = "40:49"
+expect = "game"
+within = 0
+what = "replay without a score bug"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "44:00"
+end = "44:05"
+expect = "game"
+within = 0
+what = "dark close-up before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "47:26"
+end = "47:33"
+expect = "game"
+within = 0
+what = "pile of players in a replay"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "56:50"
+end = "57:00"
+expect = "game"
+within = 0
+what = "replays without a score bug"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "57:55"
+end = "58:01"
+expect = "game"
+within = 0
+what = "replay of a run"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "58:52"
+end = "59:12"
+expect = "game"
+within = 0
+what = "replays and sideline close-ups"
+open = true
+
+[[moment]]
+recording = "clip-20261218-1822"
+start = "62:29"
+end = "62:36"
+expect = "game"
+within = 0
+what = "replay, then a team graphic"
+open = true
