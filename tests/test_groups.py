@@ -24,6 +24,7 @@ def watch(picker, templates, showing, start, looks):
 
 def test_the_group_is_the_name_the_overlay_was_learned_under():
     assert [group_of(n) for n in NAMES] == ["cbs", "cbs", "fox", "fox", "fox", "nbc"]
+    assert group_of("cbs2") == "cbs"
     assert group_of("sunday-night") == "sunday-night"
 
 

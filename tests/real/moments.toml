@@ -380,7 +380,6 @@ end = "19:53"
 expect = "game"
 within = 0
 what = "sponsor graphic before a play"
-open = "pi"
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -690,3 +689,152 @@ end = "62:36"
 expect = "game"
 within = 0
 what = "replay, then a team graphic"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "8:18"
+end = "8:43"
+expect = "game"
+within = 0
+what = "coach interview at the sideline"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "22:20"
+end = "22:29"
+expect = "game"
+within = 0
+what = "team graphic before the break"
+open = true
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "27:46"
+end = "28:02"
+expect = "game"
+within = 0
+what = "replays without a score bug"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "32:13"
+end = "33:02"
+expect = "game"
+within = 0
+what = "replays without a score bug, then a replay from above"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "39:19"
+end = "40:02"
+expect = "game"
+within = 0
+what = "plays with a score bug in strong shadow"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "41:30"
+end = "41:57"
+expect = "game"
+within = 0
+what = "player close-ups without a score bug"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "42:18"
+end = "42:42"
+expect = "game"
+within = 0
+what = "replays of a run"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "44:54"
+end = "45:04.5"
+expect = "game"
+within = 0
+what = "replay from above"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "49:49"
+end = "49:57"
+expect = "ad"
+within = 0
+what = "search ad with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "56:42"
+end = "56:54"
+expect = "ad"
+within = 0
+what = "promo for a college game with football footage"
+open = true
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "62:38"
+end = "62:52"
+expect = "ad"
+within = 0
+what = "medicine ad with basketball players"
+open = true
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "64:36"
+end = "64:47"
+expect = "ad"
+within = 0
+what = "college football show promo"
+open = true
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "70:59"
+end = "71:05.5"
+expect = "game"
+within = 0
+what = "sponsored split screen"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "73:00"
+end = "73:12"
+expect = "game"
+within = 0
+what = "replays from field level"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "75:52"
+end = "75:56"
+expect = "game"
+within = 0
+what = "close-up replay"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "76:27"
+end = "76:47"
+expect = "game"
+within = 0
+what = "replays and close-ups without a score bug"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "81:44"
+end = "81:56"
+expect = "game"
+within = 0
+what = "replay in strong shadow"
+
+[[moment]]
+recording = "clip-20261218-2141"
+start = "82:36"
+end = "82:53"
+expect = "game"
+within = 0
+what = "touchdown replays"

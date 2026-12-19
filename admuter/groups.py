@@ -12,8 +12,8 @@ MISSING_SECONDS = 10.0
 
 
 def group_of(name: str) -> str:
-    """The name a score bug was learned under: "fox" for "fox-2"."""
-    return re.sub(r"-\d+$", "", name)
+    """The network a score bug belongs to: "fox" for "fox-2" and "fox2"."""
+    return re.sub(r"(?<=\D)-?\d+$", "", name)
 
 
 class GroupPicker:

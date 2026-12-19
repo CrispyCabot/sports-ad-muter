@@ -26,6 +26,8 @@ from admuter.screen import warp  # noqa: E402
 from admuter.training import fit  # noqa: E402
 
 ALTERED_COPIES = 2
+# Training on these made held-out results on other recordings worse; the numbers are in CLAUDE.md.
+LEFT_OUT = {"clip-20261218-2141"}
 
 
 def altered(flat: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -87,7 +89,7 @@ def train(sets: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
 
 
 def main() -> None:
-    names = recordings.labeled_recordings()
+    names = [name for name in recordings.labeled_recordings() if name not in LEFT_OUT]
     unread = [name for name in names if not features_path(name).exists()]
     with ProcessPoolExecutor(max_workers=4) as pool:
         list(pool.map(read_features, unread))
@@ -96,7 +98,7 @@ def main() -> None:
         np.save(recordings.held_out_weights(name), train([by_name[n] for n in names if n != name]))
         print(f"Trained without {name}", flush=True)
     np.save(ROOT / "admuter" / "sports" / "football.npy", train(list(by_name.values())))
-    print("Trained the football weights on all of them")
+    print("Trained the football weights on all of these")
 
 
 if __name__ == "__main__":
