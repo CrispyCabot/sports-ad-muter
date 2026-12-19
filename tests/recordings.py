@@ -10,8 +10,9 @@ import numpy as np
 
 import admuter
 from admuter.detector import Signals
-from admuter.evaluate import compute_signals, learn_bug_from_video, load_signals, save_signals
-from admuter.labels import load_ad_breaks, load_ignored, load_skipped, parse_time
+from admuter.evaluate import (TRAINING_FPS, TRAINING_REFIND_MINUTES, compute_signals, learn_bug_from_video, load_signals,
+                              save_signals)
+from admuter.labels import CornerFix, load_ad_breaks, load_corner_fixes, load_ignored, load_skipped, parse_time
 from admuter.scorebug import BugLibrary
 from admuter.sports import SportProfile, load_sport
 
@@ -21,8 +22,8 @@ REAL = Path(__file__).parent / "real"
 PI_BUGS = REAL / "scorebugs" / "football"
 PI = "pi"
 LEARN_AT = tomllib.loads((REAL / "learn-at.toml").read_text())
-SAMPLE_FPS = 3.0
-REFIND_MINUTES = 5.0
+SAMPLE_FPS = TRAINING_FPS
+REFIND_MINUTES = TRAINING_REFIND_MINUTES
 DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "logos", "picture", "scorebug", "screen"]
 
 
@@ -46,6 +47,10 @@ def ignored(recording: str) -> list[tuple[float, float]]:
 
 def skipped(recording: str) -> list[tuple[float, float]]:
     return load_skipped(RECORDINGS / f"{recording}.labels.csv")
+
+
+def corner_fixes(recording: str) -> list[CornerFix]:
+    return load_corner_fixes(RECORDINGS / f"{recording}.corners.json")
 
 
 def moments(recording: str) -> list[dict]:
@@ -73,7 +78,7 @@ def _cache_path(recording: str, bugs: str) -> Path:
     for file in files:
         digest.update(file.read_bytes())
     digest.update(str((RECORDINGS / f"{recording}.mkv").stat().st_size).encode())
-    digest.update(str(skipped(recording)).encode())
+    digest.update(str((skipped(recording), corner_fixes(recording))).encode())
     return RECORDINGS / f"{recording}.{bugs.replace(':', '')}.{digest.hexdigest()[:12]}.signals.csv"
 
 
@@ -85,7 +90,7 @@ def _analyze(recording: str, bugs: str) -> None:
             for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned"):
                 library.add(overlay)
         signals = compute_signals(video, sport_for(recording), library, SAMPLE_FPS, REFIND_MINUTES,
-                                  skipped=skipped(recording))
+                                  skipped=skipped(recording), fixes=corner_fixes(recording))
     path = _cache_path(recording, bugs)
     for old in RECORDINGS.glob(f"{recording}.{bugs.replace(':', '')}.*.signals.csv"):
         old.unlink()

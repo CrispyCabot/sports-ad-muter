@@ -15,7 +15,18 @@
   button#verified.on { background: #2a5a33; }
   main { flex: 1; padding: 12px 16px; overflow-y: auto; }
   h1 { font-size: 18px; margin: 0 0 8px; }
-  video { width: 100%; max-height: 62vh; background: #000; }
+  #stage { position: relative; }
+  video { width: 100%; max-height: 62vh; background: #000; display: block; }
+  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #overlay.picking { pointer-events: auto; cursor: crosshair; }
+  #screenbar { position: relative; height: 8px; background: #2a5a33; margin: -4px 0 8px; border-radius: 3px; }
+  #screenbar div { position: absolute; top: 0; bottom: 0; }
+  #screenbar .lost { background: #d33; }
+  #screenbar .hand { background: #3bc; }
+  #screenbar .jump { background: #f90; width: 2px; }
+  #tvcheck { display: flex; gap: 16px; align-items: flex-start; margin-top: 12px; flex-wrap: wrap; }
+  #flat { width: 384px; height: 216px; background: #000; object-fit: contain; }
+  #tvstate { margin-bottom: 6px; }
   #timeline { position: relative; height: 34px; background: #2a5a33; margin: 8px 0; cursor: pointer; border-radius: 4px; }
   .section { position: absolute; top: 0; bottom: 0; }
   .section.ad { background: #b33; }
@@ -41,8 +52,9 @@
 <nav id="library"><h2>Recordings</h2><div id="items"></div></nav>
 <main>
   <h1 id="title">Pick a recording</h1>
-  <video id="video" preload="auto"></video>
+  <div id="stage"><video id="video" preload="auto"></video><canvas id="overlay"></canvas></div>
   <div id="timeline"><div id="playhead"></div></div>
+  <div id="screenbar" title="TV finding: green found, red not found, blue corners set by hand, orange the corners moved"></div>
   <div id="bar">
     <span id="now">0:00.0</span>
     <span id="where"></span>
@@ -52,6 +64,15 @@
     <button id="delete">Delete recording</button>
   </div>
   <table id="sections"></table>
+  <div id="tvcheck">
+    <img id="flat" alt="">
+    <div>
+      <div id="tvstate"></div>
+      <button id="setcorners">Set TV corners from here</button>
+      <button id="autocorners">Find the TV automatically from here</button>
+      <table id="fixes"></table>
+    </div>
+  </div>
   <div id="keys">
     <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>5</kbd> speed<br>
     <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark, joining an ad that starts there<br>
@@ -61,7 +82,9 @@
     <kbd>G</kbd> normal game from here: ends the section you're in, or moves the end of the last one before here<br>
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
+    Labels never overlap: the label you add or change wins, so anything it now covers is deleted and anything it partly covers is trimmed.<br>
     Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.<br>
+    <b>TV finding:</b> the outline on the video is where training finds the TV (green), or corners set by hand (blue). The bar under the timeline shows where the TV wasn't found (red) and where the corners moved (orange). Pause to see the flattened TV picture the detector reads, and check the score bug isn't cut off. If the outline is wrong, pause where it goes wrong and press <b>Set TV corners from here</b>, then click the TV's four corners; they follow the camera like corners set on the phone page. <b>Find the TV automatically from here</b> goes back to finding it. Training, the regression tests and evaluate use these corners too. <kbd>Esc</kbd> cancels clicking corners.<br>
     <b>Mark verified</b> once you've checked every mark in a recording; the list shows which still need it.<br>
     <b>Delete recording</b> removes it from this PC, the repo's label backups and regression tests, and S3 at the next backup. The shipped picture weights still include it until they're retrained.
   </div>
@@ -69,7 +92,7 @@
 <script>
 const SPEEDS = [1, 2, 4, 8, 16];
 const video = document.getElementById("video");
-let videos = [], current = null, undoStack = [], speed = 1;
+let videos = [], current = null, undoStack = [], speed = 1, track = null, picking = null, flatTimer = null;
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 const now = () => video.currentTime;
@@ -87,12 +110,14 @@ async function loadLibrary() {
 
 async function openVideo(name) {
   document.getElementById("title").textContent = `${name} (getting the video ready…)`;
-  const { breaks, minor, halftime, skipped, duration, verified } = await (await fetch(`/api/labels/${name}`)).json();
-  current = { name, duration, verified, sections: normalize([
+  const { breaks, minor, halftime, skipped, fixes, duration, verified } = await (await fetch(`/api/labels/${name}`)).json();
+  current = { name, duration, verified, fixes, sections: normalize([
     ...breaks.map(b => [...b, "ad"]), ...minor.map(m => [...m, "minor"]), ...halftime.map(h => [...h, "halftime"]),
     ...skipped.map(k => [...k, "skipped"]),
   ]) };
   undoStack = [];
+  picking = null;
+  loadTrack(name);
   video.src = `/video/${name}`;
   video.playbackRate = speed;
   document.getElementById("title").textContent = name;
@@ -116,9 +141,18 @@ function normalize(sections) {
   return tidy.filter(([s, e]) => e > s);
 }
 
-async function change(sections) {
+function claim(sections, winner) {
+  const [start, end] = winner;
+  return sections.flatMap(section => {
+    if (section === winner) return [section];
+    const [s, e, kind] = section;
+    return [[s, Math.min(e, start), kind], [Math.max(s, end), e, kind]].filter(([a, b]) => b > a);
+  });
+}
+
+async function change(sections, winner) {
   undoStack.push(current.sections.map(s => [...s]));
-  await save(sections);
+  await save(winner ? claim(sections, winner) : sections);
 }
 
 async function save(sections) {
@@ -136,13 +170,22 @@ async function save(sections) {
 
 function startHere(kind) {
   const t = now(), sections = current.sections.map(s => [...s]), here = sections[sectionAt(t)];
-  if (here && here[2] === kind) here[0] = t;
-  else if (here) {
-    sections.push([t, here[1], kind]);
+  let winner;
+  if (here && here[2] === kind) {
+    here[0] = t;
+    winner = here;
+  } else if (here) {
+    winner = [t, here[1], kind];
+    sections.push(winner);
     here[1] = t;
-  } else if (kind === "minor") sections.push([Math.max(0, ...sections.map(([, e]) => e).filter(e => e <= t)), t, kind]);
-  else sections.push([t, (sections.find(([s]) => s > t) || [current.duration])[0], kind]);
-  change(sections);
+  } else if (kind === "minor") {
+    winner = [Math.max(0, ...sections.map(([, e]) => e).filter(e => e <= t)), t, kind];
+    sections.push(winner);
+  } else {
+    winner = [t, (sections.find(([s]) => s > t) || [current.duration])[0], kind];
+    sections.push(winner);
+  }
+  change(sections, winner);
 }
 
 function gameBackHere() {
@@ -150,7 +193,7 @@ function gameBackHere() {
   const target = sections[sectionAt(t)] || sections.filter(([s]) => s < t).pop();
   if (!target) return;
   target[1] = t;
-  change(sections);
+  change(sections, target);
 }
 
 function deleteHere() {
@@ -167,7 +210,7 @@ function jumpToMark(direction) {
 function setEdge(i, edge) {
   const sections = current.sections.map(s => [...s]);
   sections[i][edge] = now();
-  change(sections);
+  change(sections, sections[i]);
 }
 
 function render() {
@@ -206,6 +249,155 @@ function tick() {
   document.querySelectorAll("#sections tr").forEach(tr => tr.classList.toggle("here", Number(tr.dataset.i) === i));
 }
 
+async function loadTrack(name) {
+  track = null;
+  const answer = await (await fetch(`/api/screen/${name}`)).json();
+  if (!current || current.name !== name) return;
+  if (answer.ready) {
+    track = { times: answer.track.map(([t]) => t), corners: answer.track.map(([, c]) => c) };
+    showFlat();
+  } else {
+    document.getElementById("tvstate").textContent = `Finding the TV the way training does: ${clock(answer.at)}`;
+    setTimeout(() => loadTrack(name), 2000);
+  }
+  renderScreen();
+}
+
+function cornersAt(t) {
+  let lo = 0, hi = track.times.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (track.times[mid] <= t) { found = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return found < 0 ? null : track.corners[found];
+}
+
+const handSetAt = t => {
+  const before = current.fixes.filter(([at]) => at <= t).pop();
+  return Boolean(before && before[1]);
+};
+
+function videoBox() {
+  const scale = Math.min(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight);
+  return { scale, left: (video.clientWidth - video.videoWidth * scale) / 2, top: (video.clientHeight - video.videoHeight * scale) / 2 };
+}
+
+function drawOverlay() {
+  const canvas = document.getElementById("overlay");
+  canvas.width = video.clientWidth;
+  canvas.height = video.clientHeight;
+  const context = canvas.getContext("2d");
+  if (!current || !video.videoWidth) return;
+  const box = videoBox(), toScreen = ([x, y]) => [box.left + x * box.scale, box.top + y * box.scale];
+  context.lineWidth = 3;
+  if (picking) {
+    context.fillStyle = "#3bc";
+    for (const point of picking) {
+      const [x, y] = toScreen(point);
+      context.beginPath();
+      context.arc(x, y, 6, 0, 2 * Math.PI);
+      context.fill();
+    }
+    return;
+  }
+  if (!track) return;
+  const corners = cornersAt(now());
+  if (!corners) return;
+  context.strokeStyle = handSetAt(now()) ? "#3bc" : "#4e4";
+  context.beginPath();
+  corners.map(toScreen).forEach(([x, y], i) => i ? context.lineTo(x, y) : context.moveTo(x, y));
+  context.closePath();
+  context.stroke();
+}
+
+function renderScreen() {
+  const bar = document.getElementById("screenbar");
+  bar.innerHTML = "";
+  const tvstate = document.getElementById("tvstate");
+  if (!track) return;
+  const spans = [];
+  const add = (className, s, e) => spans.push(`<div class="${className}" style="left:${100 * s / current.duration}%;width:${100 * (e - s) / current.duration}%"></div>`);
+  let lostFrom = null, handFrom = null;
+  track.times.forEach((t, i) => {
+    const corners = track.corners[i], previous = track.corners[i - 1];
+    if (!corners && lostFrom === null) lostFrom = t;
+    if (corners && lostFrom !== null) { add("lost", lostFrom, t); lostFrom = null; }
+    if (corners && handSetAt(t) && handFrom === null) handFrom = t;
+    if ((!corners || !handSetAt(t)) && handFrom !== null) { add("hand", handFrom, t); handFrom = null; }
+    if (corners && previous && corners.some(([x, y], j) => Math.hypot(x - previous[j][0], y - previous[j][1]) > 15)) {
+      spans.push(`<div class="jump" style="left:${100 * t / current.duration}%"></div>`);
+    }
+  });
+  if (lostFrom !== null) add("lost", lostFrom, current.duration);
+  if (handFrom !== null) add("hand", handFrom, current.duration);
+  bar.innerHTML = spans.join("");
+  const found = track.corners.filter(Boolean).length;
+  tvstate.textContent = `TV found in ${track.times.length ? Math.round(100 * found / track.times.length) : 0}% of the frames training reads`;
+  document.getElementById("fixes").innerHTML = current.fixes.map(([at, corners], i) =>
+    `<tr data-i="${i}"><td><span class="time" data-t="${at}">${clock(at)}</span></td>` +
+    `<td>${corners ? "Corners set by hand" : "Found automatically"}</td><td><button data-del>Delete</button></td></tr>`).join("");
+  document.querySelectorAll("#fixes .time").forEach(el => el.onclick = () => video.currentTime = Number(el.dataset.t));
+  document.querySelectorAll("#fixes button[data-del]").forEach(el =>
+    el.onclick = () => saveFixes(current.fixes.filter((_, j) => j !== Number(el.closest("tr").dataset.i))));
+  drawOverlay();
+}
+
+async function saveFixes(fixes) {
+  const name = current.name;
+  const response = await fetch(`/api/corners/${name}`, {
+    method: "PUT", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({fixes: fixes.map(([at, corners]) => ({at, corners}))}),
+  });
+  current.fixes = await response.json();
+  loadTrack(name);
+}
+
+function showFlat() {
+  clearTimeout(flatTimer);
+  flatTimer = setTimeout(() => {
+    const flat = document.getElementById("flat");
+    if (!current || !track || !cornersAt(now())) {
+      flat.removeAttribute("src");
+      return;
+    }
+    flat.src = `/api/flat/${current.name}?t=${now().toFixed(2)}`;
+  }, 250);
+}
+
+function startPicking() {
+  if (!current) return;
+  video.pause();
+  picking = [];
+  document.getElementById("overlay").classList.add("picking");
+  document.getElementById("tvstate").textContent = "Click the TV's four corners, in any order";
+  drawOverlay();
+}
+
+function stopPicking() {
+  picking = null;
+  document.getElementById("overlay").classList.remove("picking");
+  renderScreen();
+}
+
+document.getElementById("overlay").onclick = event => {
+  const canvasBox = event.currentTarget.getBoundingClientRect(), box = videoBox();
+  picking.push([(event.clientX - canvasBox.left - box.left) / box.scale, (event.clientY - canvasBox.top - box.top) / box.scale]);
+  drawOverlay();
+  if (picking.length < 4) return;
+  const corners = picking, at = now();
+  stopPicking();
+  saveFixes([...current.fixes.filter(([t]) => Math.abs(t - at) > 0.05), [at, corners]]);
+};
+document.getElementById("setcorners").onclick = startPicking;
+document.getElementById("autocorners").onclick = () => {
+  if (!current) return;
+  const at = now();
+  saveFixes([...current.fixes.filter(([t]) => Math.abs(t - at) > 0.05), [at, null]]);
+};
+window.onresize = drawOverlay;
+video.onpause = showFlat;
+video.onloadedmetadata = drawOverlay;
+
 function setSpeed(value) {
   speed = value;
   video.playbackRate = value;
@@ -218,12 +410,16 @@ document.getElementById("timeline").onclick = event => {
   const box = event.currentTarget.getBoundingClientRect();
   video.currentTime = current.duration * (event.clientX - box.left) / box.width;
 };
-video.ontimeupdate = tick;
-video.onseeked = tick;
+video.ontimeupdate = () => { tick(); drawOverlay(); };
+video.onseeked = () => { tick(); drawOverlay(); if (video.paused) showFlat(); };
 
 document.onkeydown = event => {
   if (!current) return;
   const key = event.key.toLowerCase();
+  if (picking) {
+    if (key === "escape") stopPicking();
+    return;
+  }
   if (event.ctrlKey && key === "z") {
     if (undoStack.length) save(undoStack.pop());
   } else if (key === " ") {

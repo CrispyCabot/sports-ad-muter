@@ -1,13 +1,24 @@
+import bisect
+import csv
+import hashlib
+import inspect
 import json
 import logging
 import shutil
+import threading
 from importlib import resources
 from pathlib import Path
 
 import av
+import cv2
+import numpy as np
 from flask import Flask, Response, jsonify, request, send_file
 
-from .labels import is_verified, load_ad_breaks, load_halftime, load_minor_game, load_skipped, save_labels
+from . import follow, screen
+from .camera import video_frames
+from .evaluate import TRAINING_FPS, TRAINING_REFIND_MINUTES, tv_frames
+from .labels import (CornerFix, is_verified, load_ad_breaks, load_corner_fixes, load_halftime, load_minor_game,
+                     load_skipped, save_corner_fixes, save_labels)
 
 PREVIEW_DIR = ".label-previews"
 REPO = Path(__file__).resolve().parent.parent
@@ -40,7 +51,7 @@ def preview_duration(preview: Path) -> float:
 
 def forget_recording(repo: Path, name: str) -> None:
     """Takes a recording out of the repo's label backups and regression tests, and lists it for removal from S3."""
-    for path in (repo / "data" / "labels").glob(f"{name}.labels*.csv"):
+    for path in [*(repo / "data" / "labels").glob(f"{name}.labels*.csv"), *(repo / "data" / "labels").glob(f"{name}.corners.json")]:
         path.unlink()
     real = repo / "tests" / "real"
     (real / f"{name}.npy").unlink(missing_ok=True)
@@ -62,10 +73,24 @@ def forget_recording(repo: Path, name: str) -> None:
         handle.write(f"{name}\n")
 
 
+def read_track(path: Path) -> list[tuple[float, list[list[float]] | None]]:
+    with path.open(newline="") as handle:
+        return [(float(row[0]), [[float(row[i]), float(row[i + 1])] for i in range(1, 9, 2)] if row[1] else None)
+                for row in csv.reader(handle)]
+
+
+def write_track(path: Path, track: list[tuple[float, np.ndarray | None]]) -> None:
+    rows = [[f"{t:.2f}", *([f"{v:.1f}" for v in corners.flatten()] if corners is not None else [""] * 8)] for t, corners in track]
+    with path.open("w", newline="") as handle:
+        csv.writer(handle).writerows(rows)
+
+
 class Labeler:
     def __init__(self, folder: Path, repo: Path = REPO):
         self.folder = folder
         self.repo = repo
+        self.tracking: dict[Path, float] = {}
+        self.lock = threading.Lock()
 
     def videos(self) -> list[dict]:
         items = []
@@ -97,7 +122,67 @@ class Labeler:
                                             if labels.exists() else ([], [], [], []))
         verified = labels.exists() and is_verified(labels)
         return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "halftime": halftime,
-                "skipped": skipped, "verified": verified}
+                "skipped": skipped, "fixes": self.corner_fixes(name), "verified": verified}
+
+    def corner_fixes(self, name: str) -> list[CornerFix]:
+        return load_corner_fixes(self.video(name).with_suffix(".corners.json"))
+
+    def save_corner_fixes(self, name: str, fixes: list[CornerFix]) -> None:
+        save_corner_fixes(self.video(name).with_suffix(".corners.json"), fixes)
+
+    def _skipped(self, name: str) -> list[tuple[float, float]]:
+        labels = self.video(name).with_suffix(".labels.csv")
+        return load_skipped(labels) if labels.exists() else []
+
+    def track_path(self, name: str) -> Path:
+        """Where the TV was found in each sampled frame, the same way training and the regression tests find it."""
+        video = self.video(name)
+        digest = hashlib.sha256()
+        for module in (screen, follow):
+            digest.update(Path(module.__file__).read_bytes())
+        for function in (video_frames, tv_frames):
+            digest.update(inspect.getsource(function).encode())
+        digest.update(f"{TRAINING_FPS} {TRAINING_REFIND_MINUTES} {video.stat().st_size}".encode())
+        digest.update(str((self._skipped(name), self.corner_fixes(name))).encode())
+        return self.folder / f"{name}.{digest.hexdigest()[:12]}.screen.csv"
+
+    def screen_track(self, name: str) -> dict:
+        path = self.track_path(name)
+        if path.exists():
+            return {"ready": True, "track": read_track(path)}
+        with self.lock:
+            if path not in self.tracking:
+                self.tracking[path] = 0.0
+                threading.Thread(target=self._find_screen, args=(name, path), daemon=True).start()
+            return {"ready": False, "at": self.tracking[path]}
+
+    def _find_screen(self, name: str, path: Path) -> None:
+        track = []
+        for t, corners, _ in tv_frames(self.video(name), TRAINING_FPS, TRAINING_REFIND_MINUTES,
+                                       skipped=self._skipped(name), fixes=self.corner_fixes(name)):
+            track.append((t, corners))
+            self.tracking[path] = t
+        write_track(path, track)
+        with self.lock:
+            del self.tracking[path]
+            if path == self.track_path(name):
+                for old in set(self.folder.glob(f"{name}.*.screen.csv")) - {path}:
+                    old.unlink()
+
+    def flat_view(self, name: str, t: float) -> bytes | None:
+        """The TV picture at t flattened with the corners found there, as the detector sees it."""
+        path = self.track_path(name)
+        if not path.exists():
+            return None
+        track = read_track(path)
+        i = bisect.bisect_right([at for at, _ in track], t) - 1
+        if i < 0 or track[i][1] is None:
+            return None
+        frame = next(video_frames(self.video(name), 30, start=t, end=t + 2), None)
+        if frame is None:
+            return None
+        flat = screen.warp(frame[1], np.array(track[i][1], dtype=np.float32))
+        return cv2.imencode(".jpg", flat)[1].tobytes()
 
     def delete(self, name: str) -> None:
         self.video(name)
@@ -141,6 +226,22 @@ def create_labeler_app(labeler: Labeler) -> Flask:
         sent = request.get_json()
         labeler.save(name, sent["breaks"], sent["minor"], sent["halftime"], sent["skipped"], sent["verified"])
         return jsonify(labeler.load(name))
+
+    @app.get("/api/screen/<name>")
+    def screen_track(name):
+        return jsonify(labeler.screen_track(name))
+
+    @app.put("/api/corners/<name>")
+    def corners(name):
+        labeler.save_corner_fixes(name, [(fix["at"], fix["corners"]) for fix in request.get_json()["fixes"]])
+        return jsonify(labeler.corner_fixes(name))
+
+    @app.get("/api/flat/<name>")
+    def flat(name):
+        picture = labeler.flat_view(name, float(request.args["t"]))
+        if picture is None:
+            return Response(status=404)
+        return Response(picture, mimetype="image/jpeg")
 
     @app.delete("/api/recordings/<name>")
     def delete(name):

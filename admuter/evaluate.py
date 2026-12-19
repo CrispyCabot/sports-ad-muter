@@ -9,13 +9,15 @@ import numpy as np
 from .camera import video_frames
 from .decider import AD, PICTURE_CAP, Decider
 from .detector import Detector, Signals
-from .labels import format_time, in_break
+from .labels import CornerFix, format_time, in_break
 from .learner import OverlayLearner
 from .scorebug import SHOWS, BugLibrary, BugTemplate
 from .screen import FIND_FRAMES, SETTLE_LOOKS, ScreenTracker, warp
 from .sports import SportProfile
 
 LABEL_SLACK = 1.0
+TRAINING_FPS = 3.0
+TRAINING_REFIND_MINUTES = 5.0
 
 
 def find_corners_in_video(video: Path, at: float, sample_fps: float) -> np.ndarray | None:
@@ -39,21 +41,30 @@ def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, s
 
 
 def tv_frames(video: Path, sample_fps: float, refind_minutes: float, corners: np.ndarray | None = None,
-              skipped: Sequence[tuple[float, float]] = ()) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
-    """Frames in the skipped stretches never reach the screen tracker, as if they had never been recorded."""
+              skipped: Sequence[tuple[float, float]] = (),
+              fixes: Sequence[CornerFix] = ()) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
+    """Frames in the skipped stretches never reach the screen tracker, as if they had never been recorded.
+    From each corner fix on, the tracker follows the hand-set corners, or finds the TV again when there are none."""
     tracker = ScreenTracker(refind_minutes * 60)
+    pending = list(fixes)
     for t, frame in video_frames(video, sample_fps):
         if in_break(t, skipped):
             continue
+        while pending and pending[0][0] <= t:
+            _, fixed = pending.pop(0)
+            if fixed is None:
+                tracker.reset()
+            else:
+                tracker.pin(np.array(fixed, dtype=np.float32))
         yield t, corners if corners is not None else tracker.update(frame, t), frame
 
 
 def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sample_fps: float,
                     refind_minutes: float, corners: np.ndarray | None = None, progress=None,
-                    skipped: Sequence[tuple[float, float]] = ()) -> list[Signals]:
+                    skipped: Sequence[tuple[float, float]] = (), fixes: Sequence[CornerFix] = ()) -> list[Signals]:
     detector = Detector(sport, library)
     signals = []
-    for t, found, frame in tv_frames(video, sample_fps, refind_minutes, corners, skipped):
+    for t, found, frame in tv_frames(video, sample_fps, refind_minutes, corners, skipped, fixes):
         if found is None:
             continue
         signals.append(detector.analyze(warp(frame, found), t))

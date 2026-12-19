@@ -1,4 +1,5 @@
 import csv
+import json
 from pathlib import Path
 
 
@@ -27,6 +28,8 @@ MINOR_EVENTS = ("minor_start", "minor_end")
 HALFTIME_EVENTS = ("halftime_start", "halftime_end")
 SKIPPED_EVENTS = ("skip_start", "skip_end")
 VERIFIED_EVENT = "verified"
+
+CornerFix = tuple[float, list[list[float]] | None]
 
 
 def load_ad_breaks(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
@@ -75,6 +78,22 @@ def is_verified(path: Path) -> bool:
     """Whether Chris has checked every mark in the label editor; a verified row at 0:00.0 says so."""
     with path.open(newline="") as handle:
         return any(row["event"] == VERIFIED_EVENT for row in csv.DictReader(handle))
+
+
+def load_corner_fixes(path: Path) -> list[CornerFix]:
+    """TV corners set by hand from each time on; None there goes back to finding the TV automatically."""
+    if not path.exists():
+        return []
+    return sorted(((fix["at"], fix["corners"]) for fix in json.loads(path.read_text())), key=lambda fix: fix[0])
+
+
+def save_corner_fixes(path: Path, fixes: list[CornerFix]) -> None:
+    if not fixes:
+        path.unlink(missing_ok=True)
+        return
+    ordered = sorted(fixes, key=lambda fix: fix[0])
+    rows = [json.dumps({"at": round(at, 1), "corners": corners}) for at, corners in ordered]
+    path.write_text("[\n" + ",\n".join(rows) + "\n]\n")
 
 
 def in_break(t: float, breaks: list[tuple[float, float]]) -> bool:

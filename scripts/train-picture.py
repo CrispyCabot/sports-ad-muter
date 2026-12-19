@@ -2,7 +2,7 @@
 
 Also trains one set per recording that leaves that recording out, for tests/test_recordings.py.
 Each recording's picture features are saved next to it, so only a change to how pictures are read, or to a
-recording's skipped footage, reads the videos again.
+recording's skipped footage or hand-set TV corners, reads the videos again.
 """
 import hashlib
 import inspect
@@ -50,7 +50,7 @@ def features_path(recording: str) -> Path:
         digest.update(inspect.getsource(function).encode())
     digest.update(f"{ALTERED_COPIES} {recordings.SAMPLE_FPS} {recordings.REFIND_MINUTES}".encode())
     digest.update(str((recordings.RECORDINGS / f"{recording}.mkv").stat().st_size).encode())
-    digest.update(str(recordings.skipped(recording)).encode())
+    digest.update(str((recordings.skipped(recording), recordings.corner_fixes(recording))).encode())
     return recordings.RECORDINGS / f"{recording}.{digest.hexdigest()[:12]}.features.npz"
 
 
@@ -59,7 +59,8 @@ def read_features(recording: str) -> None:
     model, rng = PictureModel(), np.random.default_rng(0)
     times, features = [], []
     video = recordings.RECORDINGS / f"{recording}.mkv"
-    for t, corners, frame in tv_frames(video, recordings.SAMPLE_FPS, recordings.REFIND_MINUTES, skipped=recordings.skipped(recording)):
+    for t, corners, frame in tv_frames(video, recordings.SAMPLE_FPS, recordings.REFIND_MINUTES,
+                                       skipped=recordings.skipped(recording), fixes=recordings.corner_fixes(recording)):
         if corners is None:
             continue
         flat = warp(frame, corners)

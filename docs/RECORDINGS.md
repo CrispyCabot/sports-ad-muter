@@ -108,7 +108,17 @@ The bar under the video shows ad breaks in red, low-importance game in yellow, t
 - **[** and **]:** jump to the previous or next mark, to check each one quickly.
 - **Ctrl+Z:** undo.
 
+Labels never overlap: the label you add or change wins, so a label it now covers is deleted and one it partly covers is trimmed. For example, pressing **End here** at 5:15 on a section that starts at 1:15 deletes an ad break marked from 2:30 to 2:45.
+
 Mark booth shots and other game moments without a score bug as game, since it should learn those.
+
+The page also shows where the TV is found, the same way training and the tests find it. The first time you open a recording it works this out in the background, which takes a few minutes for a long one; the text under the sections shows how far it has got.
+
+- **Outline on the video:** green where the TV was found, blue where you set the corners by hand. If it sits on a painting, cuts off a corner, or is missing, the TV isn't being read right there.
+- **Thin bar under the timeline:** red where the TV wasn't found, blue where you set the corners, orange ticks where the corners jumped.
+- **Flattened picture:** pause to see the TV picture exactly as the detector reads it. Check the score bug isn't cut off at the edge.
+
+When the outline is wrong, pause where it goes wrong and press **Set TV corners from here**, then click the TV's four corners. From there on, training, the tests and `admuter evaluate` use your corners, following small camera movements the way corners set on the phone page do. Press **Find the TV automatically from here** where it should go back to finding it, or delete a fix in its list. Esc cancels clicking corners. Fixes are saved as `<name>.corners.json` next to the recording and backed up with the marks. Changing them makes the next training and test run read that recording again. If the picture itself is unusable there, mark it skipped (S) instead.
 
 **Low-importance game** is for rare, odd moments you wouldn't mind it getting wrong, like a slideshow of an old player right after a break. They aren't used for training, and muting there doesn't count as a mistake. Use it sparingly, or the results look better than they are. Every change saves at once. The first change keeps the marks from the Pi in `<name>.labels.orig.csv`, in case you want them back. To keep a recording but leave out a stretch of it, mark the stretch skipped (S). Changing what's skipped makes the next training and test run read that recording's video again. To drop a whole recording you don't want to train or test on, press **Delete recording**: it goes from the PC, the regression tests and the repo's label backups, and from S3 at the next backup. Retrain afterwards (step 5) so the shipped detector forgets it too. Once you've checked every mark in a recording, press **Mark verified**; that saves a `verified` row in its marks file, and the list stops showing it as needing verification. Close the page and press Ctrl+C in PowerShell when you're done. Then back up the corrected marks:
 

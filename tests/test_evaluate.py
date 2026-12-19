@@ -102,3 +102,26 @@ def test_skipped_frames_never_reach_the_screen_tracker(monkeypatch):
     monkeypatch.setattr("admuter.evaluate.ScreenTracker", Tracker)
     kept = [t for t, _, _ in tv_frames(Path("clip.mkv"), 1, 5, skipped=[(2, 5), (8, 20)])]
     assert kept == seen == [0, 1, 5, 6, 7]
+
+
+def test_corner_fixes_pin_the_tracker_and_hand_back_to_finding(monkeypatch):
+    calls = []
+
+    class Tracker:
+        def __init__(self, refind_seconds):
+            pass
+
+        def pin(self, corners):
+            calls.append(("pin", corners.tolist()))
+
+        def reset(self):
+            calls.append(("reset",))
+
+        def update(self, frame, t):
+            return None
+
+    monkeypatch.setattr("admuter.evaluate.video_frames", lambda video, fps: ((t, None) for t in range(10)))
+    monkeypatch.setattr("admuter.evaluate.ScreenTracker", Tracker)
+    corners = [[1, 2], [3, 4], [5, 6], [7, 8]]
+    list(tv_frames(Path("clip.mkv"), 1, 5, fixes=[(2.5, corners), (6, None)]))
+    assert calls == [("pin", corners), ("reset",)]

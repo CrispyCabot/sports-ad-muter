@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import DEFAULT_DATA_DIR, StateStore, load_config
 from .decider import PRESETS
-from .labels import format_time, load_ad_breaks, load_ignored, load_skipped, parse_time
+from .labels import format_time, load_ad_breaks, load_corner_fixes, load_ignored, load_skipped, parse_time
 
 
 def _corners(text: str | None):
@@ -121,7 +121,8 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     else:
         print(f"Analyzing {video.name} ({format_time(duration)}) at {args.fps} frames a second...")
         signals = compute_signals(video, sport, library, args.fps, cfg.screen.refind_minutes, corners,
-                                  progress=lambda t: print(f"  {format_time(t)}", flush=True), skipped=skipped)
+                                  progress=lambda t: print(f"  {format_time(t)}", flush=True), skipped=skipped,
+                                  fixes=load_corner_fixes(video.with_suffix(".corners.json")))
         save_signals(cache, signals)
     if not signals:
         raise SystemExit("The TV was never found in this video. Try --corners.")

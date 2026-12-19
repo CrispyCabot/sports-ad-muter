@@ -1,4 +1,5 @@
 import json
+import time
 import tomllib
 from fractions import Fraction
 
@@ -83,3 +84,25 @@ def test_deleting_a_recording_takes_it_out_of_the_tests_and_backups(tmp_path):
     assert [m["recording"] for m in tomllib.loads((real / "moments.toml").read_text())["moment"]] == ["clip-b"]
     assert (repo / "data" / "deleted-recordings.txt").read_text() == "clip-a\n"
     assert client.delete("/api/recordings/clip-a").status_code == 400
+
+
+def test_screen_track_and_corner_fixes(tmp_path):
+    write_recording(tmp_path / "clip-a.mkv")
+    client = create_labeler_app(Labeler(tmp_path)).test_client()
+    corners = [[10.0, 10.0], [150.0, 10.0], [150.0, 86.0], [10.0, 86.0]]
+
+    saved = client.put("/api/corners/clip-a", json={"fixes": [{"at": 2.0, "corners": None}, {"at": 0.0, "corners": corners}]}).get_json()
+    assert saved == [[0.0, corners], [2.0, None]]
+    assert client.get("/api/labels/clip-a").get_json()["fixes"] == saved
+
+    answer = client.get("/api/screen/clip-a").get_json()
+    deadline = time.time() + 30
+    while not answer["ready"] and time.time() < deadline:
+        time.sleep(0.2)
+        answer = client.get("/api/screen/clip-a").get_json()
+    track = answer["track"]
+    assert track and all(c is not None for t, c in track if t < 2.0)
+    assert client.get("/api/flat/clip-a?t=1.0").mimetype == "image/jpeg"
+
+    client.put("/api/corners/clip-a", json={"fixes": []})
+    assert not (tmp_path / "clip-a.corners.json").exists()
