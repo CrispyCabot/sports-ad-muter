@@ -8,9 +8,7 @@ time,event
 4:51.2,minor_end
 8:44.9,ad_start
 10:53.1,game_back
-10:54.0,ad_start
-12:36.0,game_back
-12:36.0,skip_start
+10:53.1,skip_start
 15:25.3,skip_end
 22:29.8,ad_start
 24:41.8,game_back
