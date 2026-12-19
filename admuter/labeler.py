@@ -149,7 +149,7 @@ class Labeler:
     def screen_track(self, name: str) -> dict:
         path = self.track_path(name)
         if path.exists():
-            return {"ready": True, "track": read_track(path)}
+            return {"ready": True, "fps": TRAINING_FPS, "track": read_track(path)}
         with self.lock:
             if path not in self.tracking:
                 self.tracking[path] = 0.0

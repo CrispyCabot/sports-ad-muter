@@ -254,7 +254,7 @@ async function loadTrack(name) {
   const answer = await (await fetch(`/api/screen/${name}`)).json();
   if (!current || current.name !== name) return;
   if (answer.ready) {
-    track = { times: answer.track.map(([t]) => t), corners: answer.track.map(([, c]) => c) };
+    track = { fps: answer.fps, times: answer.track.map(([t]) => t), corners: answer.track.map(([, c]) => c) };
     showFlat();
   } else {
     document.getElementById("tvstate").textContent = `Finding the TV the way training does: ${clock(answer.at)}`;
@@ -331,8 +331,10 @@ function renderScreen() {
   if (lostFrom !== null) add("lost", lostFrom, current.duration);
   if (handFrom !== null) add("hand", handFrom, current.duration);
   bar.innerHTML = spans.join("");
-  const found = track.corners.filter(Boolean).length;
-  tvstate.textContent = `TV found in ${track.times.length ? Math.round(100 * found / track.times.length) : 0}% of the frames training reads`;
+  const missing = track.corners.filter(corners => !corners).length;
+  tvstate.textContent = missing
+    ? `TV not found in ${missing} of the ${track.times.length} frames training reads (about ${Math.round(missing / track.fps)} s); training leaves those out`
+    : `TV found in all ${track.times.length} frames training reads`;
   document.getElementById("fixes").innerHTML = current.fixes.map(([at, corners], i) =>
     `<tr data-i="${i}"><td><span class="time" data-t="${at}">${clock(at)}</span></td>` +
     `<td>${corners ? "Corners set by hand" : "Found automatically"}</td><td><button data-del>Delete</button></td></tr>`).join("");
