@@ -122,7 +122,7 @@ def test_recordings_from_phone_page_are_marked_by_detection(tmp_path):
     assert not list((tmp_path / "recordings").iterdir())
 
 
-def test_recording_starts_once_the_game_is_on_and_stops_with_ad_muting(tmp_path, monkeypatch):
+def test_recording_starts_once_the_game_is_on_and_keeps_going_when_ad_muting_is_off(tmp_path, monkeypatch):
     monkeypatch.setattr(app, "GAME_SEEN_WINDOW", 6.0)
     controller = Controller(Config(), tmp_path, recording_camera())
     client = create_app(controller).test_client()
@@ -133,24 +133,32 @@ def test_recording_starts_once_the_game_is_on_and_stops_with_ad_muting(tmp_path,
     feed(controller, game_screen, 17, 8)
     status = client.get("/api/status").json
     assert status["recording"] and not status["auto_record_armed"]
+    name = status["recording"]["name"]
 
-    assert client.post("/api/enabled", json={"enabled": False}).json["recording"] is None
-    feed(controller, game_screen, 25, 8)
-    assert controller.recording is None
+    assert client.post("/api/enabled", json={"enabled": False}).json["recording"]["name"] == name
+    feed(controller, ad_screen, 25, 8)
     client.post("/api/enabled", json={"enabled": True})
     feed(controller, game_screen, 33, 3)
-    assert controller.recording is not None
+    assert controller.recording["name"] == name and not controller.auto_record_armed
     client.post("/api/record/stop", json={})
     feed(controller, game_screen, 36, 8)
     assert controller.recording is None
 
 
-def test_recording_stops_after_the_game_is_gone_and_waits_for_the_next(tmp_path, monkeypatch):
-    monkeypatch.setattr(app, "GAME_GONE_SECONDS", 10.0)
+def test_recording_keeps_going_without_the_game(tmp_path):
     controller = Controller(Config(), tmp_path, recording_camera())
     controller.start_recording()
-    feed(controller, game_screen, 0, 20)
-    assert controller.recording is None and controller.auto_record_armed
+    feed(controller, ad_screen, 0, 20)
+    assert controller.recording is not None
+
+
+def test_recording_stops_when_space_runs_low(tmp_path, monkeypatch):
+    controller = Controller(Config(), tmp_path, recording_camera())
+    controller.start_recording()
+    monkeypatch.setattr(controller, "_free_gb", lambda: 0.5)
+    feed(controller, game_screen, 0, 1)
+    assert controller.recording is None and not controller.auto_record_armed
+    assert "less than 1 GB" in controller.message
 
 
 def test_auto_recording_can_be_turned_off(tmp_path):

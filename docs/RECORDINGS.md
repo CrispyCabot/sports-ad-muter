@@ -20,18 +20,18 @@ The more recordings the better. Each one is more footage to test and train the d
 
 Recording is automatic. Once the ad muter is running ([setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot)) and ad muting is on, it starts a recording once it has seen the score bug for half of a minute (**Test recordings** shows how much of the last minute it has seen it), so turning it on during the pregame show records nothing yet. Ad muting keeps working while it records, and every switch it makes between game and ad is written into the recording's marks, so you only fix its mistakes in step 4.
 
-A recording stops when:
+A recording keeps going until you stop it, so one recording can cover a whole game, halftime show included. Turning ad muting off and back on doesn't stop it; the marks keep following the detector either way, and halftime, skips and low-importance stretches are yours to mark in step 4. A recording stops when:
 
-- ad muting is turned off on the phone page (turning it back on waits for the game again and starts a new recording),
 - you tap **Stop recording** under **Test recordings** at the bottom of the phone page (it then waits until ad muting is turned off and back on before recording again),
-- no score bug has been seen for 20 minutes, after the game or with the TV off (it then records the next game by itself), or
-- the ad muter stops or the Pi turns off.
+- you tap **Turn off**: the recording is saved and uploaded, and then the Pi turns off. The phone page shows the upload's progress meanwhile. A full game is several GB, so this can take a while on a slow connection. Unplugging during the upload is safe, since a recording is only deleted from the Pi once it's uploaded, but the upload starts over the next time the Pi is on,
+- less than 1 GB is free, or
+- the ad muter stops or the Pi shuts down any other way (the recording is saved and uploads the next time it starts).
 
 **Start recording** under **Test recordings** starts one by hand.
 
 To stop recording by itself, run `admuter config set recording.auto_start false` on the Pi. `admuter config reset recording.auto_start` goes back to the default, which is on.
 
-Once the Pi has its upload key (step 2), each finished recording is uploaded to a private storage bucket on AWS and then deleted from the Pi, so a Pi at someone else's house can still send recordings. Without the key they stay in `~/admuter-data/recordings/` on the Pi. An hour takes about 2 GB, and **Test recordings** shows how much space is left. It doesn't start recording by itself with less than 4 GB free.
+Once the Pi has its upload key (step 2), each finished recording is uploaded to a private storage bucket on AWS and then deleted from the Pi, so a Pi at someone else's house can still send recordings. Without the key they stay in `~/admuter-data/recordings/` on the Pi. An hour takes about 2 GB, and **Test recordings** shows how much space is left. It doesn't start recording by itself with less than 4 GB free, and a full game needs about 7 GB.
 
 ## 2. Set up the PC (once)
 

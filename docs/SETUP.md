@@ -454,7 +454,7 @@ The phone page has:
 - **Ad muting switch:** turns the whole thing on or off.
 - **This is an ad:** mutes now. It unmutes when the game is back.
 - **This is the game:** unmutes now and won't mute again for a minute.
-- **Turn off** (at the bottom): shuts the Pi down properly. After 30 seconds it's safe to unplug. To turn it back on, unplug it and plug it back in.
+- **Turn off** (at the bottom): shuts the Pi down properly. A recording in progress is saved and uploaded first, and the page shows how far the upload has got. Once the page says so, wait 30 seconds and it's safe to unplug. To turn it back on, unplug it and plug it back in.
 - **Version** (at the very bottom): goes up with every update, so after a restart it shows whether the update arrived.
 - Each of those two buttons also saves the current picture as a labeled example (in `~/admuter-data/examples/`) for tuning later.
 

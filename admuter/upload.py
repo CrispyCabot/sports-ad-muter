@@ -30,7 +30,11 @@ class Uploader:
         self.recording_now = recording_now
         self.make_client = make_client
         self.uploading: str | None = None
+        self.sent_bytes = 0
+        self.size_bytes = 0
+        self.progress_lock = threading.Lock()
         self.error: str | None = None
+        self.pass_lock = threading.Lock()
         self.wake = threading.Event()
         self.thread = threading.Thread(target=self._run, daemon=True)
 
@@ -42,14 +46,23 @@ class Uploader:
         self.wake.set()
 
     def status(self) -> dict:
-        return {"ready": self.key_path.exists(), "uploading": self.uploading, "error": self.error}
+        progress = {"sent_mb": round(self.sent_bytes / 1e6), "size_mb": round(self.size_bytes / 1e6)} if self.uploading else None
+        return {"ready": self.key_path.exists(), "uploading": self.uploading, "progress": progress, "error": self.error}
+
+    def upload_now(self) -> None:
+        with self.pass_lock:
+            if self.key_path.exists():
+                self._upload_all()
+
+    def _sent(self, count: int) -> None:
+        with self.progress_lock:
+            self.sent_bytes += count
 
     def _run(self) -> None:
         while True:
             self.wake.wait(RETRY_SECONDS if self.error else None)
             self.wake.clear()
-            if self.key_path.exists():
-                self._upload_all()
+            self.upload_now()
 
     def _upload_all(self) -> None:
         from boto3.exceptions import S3UploadFailedError
@@ -62,9 +75,10 @@ class Uploader:
             for video in sorted(self.recordings_dir.glob("*.mkv")):
                 if video.stem == self.recording_now():
                     continue
+                self.sent_bytes, self.size_bytes = 0, video.stat().st_size
                 self.uploading = video.stem
                 labels = video.with_suffix(".labels.csv")
-                client.upload_file(str(video), BUCKET, PREFIX + video.name, Config=transfer)
+                client.upload_file(str(video), BUCKET, PREFIX + video.name, Config=transfer, Callback=self._sent)
                 client.upload_file(str(labels), BUCKET, PREFIX + labels.name)
                 labels.unlink()
                 video.unlink()

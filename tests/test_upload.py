@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from botocore.exceptions import EndpointConnectionError
 
@@ -10,11 +11,13 @@ class FakeS3:
         self.fail = fail
         self.keys = []
 
-    def upload_file(self, filename, bucket, key, Config=None):
+    def upload_file(self, filename, bucket, key, Config=None, Callback=None):
         if self.fail:
             raise EndpointConnectionError(endpoint_url="https://s3.amazonaws.com")
         assert bucket == BUCKET
         self.keys.append(key)
+        if Callback:
+            Callback(Path(filename).stat().st_size)
 
 
 def make_data(tmp_path):
@@ -33,10 +36,11 @@ def test_finished_recordings_and_score_bugs_upload_and_leave_the_pi(tmp_path):
     make_data(tmp_path)
     s3 = FakeS3()
     uploader = Uploader(tmp_path, lambda: "clip-b", make_client=lambda key: s3)
-    uploader._upload_all()
+    uploader.upload_now()
     assert s3.keys == ["incoming/clip-a.mkv", "incoming/clip-a.labels.csv", "incoming/scorebugs/football/cbs.png"]
+    assert uploader.sent_bytes == uploader.size_bytes == 1
     assert sorted(p.name for p in (tmp_path / "recordings").iterdir()) == ["clip-b.labels.csv", "clip-b.mkv"]
-    assert uploader.status() == {"ready": True, "uploading": None, "error": None}
+    assert uploader.status() == {"ready": True, "uploading": None, "progress": None, "error": None}
 
 
 def test_a_failed_upload_keeps_the_recording_for_next_time(tmp_path):
@@ -50,3 +54,10 @@ def test_a_failed_upload_keeps_the_recording_for_next_time(tmp_path):
 def test_nothing_uploads_without_a_key(tmp_path):
     uploader = Uploader(tmp_path, lambda: None, make_client=lambda key: FakeS3())
     assert not uploader.status()["ready"]
+
+
+def test_upload_now_does_nothing_without_a_key(tmp_path):
+    s3 = FakeS3()
+    uploader = Uploader(tmp_path, lambda: None, make_client=lambda key: s3)
+    uploader.upload_now()
+    assert s3.keys == []

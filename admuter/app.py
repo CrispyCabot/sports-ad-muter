@@ -41,8 +41,8 @@ LOGO_SUFFIX = "-logo"
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 GAME_SEEN_WINDOW = 60.0
 GAME_SEEN_SHARE = 0.5
-GAME_GONE_SECONDS = 20 * 60
 MIN_FREE_GB_TO_RECORD = 4.0
+MIN_FREE_GB_WHILE_RECORDING = 1.0
 
 
 def resident_mb() -> int:
@@ -200,11 +200,10 @@ class Controller:
         while self.looks[0][0] < now - GAME_SEEN_WINDOW:
             self.looks.popleft()
         if self.recording:
-            if bug_seen or self.recording["game_seen_at"] is None:
-                self.recording["game_seen_at"] = now
-            if now - self.recording["game_seen_at"] > GAME_GONE_SECONDS:
+            if self._free_gb() < MIN_FREE_GB_WHILE_RECORDING:
+                name = self.recording["name"]
                 self.stop_recording()
-                self.auto_record_armed = self.cfg.recording.auto_start
+                self.message = f"Stopped recording '{name}' because less than {MIN_FREE_GB_WHILE_RECORDING:g} GB is free."
             return
         watched_long_enough = now - self.looks[0][0] >= GAME_SEEN_WINDOW * 0.9
         game_on = watched_long_enough and self._bug_share() >= GAME_SEEN_SHARE
@@ -283,12 +282,10 @@ class Controller:
         with self.lock:
             self.store.state.enabled = enabled
             self.store.save()
-            if enabled:
+            if not enabled:
+                self.actuator.request(GAME)
+            elif not self.recording:
                 self.auto_record_armed = self.cfg.recording.auto_start
-                return
-            self.actuator.request(GAME)
-            if self.recording:
-                self.stop_recording()
 
     def set_preset(self, preset: str) -> None:
         with self.lock:
@@ -434,7 +431,6 @@ class Controller:
                 "path": path,
                 "started": time.monotonic(),
                 "events": EventLog(path.with_suffix(".labels.csv")),
-                "game_seen_at": None,
             }
             self.auto_record_armed = False
             if self.decider.state == AD:
@@ -532,4 +528,5 @@ def serve(controller: Controller, port: int) -> None:
     except KeyboardInterrupt:
         controller.stop()
     if controller.power_off_requested:
+        controller.uploader.upload_now()
         subprocess.run(["sudo", "-n", "/usr/bin/systemctl", "poweroff"], check=False)
