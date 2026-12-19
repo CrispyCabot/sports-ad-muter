@@ -6,7 +6,7 @@ import numpy as np
 from admuter.cli import main
 from admuter.decider import AD, GAME
 from admuter.detector import Signals
-from admuter.evaluate import learn_bug_from_video, score
+from admuter.evaluate import learn_bug_from_video, score, tv_frames
 from synthetic import TRUE_CORNERS, ad_screen, corner_logo, film, game_screen
 
 FPS = 10
@@ -53,12 +53,12 @@ def test_learning_finishes_when_the_video_seek_lands_late(monkeypatch):
     assert overlays[0].box[1] > 270
 
 
-def scored(switches, breaks, seconds=100, minor=()):
+def scored(switches, breaks, seconds=100, minor=(), skipped=()):
     """Scores a run that flips state at each of the given times, starting in the game."""
-    times = [i / 4 for i in range(seconds * 4)]
+    times = [i / 4 for i in range(seconds * 4) if not any(s <= i / 4 < e for s, e in skipped)]
     signals = [Signals(t, 0, "", 0, 0, 100) for t in times]
     states = [AD if sum(s <= t for s in switches) % 2 else GAME for t in times]
-    return score(signals, states, breaks, "balanced", minor)
+    return score(signals, states, breaks, "balanced", [*minor, *skipped], skipped)
 
 
 def test_score_counts_a_mute_well_before_the_break_as_wrong():
@@ -80,3 +80,25 @@ def test_score_leaves_out_minor_game():
 def test_unmute_delay_counts_from_the_end_of_minor_game_after_a_break():
     assert scored([41, 66], [(40, 60)], minor=[(60, 65)]).unmute_delays == [1]
     assert scored([41, 63], [(40, 60)], minor=[(60, 65)]).unmute_delays == [0]
+
+
+def test_skipped_footage_counts_no_time():
+    report = scored([10, 20, 41, 60], [(40, 60)], skipped=[(10, 30), (45, 50)])
+    assert report.wrong_mutes == [] and report.false_mute_seconds == 0
+    assert report.ad_seconds == 15 and report.ad_muted_seconds == 14
+
+
+def test_skipped_frames_never_reach_the_screen_tracker(monkeypatch):
+    seen = []
+
+    class Tracker:
+        def __init__(self, refind_seconds):
+            pass
+
+        def update(self, frame, t):
+            seen.append(t)
+
+    monkeypatch.setattr("admuter.evaluate.video_frames", lambda video, fps: ((t, None) for t in range(10)))
+    monkeypatch.setattr("admuter.evaluate.ScreenTracker", Tracker)
+    kept = [t for t, _, _ in tv_frames(Path("clip.mkv"), 1, 5, skipped=[(2, 5), (8, 20)])]
+    assert kept == seen == [0, 1, 5, 6, 7]

@@ -1,7 +1,8 @@
 """Trains the picture model's football weights from the labeled recordings.
 
 Also trains one set per recording that leaves that recording out, for tests/test_recordings.py.
-Each recording's picture features are saved next to it, so only a change to how pictures are read reads the videos again.
+Each recording's picture features are saved next to it, so only a change to how pictures are read, or to a
+recording's skipped footage, reads the videos again.
 """
 import hashlib
 import inspect
@@ -49,6 +50,7 @@ def features_path(recording: str) -> Path:
         digest.update(inspect.getsource(function).encode())
     digest.update(f"{ALTERED_COPIES} {recordings.SAMPLE_FPS} {recordings.REFIND_MINUTES}".encode())
     digest.update(str((recordings.RECORDINGS / f"{recording}.mkv").stat().st_size).encode())
+    digest.update(str(recordings.skipped(recording)).encode())
     return recordings.RECORDINGS / f"{recording}.{digest.hexdigest()[:12]}.features.npz"
 
 
@@ -56,7 +58,8 @@ def read_features(recording: str) -> None:
     """Picture features of every frame where the TV was found and of its altered copies, with each one's time."""
     model, rng = PictureModel(), np.random.default_rng(0)
     times, features = [], []
-    for t, corners, frame in tv_frames(recordings.RECORDINGS / f"{recording}.mkv", recordings.SAMPLE_FPS, recordings.REFIND_MINUTES):
+    video = recordings.RECORDINGS / f"{recording}.mkv"
+    for t, corners, frame in tv_frames(video, recordings.SAMPLE_FPS, recordings.REFIND_MINUTES, skipped=recordings.skipped(recording)):
         if corners is None:
             continue
         flat = warp(frame, corners)
@@ -70,7 +73,7 @@ def read_features(recording: str) -> None:
 
 
 def examples(recording: str) -> tuple[np.ndarray, np.ndarray]:
-    """The saved features without low-importance game, and whether each is game."""
+    """The saved features without the ignored stretches, and whether each is game."""
     saved = np.load(features_path(recording))
     breaks, ignored = recordings.breaks(recording), recordings.ignored(recording)
     keep = np.array([not in_break(t, ignored) for t in saved["times"]])

@@ -38,18 +38,22 @@ def learn_bug_from_video(video: Path, start: float, seconds: float, name: str, s
     return learner.overlays
 
 
-def tv_frames(video: Path, sample_fps: float, refind_minutes: float,
-              corners: np.ndarray | None = None) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
+def tv_frames(video: Path, sample_fps: float, refind_minutes: float, corners: np.ndarray | None = None,
+              skipped: Sequence[tuple[float, float]] = ()) -> Iterator[tuple[float, np.ndarray | None, np.ndarray]]:
+    """Frames in the skipped stretches never reach the screen tracker, as if they had never been recorded."""
     tracker = ScreenTracker(refind_minutes * 60)
     for t, frame in video_frames(video, sample_fps):
+        if in_break(t, skipped):
+            continue
         yield t, corners if corners is not None else tracker.update(frame, t), frame
 
 
 def compute_signals(video: Path, sport: SportProfile, library: BugLibrary, sample_fps: float,
-                    refind_minutes: float, corners: np.ndarray | None = None, progress=None) -> list[Signals]:
+                    refind_minutes: float, corners: np.ndarray | None = None, progress=None,
+                    skipped: Sequence[tuple[float, float]] = ()) -> list[Signals]:
     detector = Detector(sport, library)
     signals = []
-    for t, found, frame in tv_frames(video, sample_fps, refind_minutes, corners):
+    for t, found, frame in tv_frames(video, sample_fps, refind_minutes, corners, skipped):
         if found is None:
             continue
         signals.append(detector.analyze(warp(frame, found), t))
@@ -118,11 +122,13 @@ HEADERS = ["preset", "ad time muted", "game time muted", "wrong mutes", "wrong u
 
 
 def score(signals: list[Signals], states: list[str], breaks: list[tuple[float, float]], preset: str,
-          minor: Sequence[tuple[float, float]] = ()) -> Report:
-    """Muting during the ignored stretches (low-importance game, the halftime show) counts neither for nor against it."""
+          minor: Sequence[tuple[float, float]] = (), skipped: Sequence[tuple[float, float]] = ()) -> Report:
+    """Muting during the ignored stretches (low-importance game, the halftime show, skipped footage) counts neither
+    for nor against it. Skipped footage has no signals, so the time up to the next signal stops where it starts."""
     times = [s.t for s in signals]
     ad_seconds = ad_muted = false_mute = 0.0
-    for t, dt, state in zip(times, np.diff(times), states):
+    for t, after, state in zip(times, times[1:], states):
+        dt = min([after, *(start for start, _ in skipped if t < start < after)]) - t
         if in_break(t, breaks):
             ad_seconds += dt
             ad_muted += dt if state == AD else 0

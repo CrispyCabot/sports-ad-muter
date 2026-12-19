@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import DEFAULT_DATA_DIR, StateStore, load_config
 from .decider import PRESETS
-from .labels import format_time, load_ad_breaks, load_ignored, parse_time
+from .labels import format_time, load_ad_breaks, load_ignored, load_skipped, parse_time
 
 
 def _corners(text: str | None):
@@ -92,10 +92,11 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     corners = _corners(args.corners)
     labels_path = video.with_suffix(".labels.csv")
 
-    breaks, ignored = [], []
+    breaks, ignored, skipped = [], [], []
     if labels_path.exists():
         breaks = load_ad_breaks(labels_path, duration or None)
         ignored = load_ignored(labels_path, duration or None)
+        skipped = load_skipped(labels_path, duration or None)
         print(f"Ad breaks marked: {len(breaks)} ({labels_path.name})")
     else:
         print("No labels file, so only the signals and the timeline are written.")
@@ -120,7 +121,7 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     else:
         print(f"Analyzing {video.name} ({format_time(duration)}) at {args.fps} frames a second...")
         signals = compute_signals(video, sport, library, args.fps, cfg.screen.refind_minutes, corners,
-                                  progress=lambda t: print(f"  {format_time(t)}", flush=True))
+                                  progress=lambda t: print(f"  {format_time(t)}", flush=True), skipped=skipped)
         save_signals(cache, signals)
     if not signals:
         raise SystemExit("The TV was never found in this video. Try --corners.")
@@ -128,7 +129,7 @@ def cmd_evaluate(args, cfg, data_dir: Path) -> None:
     presets = list(PRESETS) if args.preset == "all" else [args.preset]
     results = {p: decide(signals, sport, p) for p in presets}
     if breaks:
-        reports = [score(signals, results[p], breaks, p, ignored) for p in presets]
+        reports = [score(signals, results[p], breaks, p, ignored, skipped) for p in presets]
         table = [HEADERS] + [r.row() for r in reports]
         widths = [max(len(row[i]) for row in table) for i in range(len(HEADERS))]
         for row in table:

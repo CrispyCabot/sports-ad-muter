@@ -25,6 +25,7 @@ def format_time(seconds: float) -> str:
 AD_EVENTS = ("ad_start", "game_back")
 MINOR_EVENTS = ("minor_start", "minor_end")
 HALFTIME_EVENTS = ("halftime_start", "halftime_end")
+SKIPPED_EVENTS = ("skip_start", "skip_end")
 VERIFIED_EVENT = "verified"
 
 
@@ -43,9 +44,14 @@ def load_halftime(path: Path, duration: float | None = None) -> list[tuple[float
     return _load_stretches(path, HALFTIME_EVENTS, duration)
 
 
+def load_skipped(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
+    """Footage that isn't the usual feed, like a channel change or fast forwarding; its frames are never read."""
+    return _load_stretches(path, SKIPPED_EVENTS, duration)
+
+
 def load_ignored(path: Path, duration: float | None = None) -> list[tuple[float, float]]:
-    """Stretches that neither training nor scoring use: low-importance game and the halftime show."""
-    return sorted(load_minor_game(path, duration) + load_halftime(path, duration))
+    """Stretches that neither training nor scoring use: low-importance game, the halftime show and skipped footage."""
+    return sorted(load_minor_game(path, duration) + load_halftime(path, duration) + load_skipped(path, duration))
 
 
 def _load_stretches(path: Path, events: tuple[str, str], duration: float | None) -> list[tuple[float, float]]:
@@ -81,9 +87,10 @@ def clock(seconds: float) -> str:
 
 
 def save_labels(path: Path, breaks: list[tuple[float, float]], minor: list[tuple[float, float]],
-                halftime: list[tuple[float, float]], verified: bool) -> None:
+                halftime: list[tuple[float, float]], skipped: list[tuple[float, float]], verified: bool) -> None:
     """Writes time,event rows like the record page."""
-    rows = [(t, event) for stretches, events in ((breaks, AD_EVENTS), (minor, MINOR_EVENTS), (halftime, HALFTIME_EVENTS))
+    kinds = ((breaks, AD_EVENTS), (minor, MINOR_EVENTS), (halftime, HALFTIME_EVENTS), (skipped, SKIPPED_EVENTS))
+    rows = [(t, event) for stretches, events in kinds
             for stretch in stretches for t, event in zip(stretch, events)]
     rows.sort(key=lambda row: row[0])
     if verified:

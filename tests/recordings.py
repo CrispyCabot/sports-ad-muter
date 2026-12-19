@@ -11,7 +11,7 @@ import numpy as np
 import admuter
 from admuter.detector import Signals
 from admuter.evaluate import compute_signals, learn_bug_from_video, load_signals, save_signals
-from admuter.labels import load_ad_breaks, load_ignored, parse_time
+from admuter.labels import load_ad_breaks, load_ignored, load_skipped, parse_time
 from admuter.scorebug import BugLibrary
 from admuter.sports import SportProfile, load_sport
 
@@ -44,6 +44,10 @@ def ignored(recording: str) -> list[tuple[float, float]]:
     return load_ignored(RECORDINGS / f"{recording}.labels.csv")
 
 
+def skipped(recording: str) -> list[tuple[float, float]]:
+    return load_skipped(RECORDINGS / f"{recording}.labels.csv")
+
+
 def moments(recording: str) -> list[dict]:
     rows = tomllib.loads((REAL / "moments.toml").read_text())["moment"]
     return [row | {"start": parse_time(row["start"]), "end": parse_time(row["end"])}
@@ -69,6 +73,7 @@ def _cache_path(recording: str, bugs: str) -> Path:
     for file in files:
         digest.update(file.read_bytes())
     digest.update(str((RECORDINGS / f"{recording}.mkv").stat().st_size).encode())
+    digest.update(str(skipped(recording)).encode())
     return RECORDINGS / f"{recording}.{bugs.replace(':', '')}.{digest.hexdigest()[:12]}.signals.csv"
 
 
@@ -79,7 +84,8 @@ def _analyze(recording: str, bugs: str) -> None:
         if bugs != PI:
             for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned"):
                 library.add(overlay)
-        signals = compute_signals(video, sport_for(recording), library, SAMPLE_FPS, REFIND_MINUTES)
+        signals = compute_signals(video, sport_for(recording), library, SAMPLE_FPS, REFIND_MINUTES,
+                                  skipped=skipped(recording))
     path = _cache_path(recording, bugs)
     for old in RECORDINGS.glob(f"{recording}.{bugs.replace(':', '')}.*.signals.csv"):
         old.unlink()

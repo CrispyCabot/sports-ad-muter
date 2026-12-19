@@ -7,7 +7,7 @@ from pathlib import Path
 import av
 from flask import Flask, Response, jsonify, request, send_file
 
-from .labels import is_verified, load_ad_breaks, load_halftime, load_minor_game, save_labels
+from .labels import is_verified, load_ad_breaks, load_halftime, load_minor_game, load_skipped, save_labels
 
 PREVIEW_DIR = ".label-previews"
 REPO = Path(__file__).resolve().parent.parent
@@ -92,10 +92,12 @@ class Labeler:
     def load(self, name: str) -> dict:
         duration = preview_duration(self.preview(name))
         labels = self.video(name).with_suffix(".labels.csv")
-        breaks, minor, halftime = ([load(labels, duration=duration) for load in (load_ad_breaks, load_minor_game, load_halftime)]
-                                   if labels.exists() else ([], [], []))
+        loaders = (load_ad_breaks, load_minor_game, load_halftime, load_skipped)
+        breaks, minor, halftime, skipped = ([load(labels, duration=duration) for load in loaders]
+                                            if labels.exists() else ([], [], [], []))
         verified = labels.exists() and is_verified(labels)
-        return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "halftime": halftime, "verified": verified}
+        return {"name": name, "duration": duration, "breaks": breaks, "minor": minor, "halftime": halftime,
+                "skipped": skipped, "verified": verified}
 
     def delete(self, name: str) -> None:
         self.video(name)
@@ -104,12 +106,13 @@ class Labeler:
         (self.folder / PREVIEW_DIR / f"{name}.mp4").unlink(missing_ok=True)
         forget_recording(self.repo, name)
 
-    def save(self, name: str, breaks: list[list[float]], minor: list[list[float]], halftime: list[list[float]], verified: bool) -> None:
+    def save(self, name: str, breaks: list[list[float]], minor: list[list[float]], halftime: list[list[float]],
+             skipped: list[list[float]], verified: bool) -> None:
         labels = self.video(name).with_suffix(".labels.csv")
         original = labels.with_name(f"{name}.labels.orig.csv")
         if labels.exists() and not original.exists():
             shutil.copy(labels, original)
-        save_labels(labels, breaks, minor, halftime, verified)
+        save_labels(labels, breaks, minor, halftime, skipped, verified)
 
 
 def create_labeler_app(labeler: Labeler) -> Flask:
@@ -136,7 +139,7 @@ def create_labeler_app(labeler: Labeler) -> Flask:
     @app.put("/api/labels/<name>")
     def save(name):
         sent = request.get_json()
-        labeler.save(name, sent["breaks"], sent["minor"], sent["halftime"], sent["verified"])
+        labeler.save(name, sent["breaks"], sent["minor"], sent["halftime"], sent["skipped"], sent["verified"])
         return jsonify(labeler.load(name))
 
     @app.delete("/api/recordings/<name>")

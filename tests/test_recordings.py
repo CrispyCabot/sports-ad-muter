@@ -24,7 +24,8 @@ def key(recording: str, bugs: str, preset: str) -> str:
 def measure(recording: str, bugs: str, preset: str) -> Report:
     signals = recordings.signals(recording, bugs)
     states = decide(signals, recordings.sport_for(recording), preset)
-    return score(signals, states, recordings.breaks(recording), preset, recordings.ignored(recording))
+    return score(signals, states, recordings.breaks(recording), preset, recordings.ignored(recording),
+                 recordings.skipped(recording))
 
 
 def summary(report: Report) -> dict:

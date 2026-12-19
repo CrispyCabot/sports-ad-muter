@@ -21,6 +21,7 @@
   .section.ad { background: #b33; }
   .section.minor { background: #b8892b; }
   .section.halftime { background: #6a4fa8; }
+  .section.skipped { background: repeating-linear-gradient(45deg, #555 0 6px, #333 6px 12px); }
   #playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
   #bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   #now { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 110px; }
@@ -56,6 +57,7 @@
     <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark, joining an ad that starts there<br>
     <kbd>L</kbd> low-importance game ends here: adds one going back to the last mark, joining low-importance game that ends there. Pressed inside one, it moves the start here. Inside an ad, the rest of the ad becomes low-importance game<br>
     <kbd>H</kbd> halftime show starts here, like A: moves the start if you're already in it, or adds it up to the next mark. Mark its ads as ad breaks as usual. It isn't scored or trained on yet.<br>
+    <kbd>S</kbd> skip from here, like A: for footage that isn't the usual feed, like a channel change or fast forwarding. Skipped footage is ignored completely: it's never read for training, tests or scoring, as if it hadn't been recorded.<br>
     <kbd>G</kbd> normal game from here: ends the section you're in, or moves the end of the last one before here<br>
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
@@ -71,7 +73,7 @@ let videos = [], current = null, undoStack = [], speed = 1;
 
 const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 const now = () => video.currentTime;
-const KINDS = { ad: "Ad break", minor: "Low-importance game", halftime: "Halftime show" };
+const KINDS = { ad: "Ad break", minor: "Low-importance game", halftime: "Halftime show", skipped: "Skipped" };
 const sectionAt = t => current.sections.findIndex(([s, e]) => s <= t && t < e);
 const ofKind = kind => current.sections.filter(([, , k]) => k === kind).map(([s, e]) => [s, e]);
 
@@ -85,9 +87,10 @@ async function loadLibrary() {
 
 async function openVideo(name) {
   document.getElementById("title").textContent = `${name} (getting the video ready…)`;
-  const { breaks, minor, halftime, duration, verified } = await (await fetch(`/api/labels/${name}`)).json();
+  const { breaks, minor, halftime, skipped, duration, verified } = await (await fetch(`/api/labels/${name}`)).json();
   current = { name, duration, verified, sections: normalize([
     ...breaks.map(b => [...b, "ad"]), ...minor.map(m => [...m, "minor"]), ...halftime.map(h => [...h, "halftime"]),
+    ...skipped.map(k => [...k, "skipped"]),
   ]) };
   undoStack = [];
   video.src = `/video/${name}`;
@@ -124,7 +127,8 @@ async function save(sections) {
   document.getElementById("saved").textContent = "Saving…";
   const response = await fetch(`/api/labels/${current.name}`, {
     method: "PUT", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({breaks: ofKind("ad"), minor: ofKind("minor"), halftime: ofKind("halftime"), verified: current.verified}),
+    body: JSON.stringify({breaks: ofKind("ad"), minor: ofKind("minor"), halftime: ofKind("halftime"), skipped: ofKind("skipped"),
+                          verified: current.verified}),
   });
   document.getElementById("saved").textContent = response.ok ? "Saved" : "Not saved";
   loadLibrary();
@@ -197,7 +201,7 @@ function tick() {
   const t = now(), i = sectionAt(t), kind = i >= 0 ? current.sections[i][2] : "game";
   document.getElementById("now").textContent = clock(t);
   document.getElementById("where").textContent = KINDS[kind] || "Game";
-  document.getElementById("where").style.color = { ad: "#f77", minor: "#eb5", halftime: "#b9a0f0", game: "#7d7" }[kind];
+  document.getElementById("where").style.color = { ad: "#f77", minor: "#eb5", halftime: "#b9a0f0", skipped: "#aaa", game: "#7d7" }[kind];
   document.getElementById("playhead").style.left = `${100 * t / current.duration}%`;
   document.querySelectorAll("#sections tr").forEach(tr => tr.classList.toggle("here", Number(tr.dataset.i) === i));
 }
@@ -234,6 +238,7 @@ document.onkeydown = event => {
   } else if (key === "a") startHere("ad");
   else if (key === "l") startHere("minor");
   else if (key === "h") startHere("halftime");
+  else if (key === "s") startHere("skipped");
   else if (key === "g") gameBackHere();
   else if (key === "x") deleteHere();
   else if (key === "[" || key === "]") jumpToMark(key === "[" ? -1 : 1);
