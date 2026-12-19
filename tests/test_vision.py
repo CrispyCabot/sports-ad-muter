@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 import cv2
 import numpy as np
 
@@ -8,8 +6,8 @@ from admuter.field import FieldModel, brightness, to_hsv
 from admuter.scorebug import BugLibrary, directed_edges, learn_overlays
 from admuter.screen import MOVE_LOOKS, ScreenTracker, find_screen, order_corners, warp
 from admuter.sports import load_sport
-from synthetic import (BUG_BOX, CAMERA_GREEN, TICKER_BUG_BOX, TRUE_CORNERS, ad_screen, busy_screen, copy_bug, corner_logo,
-                       film, game_screen, living_room, moved_camera, plant, ticker_game)
+from synthetic import (BUG_BOX, CAMERA_GREEN, TICKER_BUG_BOX, TRUE_CORNERS, ad_screen, busy_screen, copy_bug,
+                       film, game_screen, living_room, moved_camera, ticker_game)
 
 
 def learn(flats, name):
@@ -282,96 +280,3 @@ def test_hand_set_corners_follow_the_camera():
     assert np.abs(tracker.corners - TRUE_CORNERS).max() < 1
     _watch_room(tracker, (-9, 14), 2, 3)
     assert np.abs(tracker.corners - TRUE_CORNERS - np.float32([-9, 14])).max() < 2
-
-
-def _logo_game(t):
-    return corner_logo(game_screen(t))
-
-
-def test_learns_the_corner_logo_along_with_the_score_bug():
-    overlays = learn_overlays(_flats(_logo_game, np.arange(0, 15, 0.5)), "cbs")
-    assert [o.name for o in overlays] == ["cbs", "cbs-logo"]
-    assert [o.extra for o in overlays] == [False, True]
-    x, y, w, h = overlays[1].box
-    assert x > 480 and y < 40
-
-
-def test_a_plant_in_front_of_the_tv_is_not_learned_as_a_logo():
-    with_plant = _flats(lambda t: plant(game_screen(t)), np.arange(0, 15, 0.5))
-    assert [o.name for o in learn_overlays(with_plant, "cbs")] == ["cbs"]
-    with_logo = learn_overlays(_flats(lambda t: plant(_logo_game(t)), np.arange(0, 15, 0.5)), "cbs")
-    assert [o.name for o in with_logo] == ["cbs", "cbs-logo"]
-    assert with_logo[1].box[0] > 480
-
-
-def test_a_logo_touching_the_top_of_the_picture_is_still_learned():
-    def raised_logo(t):
-        screen = game_screen(t)
-        screen[:40, 480:] = corner_logo(game_screen(t))[8:48, 480:]
-        return screen
-
-    overlays = learn_overlays(_flats(raised_logo, np.arange(0, 15, 0.5)), "cbs")
-    assert [o.name for o in overlays] == ["cbs", "cbs-logo"]
-
-
-def _watch(detector, screen_fn, start, seconds):
-    for i in range(int(seconds * 3)):
-        t = start + i / 3
-        signals = detector.analyze(_flats(screen_fn, [t])[0], t)
-    return signals
-
-
-def _logo_library(folder):
-    library = BugLibrary(folder)
-    for overlay in learn_overlays(_flats(_logo_game, np.arange(0, 15, 0.5)), "cbs"):
-        library.add(overlay)
-    return library
-
-
-FIELD_ONLY = replace(load_sport("football"), picture=None)
-
-
-def test_logo_shows_the_game_while_the_score_is_hidden(tmp_path):
-    detector = Detector(FIELD_ONLY, _logo_library(tmp_path))
-    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 0, 10)
-    assert signals.bug_name == "cbs-logo" and signals.bug_score > 0.5
-
-
-def test_logo_that_stays_up_through_an_ad_break_stops_counting(tmp_path):
-    library = _logo_library(tmp_path)
-    detector = Detector(FIELD_ONLY, library)
-    _watch(detector, _logo_game, 0, 10)
-    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 10, 60)
-    assert signals.bug_score < 0.5
-    library.save_trust()
-    assert not next(t for t in BugLibrary(tmp_path).templates if t.extra).trusted
-
-
-def test_logo_that_leaves_during_ads_stays_trusted(tmp_path):
-    library = _logo_library(tmp_path)
-    detector = Detector(FIELD_ONLY, library)
-    _watch(detector, ad_screen, 0, 70)
-    signals = _watch(detector, lambda t: corner_logo(ad_screen(t)), 70, 55)
-    assert signals.bug_score > 0.5
-
-
-def test_logo_is_told_apart_from_other_text_in_the_same_corner(tmp_path):
-    logo = next(t for t in _logo_library(tmp_path).templates if t.extra)
-
-    def other_text(t):
-        screen = ad_screen(t)
-        cv2.rectangle(screen, (515, 8), (625, 50), (30, 30, 30), -1)
-        cv2.putText(screen, ("BUY TODAY", "CALL NOW!", "SAVE BIG$")[int(t) % 3], (525, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2)
-        cv2.putText(screen, ("OFFER 9", "50% OFF", "FREE TV")[int(t) % 3], (540, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 2)
-        return screen
-
-    shown = [logo.score(directed_edges(f)) for f in _flats(lambda t: corner_logo(busy_screen(t) // 3), [20.1, 31.7, 44.2])]
-    others = [logo.score(directed_edges(f)) for f in _flats(other_text, [3.2, 4.2, 5.2])]
-    assert min(shown) > 0.6
-    assert max(others) < 0.5
-
-
-def test_saved_logos_are_skipped_beside_the_picture_model(tmp_path):
-    _logo_library(tmp_path)
-    assert not load_sport("football").corner_logos and FIELD_ONLY.corner_logos
-    assert [t.name for t in BugLibrary(tmp_path, logos=False).templates] == ["cbs"]

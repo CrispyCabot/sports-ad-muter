@@ -30,11 +30,6 @@ class SportProfile:
     lines: LinesProfile
     picture: np.ndarray | None = None
 
-    @property
-    def corner_logos(self) -> bool:
-        """The picture model knows the game without a score bug, and corner logos beside it only added mistakes."""
-        return self.picture is None
-
 
 def _parse(key: str, text: str, picture: np.ndarray | None = None) -> SportProfile:
     raw = tomllib.loads(text)

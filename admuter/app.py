@@ -37,7 +37,7 @@ VIDEO_CHECK_SECONDS = 15
 MIN_VIDEO_BYTES = 10_000
 AD_BUTTON_HOLD = 10.0
 GAME_BUTTON_HOLD = 60.0
-SAVE_TRUST_SECONDS = 60.0
+LOGO_SUFFIX = "-logo"
 RECORDING_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 GAME_SEEN_WINDOW = 60.0
 GAME_SEEN_SHARE = 0.5
@@ -132,14 +132,13 @@ class Controller:
         self.latest_flat: np.ndarray | None = None
         self.latest_signals: Signals | None = None
         self.learning: OverlayLearner | None = None
-        self.trust_saved_at = 0.0
         self.turn_around_to: bool | None = None
         self.music = SpotifyPlayer(cfg.music, data_dir) if cfg.music.player == "spotify" else MusicPlayer(cfg.music, data_dir)
         self.actuator = Actuator(cfg, data_dir, self.store, self.music)
 
     def _load_sport(self, sport_key: str, preset: str) -> None:
         self.sport = load_sport(sport_key, self.data_dir)
-        self.library = BugLibrary(self.data_dir / "scorebugs" / sport_key, logos=self.sport.corner_logos)
+        self.library = BugLibrary(self.data_dir / "scorebugs" / sport_key)
         self.detector = Detector(self.sport, self.library)
         self.decider = Decider(self.sport, preset)
 
@@ -183,9 +182,7 @@ class Controller:
             self._learn_step(flat, now)
             signals = self.detector.analyze(flat, now)
             self.latest_signals = signals
-            if now - self.trust_saved_at >= SAVE_TRUST_SECONDS:
-                self.library.save_trust()
-                self.trust_saved_at = now
+            self.detector.logos.save()
             previous = self.decider.state
             state = self.decider.update(signals)
             self.actuator.request(state if self.store.state.enabled else GAME)
@@ -253,12 +250,13 @@ class Controller:
                 "signals": asdict(s) if s else None,
                 "evidence": [asdict(f) for f in self.decider.factors(s)] if s else [],
                 "game_level": round(self.decider.level, 2),
-                "group_overlays": [{"name": t.name, "match": round(score, 2), "logo": t.extra, "ignored": not t.trusted}
-                                   for t, score in self.detector.group_scores()],
+                "group_overlays": [{"name": t.name, "match": round(score, 2)} for t, score in self.detector.group_scores()]
+                                  + [logo | {"match": round(s.logo_score, 2)} for logo in self._logo_details()
+                                     if logo["name"] == f"{self.detector.groups.group}{LOGO_SUFFIX}"],
                 "decision": self.decider.explain(s, time.monotonic()) if s else "",
                 "score_bugs": [t.name for t in self.library.templates],
-                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches, "logo": t.extra, "ignored": not t.trusted}
-                                      for t in self.library.templates],
+                "score_bug_details": [{"name": t.name, "ad_matches": t.ad_matches} for t in self.library.templates]
+                                     + self._logo_details(),
                 "score_bug_group": self.detector.groups.group,
                 "field_learned": self.detector.field.learned,
                 "learning": None if not self.learning else self.learning.seconds_left(time.monotonic()),
@@ -273,6 +271,10 @@ class Controller:
                 "message": self.message,
                 "version": self.version,
             }
+
+    def _logo_details(self) -> list[dict]:
+        return [{"name": f"{group}{LOGO_SUFFIX}", "ad_matches": known.ad_matches, "logo": True, "ignored": not known.counts}
+                for group, known in self.detector.logos.groups.items()]
 
     def _free_gb(self) -> float:
         return shutil.disk_usage(self.data_dir if self.data_dir.exists() else Path.home()).free / 1e9
@@ -320,7 +322,11 @@ class Controller:
     def _note_bugs_during_ad(self) -> None:
         if self.latest_flat is None:
             return
-        hits = self.library.note_ad(directed_edges(self.latest_flat))
+        edges = directed_edges(self.latest_flat)
+        hits = self.library.note_ad(edges)
+        logo = self.detector.logos.note_ad(edges)
+        if logo:
+            self.message = f"The corner logo of '{logo}' still shows during this ad. If that happens again, it no longer counts."
         if hits:
             self.message = (
                 f"Score bug '{hits[0]}' still matches during this ad, so it may be something else on screen. "
@@ -329,10 +335,18 @@ class Controller:
 
     def delete_bug(self, name: str) -> None:
         with self.lock:
+            group = name.removesuffix(LOGO_SUFFIX)
+            if name != group:
+                self.detector.logos.remove(group)
+                self.message = f"Deleted the corner logo of '{group}'. It's learned again during the next game."
+                return
             self.library.remove(name)
             self.message = f"Deleted score bug '{name}'."
 
     def bug_preview(self, name: str) -> bytes | None:
+        group = name.removesuffix(LOGO_SUFFIX)
+        if name != group and group in self.detector.logos.groups:
+            return cv2.imencode(".png", self.detector.logos.groups[group].preview())[1].tobytes()
         path = self.library.folder / f"{name}.png"
         if name not in {t.name for t in self.library.templates} or not path.exists():
             return None
@@ -391,8 +405,8 @@ class Controller:
         with self.lock:
             if self.corners is None:
                 raise RuntimeError("The TV hasn't been found yet")
-            self.learning = OverlayLearner(name or "scorebug", logos=self.sport.corner_logos)
-            self.message = f"Learning the score bug{' and corner logo' if self.sport.corner_logos else ''}. Keep the game on for 2 minutes."
+            self.learning = OverlayLearner(name or "scorebug")
+            self.message = "Learning the score bug. Keep the game on for 2 minutes."
 
     def reset_detection(self) -> None:
         with self.lock:

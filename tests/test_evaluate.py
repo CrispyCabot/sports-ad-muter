@@ -49,8 +49,8 @@ def test_learning_finishes_when_the_video_seek_lands_late(monkeypatch):
 
     monkeypatch.setattr("admuter.evaluate.video_frames", late_frames)
     overlays = learn_bug_from_video(Path("clip.mkv"), 10, 30, "cbs", corners=TRUE_CORNERS)
-    assert len(overlays) == 2
-    assert all(o.box[1] < 60 or o.box[1] > 270 for o in overlays)
+    assert len(overlays) == 1
+    assert overlays[0].box[1] > 270
 
 
 def scored(switches, breaks, seconds=100, minor=()):

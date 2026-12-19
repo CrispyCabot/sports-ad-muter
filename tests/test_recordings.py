@@ -12,7 +12,7 @@ ALLOWED = {"ad_muted_percent": -0.5, "game_muted_seconds": 1.0, "wrong_mutes": 0
            "mute_delays": 0.5, "unmute_delays": 0.5}
 MOMENTS = [
     pytest.param(name, bugs, moment, id=f"{name}-{bugs}-{int(moment['start'])}s {moment['what']}",
-                 marks=[pytest.mark.xfail(strict=True)] if "open" in moment else [])
+                 marks=[pytest.mark.xfail(strict=True)] if moment.get("open") in (True, "pi" if bugs == recordings.PI else "learned") else [])
     for name, bugs in recordings.cases() for moment in recordings.moments(name)
 ]
 

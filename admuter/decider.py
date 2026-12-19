@@ -11,6 +11,7 @@ DARK_RESET_SECONDS = 20.0
 MAX_STEP = 1.0
 BUG_RAMP = (0.42, 0.65)
 BUG_WEIGHT = 6.0
+LOGO_RAMP = (0.65, 0.8)
 PICTURE_CAP = 6.0
 GAME_LEAN = 1.0
 GAME_NEEDS = 6.0
@@ -110,6 +111,7 @@ class Decider:
         return [
             Factor("Image model", *self._picture_factor(s)),
             Factor("Score bug", *self._bug_factor(s)),
+            Factor("Corner logo", *self._logo_factor(s)),
             Factor("Field", *self._field_factor(s)),
             Factor("Black screen", *self._black_factor(s)),
             Factor("Lean toward the game", "always", GAME_LEAN),
@@ -125,6 +127,11 @@ class Decider:
             return "none to compare with", None
         adds = self._bug(s)
         return f"{s.bug_name} matches {s.bug_score:.0%}" if adds else "not showing", adds
+
+    def _logo_factor(self, s: Signals) -> tuple[str, float | None]:
+        adds = self._logo(s)
+        shows = s.logo_score > LOGO_RAMP[0]
+        return f"matches {s.logo_score:.0%}{'' if adds else ', but the score bug already counts'}" if shows else "not showing", adds
 
     def _field_factor(self, s: Signals) -> tuple[str, float | None]:
         seen = f"{s.field_share:.0%} of the screen, {s.lines} lines" if s.field_learned else "color not learned yet"
@@ -158,7 +165,7 @@ class Decider:
         return total / (GAME_NEEDS if total > 0 else self.preset.ad_needs)
 
     def _total(self, s: Signals) -> float:
-        return GAME_LEAN + self._black(s) + self._bug(s) + self._scene(s)
+        return GAME_LEAN + self._black(s) + self._bug(s) + self._logo(s) + self._scene(s)
 
     def _black(self, s: Signals) -> float:
         """Without a picture model a clear ad only scores -2.67, so there black never leans toward the game."""
@@ -170,6 +177,10 @@ class Decider:
 
     def _bug(self, s: Signals) -> float:
         return BUG_WEIGHT * ramp(s.bug_score, *BUG_RAMP)
+
+    def _logo(self, s: Signals) -> float:
+        """Stands in for a missing score bug, so the two together count no more than one of them."""
+        return max(0.0, BUG_WEIGHT * ramp(s.logo_score, *LOGO_RAMP) - self._bug(s))
 
     def _scene(self, s: Signals) -> float:
         """Sports without a trained picture model go by the field, which fills slowly since ads can be full of grass."""

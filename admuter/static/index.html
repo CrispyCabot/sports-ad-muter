@@ -208,7 +208,7 @@ function render(s) {
   $("learn-bug").hidden = s.learning !== null;
   $("cancel-learn-bug").hidden = s.learning === null;
   $("bug-list").textContent = s.learning !== null ? `Learning: ${s.learning} seconds left` :
-    (s.score_bugs.length ? "Known score bugs:" : "No score bugs learned yet for this sport.");
+    (s.score_bugs.length ? "Known score bugs and the corner logos learned with them:" : "No score bugs learned yet for this sport.");
   renderBugs(s.score_bug_details);
   $("group-status").textContent = s.score_bug_group ?? (s.score_bugs.length ? "None recognized yet. Trying the saved ones in turn." : "No score bugs learned yet for this sport.");
   renderGroup(s.group_overlays);
@@ -363,7 +363,7 @@ function renderBugs(bugs) {
 }
 $("bug-items").onclick = e => {
   const name = e.target.dataset.deleteBug;
-  if (name && confirm(`Delete score bug '${name}'?`)) api("/api/delete-bug", { name });
+  if (name && confirm(`Delete '${name}'?`)) api("/api/delete-bug", { name });
 };
 
 function refreshImages() {

@@ -5,12 +5,12 @@ import numpy as np
 
 from .field import FieldModel, brightness, to_hsv
 from .groups import GroupPicker, group_of
+from .logos import LogoWatcher
 from .picture import PictureModel
-from .scorebug import SHOWS, BugLibrary, BugTemplate, directed_edges
+from .scorebug import BugLibrary, BugTemplate, directed_edges
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.55
-GONE = 0.45
 
 
 @dataclass
@@ -23,6 +23,7 @@ class Signals:
     brightness: float
     field_learned: bool = True
     picture: float | None = None
+    logo_score: float = 0.0
 
     @property
     def dark(self) -> bool:
@@ -34,7 +35,7 @@ class Detector:
         self.sport = sport
         self.library = library
         self.picture = PictureModel(sport.picture) if sport.picture is not None else None
-        self.last_t: float | None = None
+        self.logos = LogoWatcher(library.folder / "logos")
         self.last_scores: list[tuple[BugTemplate, float]] = []
         self.reset()
 
@@ -42,19 +43,19 @@ class Detector:
         """Forgets this game's field color and score bug group, as if just started; saved score bugs stay."""
         self.field = FieldModel(self.sport)
         self.groups = GroupPicker()
+        self.logos.reset()
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         edges = directed_edges(flat_bgr)
         scores = [(template, template.score(edges)) for template in self.groups.choose(self.library.templates, t)]
         self.groups.observe(scores, t)
         self.last_scores = scores
-        bug_score, bug_name = max(((score, t.name) for t, score in scores if t.trusted), default=(0.0, ""))
+        bug_score, bug_name = max(((score, t.name) for t, score in scores), default=(0.0, ""))
         hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)
         if bug_score >= LEARN_FIELD_BUG_SCORE and not self._doubtful(bug_name):
             self.field.observe(hsv, bright)
         field_mask = self.field.mask(hsv, bright)
         field_share = self.field.share(field_mask)
-        self._weigh_extras(scores, field_share, t)
         return Signals(
             t=t,
             bug_score=round(bug_score, 3),
@@ -64,24 +65,12 @@ class Detector:
             brightness=round(float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean()), 1),
             field_learned=self.field.learned or not self.sport.field.learn,
             picture=round(self.picture.score(flat_bgr), 2) if self.picture else None,
+            logo_score=round(self.logos.look(edges, self.groups.group, bug_score, t), 3),
         )
 
     def group_scores(self) -> list[tuple[BugTemplate, float]]:
         """The last matches of the recognized group only, without the groups being tried."""
         return [(template, score) for template, score in self.last_scores if group_of(template.name) == self.groups.group]
-
-    def _weigh_extras(self, scores: list[tuple[BugTemplate, float]], field_share: float, t: float) -> None:
-        """While nothing else shows a game, times how long each extra overlay stays up and how long it's gone."""
-        elapsed = min(1.0, max(0.0, t - self.last_t)) if self.last_t is not None else 0.0
-        self.last_t = t
-        field_shows = self.field.learned and field_share >= self.sport.field.min_share
-        if field_shows or any(score >= SHOWS for template, score in scores if not template.extra):
-            return
-        for template, score in scores:
-            if template.extra and score >= SHOWS:
-                template.alone_seconds += elapsed
-            elif template.extra and score < GONE:
-                template.gone_seconds += elapsed
 
     def _doubtful(self, bug_name: str) -> bool:
         return any(t.name == bug_name and t.doubtful for t in self.library.templates)

@@ -12,12 +12,12 @@ MISSING_SECONDS = 10.0
 
 
 def group_of(name: str) -> str:
-    """The name an overlay was learned under: "fox" for "fox-2" and "fox-logo-3"."""
-    return re.sub(r"(-logo)?(-\d+)?$", "", name)
+    """The name a score bug was learned under: "fox" for "fox-2"."""
+    return re.sub(r"-\d+$", "", name)
 
 
 class GroupPicker:
-    """Works out from the score bug which group of overlays is on, so the rest needn't be matched."""
+    """Works out from the score bug which group of score bugs is on, so the rest needn't be matched."""
 
     def __init__(self):
         self.group: str | None = None
@@ -26,9 +26,9 @@ class GroupPicker:
         self.turn = 0
 
     def choose(self, templates: list[BugTemplate], t: float) -> list[BugTemplate]:
-        """The recognized group's overlays.
+        """The recognized group's score bugs.
 
-        While its score bug is missing, or before any is recognized, the other groups' score bugs take turns.
+        While none of them shows, or before any is recognized, the other groups' score bugs take turns.
         """
         groups = sorted({group_of(template.name) for template in templates})
         if self.group not in groups:
@@ -40,11 +40,11 @@ class GroupPicker:
             return own
         others = [group for group in groups if group != self.group]
         tried = others[self.turn % len(others)]
-        return own + [template for template in templates if group_of(template.name) == tried and not template.extra]
+        return own + [template for template in templates if group_of(template.name) == tried]
 
     def observe(self, scores: list[tuple[BugTemplate, float]], t: float) -> None:
         shown = [(score, group_of(template.name)) for template, score in scores
-                 if score >= RECOGNIZE_SCORE and not template.extra and not template.doubtful]
+                 if score >= RECOGNIZE_SCORE and not template.doubtful]
         if not shown:
             self.turn += 1
             return

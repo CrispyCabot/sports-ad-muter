@@ -217,7 +217,7 @@
  },
  "clip-20261213-1451 5:00 aggressive": {
   "ad_muted_percent": 94.6,
-  "game_muted_seconds": 5.7,
+  "game_muted_seconds": 4.7,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
@@ -229,7 +229,7 @@
   ],
   "unmute_delays": [
    0.3,
-   1.6,
+   0.6,
    1.5,
    2.6,
    0.8
@@ -237,7 +237,7 @@
  },
  "clip-20261213-1451 5:00 balanced": {
   "ad_muted_percent": 93.5,
-  "game_muted_seconds": 5.0,
+  "game_muted_seconds": 4.3,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
@@ -249,7 +249,7 @@
   ],
   "unmute_delays": [
    0.3,
-   1.3,
+   0.6,
    1.5,
    2.6,
    0.4
@@ -257,7 +257,7 @@
  },
  "clip-20261213-1451 5:00 conservative": {
   "ad_muted_percent": 90.7,
-  "game_muted_seconds": 4.3,
+  "game_muted_seconds": 3.7,
   "wrong_mutes": 0,
   "wrong_unmutes": 3,
   "mute_delays": [
@@ -269,7 +269,7 @@
   ],
   "unmute_delays": [
    0.3,
-   0.9,
+   0.3,
    1.5,
    2.6,
    0.1
@@ -336,10 +336,10 @@
   ]
  },
  "clip-20261213-1634 10:00 aggressive": {
-  "ad_muted_percent": 98.3,
-  "game_muted_seconds": 29.7,
-  "wrong_mutes": 2,
-  "wrong_unmutes": 2,
+  "ad_muted_percent": 97.3,
+  "game_muted_seconds": 5.0,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 3,
   "mute_delays": [
    0.1,
    0.6,
@@ -357,8 +357,8 @@
  },
  "clip-20261213-1634 10:00 balanced": {
   "ad_muted_percent": 96.0,
-  "game_muted_seconds": 24.0,
-  "wrong_mutes": 2,
+  "game_muted_seconds": 3.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.1,
@@ -377,8 +377,8 @@
  },
  "clip-20261213-1634 10:00 conservative": {
   "ad_muted_percent": 95.0,
-  "game_muted_seconds": 10.0,
-  "wrong_mutes": 1,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.5,
@@ -396,10 +396,10 @@
   ]
  },
  "clip-20261213-1634 pi aggressive": {
-  "ad_muted_percent": 98.3,
-  "game_muted_seconds": 29.7,
-  "wrong_mutes": 2,
-  "wrong_unmutes": 2,
+  "ad_muted_percent": 97.3,
+  "game_muted_seconds": 5.0,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 3,
   "mute_delays": [
    0.1,
    0.6,
@@ -417,8 +417,8 @@
  },
  "clip-20261213-1634 pi balanced": {
   "ad_muted_percent": 96.0,
-  "game_muted_seconds": 24.0,
-  "wrong_mutes": 2,
+  "game_muted_seconds": 3.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.1,
@@ -437,8 +437,8 @@
  },
  "clip-20261213-1634 pi conservative": {
   "ad_muted_percent": 95.0,
-  "game_muted_seconds": 10.0,
-  "wrong_mutes": 1,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.5,
@@ -540,9 +540,9 @@
   ]
  },
  "clip-20261215-1036 8:00 aggressive": {
-  "ad_muted_percent": 92.0,
-  "game_muted_seconds": 78.1,
-  "wrong_mutes": 11,
+  "ad_muted_percent": 91.9,
+  "game_muted_seconds": 50.1,
+  "wrong_mutes": 7,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.2,
@@ -559,7 +559,7 @@
   "unmute_delays": [
    1.0,
    1.6,
-   3.5,
+   3.2,
    0.0,
    0.8,
    1.3,
@@ -570,9 +570,9 @@
   ]
  },
  "clip-20261215-1036 8:00 balanced": {
-  "ad_muted_percent": 89.7,
-  "game_muted_seconds": 61.7,
-  "wrong_mutes": 8,
+  "ad_muted_percent": 89.5,
+  "game_muted_seconds": 39.0,
+  "wrong_mutes": 5,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.5,
@@ -589,7 +589,7 @@
   "unmute_delays": [
    1.0,
    1.6,
-   3.5,
+   3.2,
    0.0,
    0.8,
    1.3,
@@ -600,9 +600,9 @@
   ]
  },
  "clip-20261215-1036 8:00 conservative": {
-  "ad_muted_percent": 88.1,
-  "game_muted_seconds": 38.0,
-  "wrong_mutes": 5,
+  "ad_muted_percent": 87.9,
+  "game_muted_seconds": 28.7,
+  "wrong_mutes": 4,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.8,
@@ -619,7 +619,7 @@
   "unmute_delays": [
    1.0,
    1.6,
-   3.5,
+   3.2,
    0.0,
    0.8,
    1.0,
@@ -630,9 +630,9 @@
   ]
  },
  "clip-20261215-1036 pi aggressive": {
-  "ad_muted_percent": 92.0,
-  "game_muted_seconds": 78.4,
-  "wrong_mutes": 11,
+  "ad_muted_percent": 91.9,
+  "game_muted_seconds": 61.4,
+  "wrong_mutes": 9,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.2,
@@ -660,9 +660,9 @@
   ]
  },
  "clip-20261215-1036 pi balanced": {
-  "ad_muted_percent": 89.7,
-  "game_muted_seconds": 61.7,
-  "wrong_mutes": 8,
+  "ad_muted_percent": 89.5,
+  "game_muted_seconds": 49.0,
+  "wrong_mutes": 7,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.5,
@@ -690,8 +690,8 @@
   ]
  },
  "clip-20261215-1036 pi conservative": {
-  "ad_muted_percent": 88.1,
-  "game_muted_seconds": 38.0,
+  "ad_muted_percent": 87.9,
+  "game_muted_seconds": 30.0,
   "wrong_mutes": 5,
   "wrong_unmutes": 11,
   "mute_delays": [
@@ -792,15 +792,15 @@
   ]
  },
  "clip-20261218-1822 10:00 aggressive": {
-  "ad_muted_percent": 99.8,
-  "game_muted_seconds": 137.0,
-  "wrong_mutes": 21,
+  "ad_muted_percent": 99.7,
+  "game_muted_seconds": 23.7,
+  "wrong_mutes": 3,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.1,
    0.8,
    0.2,
-   0.1,
+   0.5,
    0.2,
    0.1,
    0.3,
@@ -810,25 +810,25 @@
    6.6,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]
  },
  "clip-20261218-1822 10:00 balanced": {
-  "ad_muted_percent": 99.5,
-  "game_muted_seconds": 88.0,
-  "wrong_mutes": 14,
+  "ad_muted_percent": 99.3,
+  "game_muted_seconds": 18.7,
+  "wrong_mutes": 3,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.5,
-   1.4,
+   1.8,
    0.5,
-   0.1,
+   1.1,
    0.6,
-   0.1,
+   0.5,
    0.3,
    2.0
   ],
@@ -836,25 +836,25 @@
    6.6,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]
  },
  "clip-20261218-1822 10:00 conservative": {
-  "ad_muted_percent": 98.5,
-  "game_muted_seconds": 47.0,
-  "wrong_mutes": 8,
+  "ad_muted_percent": 98.2,
+  "game_muted_seconds": 10.3,
+  "wrong_mutes": 2,
   "wrong_unmutes": 0,
   "mute_delays": [
    1.1,
    2.4,
    0.9,
-   0.1,
+   1.5,
    1.2,
-   0.1,
+   0.8,
    1.0,
    8.0
   ],
@@ -862,23 +862,23 @@
    6.3,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]
  },
  "clip-20261218-1822 pi aggressive": {
   "ad_muted_percent": 99.8,
-  "game_muted_seconds": 136.6,
-  "wrong_mutes": 21,
+  "game_muted_seconds": 23.7,
+  "wrong_mutes": 3,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.1,
    0.8,
    0.2,
-   0.1,
+   0.5,
    0.2,
    0.1,
    0.3,
@@ -888,25 +888,25 @@
    6.6,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]
  },
  "clip-20261218-1822 pi balanced": {
-  "ad_muted_percent": 99.5,
-  "game_muted_seconds": 87.7,
-  "wrong_mutes": 14,
+  "ad_muted_percent": 99.3,
+  "game_muted_seconds": 18.7,
+  "wrong_mutes": 3,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.5,
-   1.4,
+   1.8,
    0.5,
-   0.1,
+   1.1,
    0.6,
-   0.1,
+   0.5,
    0.3,
    2.0
   ],
@@ -914,25 +914,25 @@
    6.6,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]
  },
  "clip-20261218-1822 pi conservative": {
-  "ad_muted_percent": 98.5,
-  "game_muted_seconds": 47.0,
-  "wrong_mutes": 8,
+  "ad_muted_percent": 98.3,
+  "game_muted_seconds": 10.3,
+  "wrong_mutes": 2,
   "wrong_unmutes": 0,
   "mute_delays": [
    1.1,
    2.4,
    0.9,
-   0.1,
+   1.5,
    1.2,
-   0.1,
+   0.8,
    1.0,
    8.0
   ],
@@ -940,9 +940,9 @@
    6.3,
    0.0,
    0.2,
-   2.3,
+   0.6,
    0.0,
-   1.4,
+   0.4,
    0.0,
    null
   ]

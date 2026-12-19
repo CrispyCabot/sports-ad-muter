@@ -21,7 +21,6 @@ MIN_STILL_SHARE = 0.6
 MAX_BUG_WIDTH = 0.8
 MIN_BUG_HEIGHT = 18
 MIN_STRENGTH = 120
-ALONE_LIMIT = 45.0
 DOUBTFUL_AD_MATCHES = 2
 TICKER_COVER = 0.45
 TICKER_SIDE = 0.2
@@ -75,15 +74,6 @@ class BugTemplate:
     edges: np.ndarray
     preview: np.ndarray
     ad_matches: int = 0
-    extra: bool = False
-    alone_seconds: float = 0.0
-    gone_seconds: float = 0.0
-    saved_seconds: float = 0.0
-
-    @property
-    def trusted(self) -> bool:
-        """An extra that outlasts every other sign of the game is probably on screen during ads too."""
-        return not self.extra or self.alone_seconds < ALONE_LIMIT or self.gone_seconds >= self.alone_seconds
 
     @property
     def doubtful(self) -> bool:
@@ -150,7 +140,7 @@ def _ticker_mask(static: np.ndarray) -> np.ndarray:
 
 
 def learn_overlays(flats: list[np.ndarray], name: str) -> list[BugTemplate]:
-    """Finds the overlays that stay put while the game moves underneath: the score bug first, then a corner logo.
+    """Finds the overlays that stay put while the game moves underneath: the score bug first, then one in a corner.
 
     A pixel counts as still when it matches the median in most frames, so the bug may
     disappear for part of the window. News tickers are left out.
@@ -182,19 +172,18 @@ def learn_overlays(flats: list[np.ndarray], name: str) -> list[BugTemplate]:
             reaches_side = bool(own[:, [border_x, -border_x - 1]].any())
             found.append((strength, (int(x), int(y), int(w), int(h)), reaches_side))
     found.sort(reverse=True)
-    # Networks keep logos clear of the picture's sides; what reaches one is in front of the TV, like a plant.
-    logos = [box for _, box, reaches_side in found[1:] if in_corner(box) and not reaches_side]
-    boxes = [box for _, box, _ in found[:1]] + logos[:1]
+    # Networks keep their overlays clear of the picture's sides; what reaches one is in front of the TV, like a plant.
+    corners = [box for _, box, reaches_side in found[1:] if in_corner(box) and not reaches_side]
+    boxes = [box for _, box, _ in found[:1]] + corners[:1]
     kept = cv2.dilate(static, np.ones((5, 5), np.uint8))
     overlays = []
-    for i, (x, y, w, h) in enumerate(boxes):
+    for x, y, w, h in boxes:
         area = (slice(y, y + h), slice(x, x + w))
         overlays.append(BugTemplate(
-            name=f"{name}-logo" if i else name,
+            name=name,
             box=(x, y, w, h),
             edges=(edges[area] * kept[area]).astype(np.float32),
             preview=median[area].astype(np.uint8),
-            extra=i > 0,
         ))
     return overlays
 
@@ -210,9 +199,8 @@ def safe_name(name: str) -> str:
 
 
 class BugLibrary:
-    def __init__(self, folder: Path, logos: bool = True):
+    def __init__(self, folder: Path):
         self.folder = folder
-        self.logos = logos
         self.templates: list[BugTemplate] = []
         self.reload()
 
@@ -225,7 +213,7 @@ class BugLibrary:
             if not npz_path.exists():
                 continue
             meta = json.loads(meta_path.read_text())
-            if meta.get("extra", False) and not self.logos:
+            if meta.get("extra"):  # a corner logo saved by an older version
                 continue
             data = np.load(npz_path)
             self.templates.append(
@@ -235,10 +223,6 @@ class BugLibrary:
                     edges=data["edges"],
                     preview=data["preview"],
                     ad_matches=meta.get("ad_matches", 0),
-                    extra=meta.get("extra", False),
-                    alone_seconds=meta.get("alone_seconds", 0.0),
-                    gone_seconds=meta.get("gone_seconds", 0.0),
-                    saved_seconds=meta.get("alone_seconds", 0.0) + meta.get("gone_seconds", 0.0),
                 )
             )
 
@@ -260,15 +244,11 @@ class BugLibrary:
             "name": template.name,
             "box": list(template.box),
             "ad_matches": template.ad_matches,
-            "extra": template.extra,
-            "alone_seconds": round(template.alone_seconds, 1),
-            "gone_seconds": round(template.gone_seconds, 1),
         }
         path = self.folder / f"{template.name}.json"
         partial = path.with_suffix(".partial")
         partial.write_text(json.dumps(meta))
         partial.replace(path)
-        template.saved_seconds = template.alone_seconds + template.gone_seconds
 
     def get(self, name: str) -> BugTemplate:
         for template in self.templates:
@@ -291,9 +271,3 @@ class BugLibrary:
                 self._save_meta(template)
                 hits.append(template.name)
         return hits
-
-    def save_trust(self) -> None:
-        for template in self.templates:
-            timed = template.alone_seconds + template.gone_seconds
-            if template.extra and abs(timed - template.saved_seconds) >= 10:
-                self._save_meta(template)

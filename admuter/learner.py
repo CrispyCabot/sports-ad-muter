@@ -2,7 +2,7 @@ from collections import deque
 
 import numpy as np
 
-from .scorebug import SHOWS, BugTemplate, directed_edges, in_corner, learn_overlays
+from .scorebug import SHOWS, BugTemplate, directed_edges, learn_overlays
 
 WINDOW_SECONDS = 30.0
 STEP_SECONDS = 10.0
@@ -10,13 +10,12 @@ LIMIT_SECONDS = 120.0
 
 
 class OverlayLearner:
-    """Learns the score bug and corner logos from many stretches of the game, skipping those where it isn't showing."""
+    """Learns the score bug from many stretches of the game, skipping those where it isn't showing."""
 
-    def __init__(self, name: str, window: float = WINDOW_SECONDS, limit: float = LIMIT_SECONDS, logos: bool = True):
+    def __init__(self, name: str, window: float = WINDOW_SECONDS, limit: float = LIMIT_SECONDS):
         self.name = name
         self.window = window
         self.limit = limit
-        self.logos = logos
         self.overlays: list[BugTemplate] = []
         self.frames: deque[tuple[float, np.ndarray]] = deque()
         self.started: float | None = None
@@ -39,7 +38,7 @@ class OverlayLearner:
             self._merge(learn_overlays([f for _, f in self.frames], self.name))
         done = not self.overlays or t - self.started >= self.limit
         if done:
-            self.overlays = self.overlays[:1] + [o for o in self.overlays[1:] if self.logos and in_corner(o.box)]
+            self.overlays = self.overlays[:1]
         return done
 
     def _game_still_on(self, t: float) -> bool:
@@ -53,9 +52,6 @@ class OverlayLearner:
             if all(_clarity(overlay) > _clarity(o) for o in same):
                 self.overlays = [o for o in self.overlays if not any(o is s for s in same)] + [overlay]
         self.overlays.sort(key=lambda o: -o.support.sum())
-        for i, overlay in enumerate(self.overlays):
-            overlay.extra = i > 0
-            overlay.name = f"{self.name}-logo" if i else self.name
 
 
 def _clarity(overlay: BugTemplate) -> float:

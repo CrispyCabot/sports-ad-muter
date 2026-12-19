@@ -3,8 +3,9 @@ from admuter.detector import Signals
 from admuter.sports import load_sport
 
 
-def sig(t, bug=0.0, field=0.0, lines=0, brightness=120, picture=None):
-    return Signals(t=t, bug_score=bug, bug_name="", field_share=field, lines=lines, brightness=brightness, picture=picture)
+def sig(t, bug=0.0, field=0.0, lines=0, brightness=120, picture=None, logo=0.0):
+    return Signals(t=t, bug_score=bug, bug_name="", field_share=field, lines=lines, brightness=brightness, picture=picture,
+                   logo_score=logo)
 
 
 def run(decider, frames):
@@ -90,7 +91,8 @@ def test_every_piece_of_evidence_is_listed_and_adds_up_to_the_decision():
     d = Decider(load_sport("football"), "balanced")
     playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120, picture=2.0)
     d.update(playing)
-    assert adds(d, playing) == {"Image model": 2.0, "Score bug": 6.0, "Field": None, "Black screen": 0.0, "Lean toward the game": 1.0}
+    assert adds(d, playing) == {"Image model": 2.0, "Score bug": 6.0, "Corner logo": 0.0, "Field": None,
+                                "Black screen": 0.0, "Lean toward the game": 1.0}
     assert d.explain(playing, now=0.0) == "Decision: game. The evidence adds up to +9.0."
 
     ad = sig(0.5, picture=-6.0)
@@ -212,3 +214,14 @@ def test_a_long_black_between_ads_stays_muted_without_a_picture_model():
     d = Decider(load_sport("football"), "balanced")
     run(d, [sig(t / 3) for t in range(0, 15)] + [sig(5 + t / 3, brightness=12) for t in range(0, 3)])
     assert set(run(d, [sig(6 + t / 3) for t in range(0, 30)])) == {AD}
+
+
+def test_a_corner_logo_stands_in_for_a_missing_score_bug():
+    d = Decider(load_sport("football"), "balanced")
+    assert set(run(d, [sig(t / 3, picture=-3.0, logo=0.85) for t in range(60)])) == {GAME}
+
+
+def test_a_corner_logo_and_the_score_bug_count_as_one():
+    d = Decider(load_sport("football"), "balanced")
+    both, bug = sig(0, bug=0.7, logo=0.85, picture=0.0), sig(0, bug=0.7, picture=0.0)
+    assert sum(f.adds or 0 for f in d.factors(both)) == sum(f.adds or 0 for f in d.factors(bug))

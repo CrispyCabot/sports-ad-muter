@@ -1,6 +1,7 @@
 # Stretches of the labeled recordings with a known answer. Times are m:ss in the recording.
 # "within" is how many seconds the decision may take to arrive; it has to hold until "end".
 # "open" marks a moment that still goes wrong; its test starts failing once it is fixed, so the mark gets removed.
+# open = "pi" or "learned" is one that goes wrong only with the Pi's score bugs, or only with the one learned from the recording.
 
 [[moment]]
 recording = "clip-20261212-1952"
@@ -278,7 +279,6 @@ end = "47:16"
 expect = "game"
 within = 0
 what = "dark close-ups and team graphic before the break"
-open = true
 
 [[moment]]
 recording = "clip-20261213-1956"
@@ -353,7 +353,7 @@ end = "5:35"
 expect = "game"
 within = 0
 what = "full-screen player stats"
-open = true
+open = "pi"
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -380,7 +380,7 @@ end = "19:53"
 expect = "game"
 within = 0
 what = "sponsor graphic before a play"
-open = true
+open = "pi"
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -486,7 +486,6 @@ end = "59:08"
 expect = "game"
 within = 0
 what = "field goal in the dark stands, then close-ups"
-open = true
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -586,7 +585,6 @@ end = "8:41"
 expect = "game"
 within = 0
 what = "replays without a score bug"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -595,7 +593,6 @@ end = "10:48"
 expect = "game"
 within = 0
 what = "helmet close-ups in a replay"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -621,7 +618,6 @@ end = "24:19.5"
 expect = "game"
 within = 0
 what = "player close-up before the break"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -638,7 +634,6 @@ end = "40:06"
 expect = "game"
 within = 0
 what = "sideline from afar"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -647,7 +642,6 @@ end = "40:49"
 expect = "game"
 within = 0
 what = "replay without a score bug"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -656,7 +650,6 @@ end = "44:05"
 expect = "game"
 within = 0
 what = "dark close-up before the break"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -665,7 +658,6 @@ end = "47:33"
 expect = "game"
 within = 0
 what = "pile of players in a replay"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -674,7 +666,6 @@ end = "57:00"
 expect = "game"
 within = 0
 what = "replays without a score bug"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -683,7 +674,6 @@ end = "58:01"
 expect = "game"
 within = 0
 what = "replay of a run"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -692,7 +682,6 @@ end = "59:12"
 expect = "game"
 within = 0
 what = "replays and sideline close-ups"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -701,4 +690,3 @@ end = "62:36"
 expect = "game"
 within = 0
 what = "replay, then a team graphic"
-open = true

@@ -1,13 +1,13 @@
 import io
 import time
 
-from admuter import app
+from admuter import app, logos
 from admuter.app import Actuator, Controller
 from admuter.config import Config, StateStore
 from admuter.decider import AD, GAME
 from admuter.learner import OverlayLearner
 from admuter.web import create_app
-from synthetic import ad_screen, film, game_screen
+from synthetic import ad_screen, corner_logo, film, game_screen
 
 
 class FakeCamera:
@@ -256,3 +256,19 @@ def test_songs_are_added_and_ordered_from_the_phone_page(tmp_path):
     bad = client.post("/api/music/upload", data={"songs": [(io.BytesIO(b"x"), "lineup.pdf")]})
     assert bad.status_code == 400 and "isn't a music file" in bad.json["error"]
     assert client.post("/api/music/rewind", json={}).status_code == 404
+
+
+def test_a_learned_corner_logo_is_shown_and_can_be_deleted(tmp_path, monkeypatch):
+    monkeypatch.setattr(logos, "LEARN_LOOKS", 5)
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    screen = lambda t: corner_logo(game_screen(t))
+    feed(controller, screen, 0, 6)
+    controller.learning = OverlayLearner("CBS", window=10, limit=10)
+    feed(controller, screen, 6, 24)
+    status = client.get("/api/status").json
+    assert [o["name"] for o in status["group_overlays"]] == ["cbs", "cbs-logo"]
+    assert (tmp_path / "scorebugs" / "football" / "logos" / "cbs.npz").exists()
+    assert client.get("/scorebug/cbs-logo.png").status_code == 200
+    after = client.post("/api/delete-bug", json={"name": "cbs-logo"}).json
+    assert [b["name"] for b in after["score_bug_details"]] == ["cbs"]

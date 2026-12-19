@@ -23,7 +23,7 @@ PI = "pi"
 LEARN_AT = tomllib.loads((REAL / "learn-at.toml").read_text())
 SAMPLE_FPS = 3.0
 REFIND_MINUTES = 5.0
-DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "picture", "scorebug", "screen"]
+DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "logos", "picture", "scorebug", "screen"]
 
 
 def labeled_recordings() -> list[str]:
@@ -77,7 +77,7 @@ def _analyze(recording: str, bugs: str) -> None:
     with tempfile.TemporaryDirectory() as folder:
         library = BugLibrary(PI_BUGS if bugs == PI else Path(folder))
         if bugs != PI:
-            for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned", logos=False):
+            for overlay in learn_bug_from_video(video, parse_time(bugs), 30, "learned"):
                 library.add(overlay)
         signals = compute_signals(video, sport_for(recording), library, SAMPLE_FPS, REFIND_MINUTES)
     path = _cache_path(recording, bugs)

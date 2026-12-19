@@ -43,6 +43,16 @@ for meta in "$repo"/data/scorebugs/*/*.json; do
     echo "$bug" >> "$shipped"
   fi
 done
+for logo in "$repo"/data/scorebugs/*/logos/*.npz; do
+  name="${logo#"$repo"/data/scorebugs/}"
+  if ! grep -qxF "$name" "$shipped"; then
+    mkdir -p "$(dirname "$data/scorebugs/$name")"
+    if [ ! -e "$data/scorebugs/$name" ]; then
+      cp "$logo" "$data/scorebugs/$name"
+    fi
+    echo "$name" >> "$shipped"
+  fi
+done
 
 librespot="v0.10.8"
 if [ "$(cat "$data/go-librespot-version" 2>/dev/null)" != "$librespot" ]; then
