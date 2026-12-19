@@ -90,7 +90,7 @@ def train(sets: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
 
 def main() -> None:
     names = [name for name in recordings.labeled_recordings() if name not in LEFT_OUT]
-    unread = [name for name in names if not features_path(name).exists()]
+    unread = [name for name in recordings.labeled_recordings() if not features_path(name).exists()]
     with ProcessPoolExecutor(max_workers=4) as pool:
         list(pool.map(read_features, unread))
     by_name = {name: examples(name) for name in names}

@@ -61,8 +61,8 @@ def forget_recording(repo: Path, name: str) -> None:
     kept = {key: value for key, value in baseline.items() if not key.startswith(f"{name} ")}
     baseline_path.write_text(json.dumps(kept, indent=1) + "\n")
 
-    learn_at = real / "learn-at.toml"
-    learn_at.write_text("".join(line for line in learn_at.read_text().splitlines(keepends=True) if not line.startswith(f"{name} =")))
+    for by_name in (real / "learn-at.toml", real / "games.toml"):
+        by_name.write_text("".join(line for line in by_name.read_text().splitlines(keepends=True) if not line.startswith(f"{name} =")))
 
     moments = real / "moments.toml"
     header, *blocks = moments.read_text().split("\n[[moment]]\n")

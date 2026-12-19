@@ -74,6 +74,7 @@ def test_deleting_a_recording_takes_it_out_of_the_tests_and_backups(tmp_path):
     (real / "clip-a.npy").write_bytes(b"w")
     (real / "baseline.json").write_text('{"clip-a pi balanced": {}, "clip-b pi balanced": {}}')
     (real / "learn-at.toml").write_text('# when\nclip-a = "1:00"\nclip-b = "2:00"\n')
+    (real / "games.toml").write_text('clip-a = "game"\nclip-b = "game"\n')
     (real / "moments.toml").write_text('# moments\n\n[[moment]]\nrecording = "clip-a"\n\n[[moment]]\nrecording = "clip-b"\n')
     client = create_labeler_app(Labeler(folder, repo)).test_client()
 
@@ -83,6 +84,7 @@ def test_deleting_a_recording_takes_it_out_of_the_tests_and_backups(tmp_path):
     assert not (real / "clip-a.npy").exists()
     assert list(json.loads((real / "baseline.json").read_text())) == ["clip-b pi balanced"]
     assert tomllib.loads((real / "learn-at.toml").read_text()) == {"clip-b": "2:00"}
+    assert tomllib.loads((real / "games.toml").read_text()) == {"clip-b": "game"}
     assert [m["recording"] for m in tomllib.loads((real / "moments.toml").read_text())["moment"]] == ["clip-b"]
     assert (repo / "data" / "deleted-recordings.txt").read_text() == "clip-a\n"
     assert client.delete("/api/recordings/clip-a").status_code == 400
