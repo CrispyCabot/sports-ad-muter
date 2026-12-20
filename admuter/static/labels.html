@@ -77,12 +77,13 @@
   </div>
   <div id="keys">
     <kbd>Space</kbd> play or pause &nbsp; <kbd>←</kbd><kbd>→</kbd> 2 s &nbsp; <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 15 s &nbsp; <kbd>,</kbd><kbd>.</kbd> 0.1 s &nbsp; <kbd>1</kbd>–<kbd>5</kbd> speed<br>
-    <kbd>A</kbd> ad starts here: moves the start if you're already in one, or adds one up to the next mark, joining an ad that starts there<br>
-    <kbd>L</kbd> low-importance game ends here: adds one going back to the last mark, joining low-importance game that ends there. Pressed inside one, it moves the start here. Inside an ad, the rest of the ad becomes low-importance game<br>
-    <kbd>H</kbd> halftime show starts here, like A: moves the start if you're already in it, or adds it up to the next mark. Mark its ads as ad breaks as usual. It isn't scored or trained on yet.<br>
-    <kbd>S</kbd> skip from here, like A: for footage that isn't the usual feed, like a channel change or fast forwarding. Skipped footage is ignored completely: it's never read for training, tests or scoring, as if it hadn't been recorded.<br>
+    <kbd>A</kbd> ad between here and the nearest label, before or after. Inside an ad, it moves the start here. Inside another label, the rest of it becomes an ad<br>
+    <kbd>L</kbd> low-importance game, like A<br>
+    <kbd>H</kbd> halftime show, like A. Mark its ads as ad breaks as usual. It isn't scored or trained on yet.<br>
+    <kbd>S</kbd> skip, like A: for footage that isn't the usual feed, like a channel change or fast forwarding. Skipped footage is ignored completely: it's never read for training, tests or scoring, as if it hadn't been recorded.<br>
     <kbd>G</kbd> normal game from here: ends the section you're in, or moves the end of the last one before here<br>
     Low-importance game is fine to get wrong: it isn't scored or trained on.<br>
+    A new label joins the nearest one if they're the same kind. With the playhead right at a label's edge, it goes the other way, to the next label on that side.<br>
     <kbd>X</kbd> delete the section you're in &nbsp; <kbd>[</kbd><kbd>]</kbd> jump to the previous or next mark &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>↑</kbd><kbd>↓</kbd> previous or next recording<br>
     Labels never overlap: the label you add or change wins, so anything it now covers is deleted and anything it partly covers is trimmed.<br>
     Every change saves at once. The first change keeps the marks from the Pi as <i>name</i>.labels.orig.csv.<br>
@@ -171,6 +172,12 @@ async function save(sections) {
   loadLibrary();
 }
 
+function nearestMark(sections, t) {
+  const before = sections.filter(([, e]) => e <= t).pop()?.[1], after = sections.find(([s]) => s > t)?.[0];
+  const marks = [before, after].filter(mark => Math.abs(mark - t) > 0.05);
+  return marks.sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0] ?? current.duration;
+}
+
 function startHere(kind) {
   const t = now(), sections = current.sections.map(s => [...s]), here = sections[sectionAt(t)];
   let winner;
@@ -181,11 +188,9 @@ function startHere(kind) {
     winner = [t, here[1], kind];
     sections.push(winner);
     here[1] = t;
-  } else if (kind === "minor") {
-    winner = [Math.max(0, ...sections.map(([, e]) => e).filter(e => e <= t)), t, kind];
-    sections.push(winner);
   } else {
-    winner = [t, (sections.find(([s]) => s > t) || [current.duration])[0], kind];
+    const mark = nearestMark(sections, t);
+    winner = [Math.min(t, mark), Math.max(t, mark), kind];
     sections.push(winner);
   }
   change(sections, winner);

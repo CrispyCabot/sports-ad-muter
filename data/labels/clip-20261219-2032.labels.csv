@@ -10,7 +10,7 @@ time,event
 5:02.7,ad_start
 7:04.1,game_back
 13:43.2,ad_start
-15:60.0,game_back
+16:00.0,game_back
 21:27.2,ad_start
 23:42.6,game_back
 23:42.9,ad_start
@@ -21,7 +21,9 @@ time,event
 33:06.5,game_back
 39:56.9,ad_start
 42:19.3,game_back
-50:53.1,ad_start
+50:25.1,minor_start
+50:38.0,ad_start
+50:38.0,minor_end
 52:39.5,game_back
 52:39.5,minor_start
 53:07.3,minor_end
@@ -40,9 +42,13 @@ time,event
 84:14.6,skip_start
 85:16.6,ad_start
 85:16.6,skip_end
-89:05.8,game_back
-89:05.8,minor_start
-90:04.6,minor_end
+86:06.2,game_back
+86:06.2,minor_start
+86:21.6,ad_start
+86:21.6,minor_end
+89:02.0,game_back
+89:02.0,minor_start
+89:38.4,minor_end
 95:10.5,ad_start
 97:33.2,game_back
 104:22.7,ad_start
@@ -52,7 +58,9 @@ time,event
 116:47.1,ad_start
 119:11.6,game_back
 122:02.9,ad_start
-124:23.9,game_back
+124:19.4,game_back
+124:19.4,minor_start
+124:23.9,minor_end
 126:28.1,ad_start
 127:01.4,game_back
 127:07.5,ad_start

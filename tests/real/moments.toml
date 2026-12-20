@@ -922,3 +922,12 @@ expect = "ad"
 within = 0
 what = "jewelry ad beside a Christmas tree"
 open = true
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "89:39"
+end = "90:02"
+expect = "game"
+within = 3
+what = "stadium and announcers after halftime"
+open = true
