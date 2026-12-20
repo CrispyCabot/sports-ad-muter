@@ -14,7 +14,7 @@ First-time setup lives in `docs/SETUP.md` (only that), recording games and testi
 | --- | --- |
 | `admuter/cli.py` | All commands (`run`, `evaluate`, `learn-bug`, `snapshot`, `sports`, `ir`, `tv`, `labels`) |
 | `admuter/app.py` | Live `Controller` (camera loop, state, phone page actions) and `Actuator` (mute and music on a worker thread) |
-| `admuter/web.py`, `admuter/static/index.html` | Flask phone page and JSON API |
+| `admuter/web.py`, `admuter/static/index.html` | Flask phone page and JSON API. The page fits a 360 px wide phone without sideways scrolling: its one grid column is `minmax(0, 1fr)`, so no content can widen it past the screen, and the score bug and corner logo previews (a logo preview is the full 640 px width of the flattened view) are capped to the panel width (`overlay-preview`) |
 | `admuter/version.py` | Version shown at the bottom of the phone page: commit count and short hash of the git checkout (the Pi install is editable, so it runs from the repo) |
 | `admuter/camera.py` | Picamera2 wrapper (imported lazily so the PC needs no Picamera2) and video file frame reader |
 | `admuter/screen.py` | TV corner finding, corner ordering, perspective flattening to 640x360 |
