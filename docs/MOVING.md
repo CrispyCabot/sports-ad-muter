@@ -35,7 +35,7 @@ Do these while the Pi is still on your Wi-Fi.
    sudo nmcli -s -g 802-11-wireless.ssid,802-11-wireless-security.psk connection show new-house
    ```
 
-   The Pi keeps your Wi-Fi too, and joins whichever one is in range. To fix a mistake, run `sudo nmcli connection delete new-house` and add it again. If the name or password has a `'` in it, use the menus in `sudo nmtui` instead. For a hidden network, also run `sudo nmcli connection modify new-house 802-11-wireless.hidden yes`.
+   The Pi keeps your Wi-Fi too, and joins whichever one is in range. It joins yours again by itself if it comes back. To fix a mistake, run `sudo nmcli connection delete new-house` and add it again. If the name or password has a `'` in it, use the menus in `sudo nmtui` instead. For a hidden network, also run `sudo nmcli connection modify new-house 802-11-wireless.hidden yes`.
 4. **Add your phone's hotspot as a backup**, on the Pi. If the new Wi-Fi doesn't work, turning the hotspot on gets you into the Pi without a screen, keyboard or network cable:
 
    ```
@@ -52,7 +52,7 @@ Do these while the Pi is still on your Wi-Fi.
    rpi-connect signin
    ```
 
-   Open the link it prints on your PC and sign in with a free Raspberry Pi ID. Then check that **Remote shell** works at <https://connect.raspberrypi.com>. It works from a phone's browser too, so at the new house every command marked **on the Pi** can be typed there, as long as the Pi is online. If it says `command not found`, first run `sudo apt install -y rpi-connect-lite`.
+   Open the link it prints on your PC and sign in with a free Raspberry Pi ID. Then check that **Remote shell** works at <https://connect.raspberrypi.com>. It works from a phone's browser too, so at the new house every command marked **on the Pi** can be typed there, as long as the Pi is online. If it says `command not found`, first run `sudo apt install -y rpi-connect-lite`. If `rpi-connect on` says `Cannot start Raspberry Pi Connect: exit status 1`, run `rpi-connect vnc off`, which turns off screen sharing. That part needs a desktop, which this Pi doesn't have, and Remote shell works without it. `rpi-connect status` should say `Signed in: yes` and `Remote shell: allowed`.
 6. **Clear any saved address**, on the Pi. A number address for the BroadLink or TV won't be right at the new house, and an empty setting finds it automatically. The same goes for a sound output that was picked by hand:
 
    ```
