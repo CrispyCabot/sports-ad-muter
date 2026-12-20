@@ -24,5 +24,5 @@ class PictureModel:
         features = self.net.forward().ravel()
         return features / np.linalg.norm(features)
 
-    def score(self, flat_bgr: np.ndarray) -> float:
-        return float(self.features(flat_bgr) @ self.weights[:-1] + self.weights[-1])
+    def score(self, features: np.ndarray) -> float:
+        return float(features @ self.weights[:-1] + self.weights[-1])

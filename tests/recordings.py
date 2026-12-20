@@ -28,7 +28,7 @@ LEARNED_FROM = tomllib.loads((REAL / "learned-from.toml").read_text())
 LEARN_AT = tomllib.loads((REAL / "learn-at.toml").read_text())
 SAMPLE_FPS = TRAINING_FPS
 REFIND_MINUTES = TRAINING_REFIND_MINUTES
-DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "logos", "picture", "scorebug", "screen"]
+DETECTION_CODE = ["camera", "detector", "evaluate", "field", "follow", "groups", "learner", "logos", "picture", "scorebug", "screen", "shots"]
 
 
 def labeled_recordings() -> list[str]:

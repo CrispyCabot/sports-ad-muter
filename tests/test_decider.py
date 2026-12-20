@@ -3,9 +3,9 @@ from admuter.detector import Signals
 from admuter.sports import load_sport
 
 
-def sig(t, bug=0.0, field=0.0, lines=0, brightness=120, picture=None, logo=0.0):
+def sig(t, bug=0.0, field=0.0, lines=0, brightness=120, picture=None, logo=0.0, shot=0.0):
     return Signals(t=t, bug_score=bug, bug_name="", field_share=field, lines=lines, brightness=brightness, picture=picture,
-                   logo_score=logo)
+                   logo_score=logo, shot_seconds=shot)
 
 
 def run(decider, frames):
@@ -92,7 +92,7 @@ def test_every_piece_of_evidence_is_listed_and_adds_up_to_the_decision():
     playing = Signals(t=0.0, bug_score=0.7, bug_name="cbs", field_share=0.5, lines=4, brightness=120, picture=2.0)
     d.update(playing)
     assert adds(d, playing) == {"Image model": 2.0, "Score bug": 6.0, "Corner logo": 0.0, "Field": None,
-                                "Black screen": 0.0, "Lean toward the game": 1.0}
+                                "Long shot": 0.0, "Black screen": 0.0, "Lean toward the game": 1.0}
     assert d.explain(playing, now=0.0) == "Decision: game. The evidence adds up to +9.0."
 
     ad = sig(0.5, picture=-6.0)
@@ -225,3 +225,25 @@ def test_a_corner_logo_and_the_score_bug_count_as_one():
     d = Decider(load_sport("football"), "balanced")
     both, bug = sig(0, bug=0.7, logo=0.85, picture=0.0), sig(0, bug=0.7, picture=0.0)
     assert sum(f.adds or 0 for f in d.factors(both)) == sum(f.adds or 0 for f in d.factors(bug))
+
+
+def muted():
+    d = Decider(load_sport("football"), "balanced")
+    run(d, [sig(t / 3, picture=-6.0) for t in range(30)])
+    assert d.state == AD
+    return d
+
+
+def test_a_long_shot_brings_an_unclear_picture_back():
+    assert GAME not in run(muted(), [sig(10 + t / 3, picture=-1.0, shot=2.0) for t in range(60)])
+    assert GAME in run(muted(), [sig(10 + t / 3, picture=-1.0, shot=t / 3) for t in range(60)])
+
+
+def test_a_long_shot_in_a_clear_ad_stays_muted():
+    assert GAME not in run(muted(), [sig(10 + t / 3, picture=-5.0, shot=t / 3) for t in range(90)])
+
+
+def test_a_long_shot_does_not_hold_off_muting():
+    frames = [sig(t / 3, picture=-5.0) for t in range(9)]
+    long = [sig(t / 3, picture=-5.0, shot=20.0) for t in range(9)]
+    assert run(Decider(load_sport("football"), "balanced"), frames) == run(Decider(load_sport("football"), "balanced"), long)

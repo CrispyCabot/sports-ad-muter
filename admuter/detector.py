@@ -8,6 +8,7 @@ from .groups import GroupPicker, group_of
 from .logos import LogoWatcher
 from .picture import PictureModel
 from .scorebug import BugLibrary, BugTemplate, directed_edges
+from .shots import ShotTimer
 from .sports import SportProfile
 
 LEARN_FIELD_BUG_SCORE = 0.55
@@ -24,6 +25,7 @@ class Signals:
     field_learned: bool = True
     picture: float | None = None
     logo_score: float = 0.0
+    shot_seconds: float = 0.0
 
     @property
     def dark(self) -> bool:
@@ -44,6 +46,7 @@ class Detector:
         self.field = FieldModel(self.sport)
         self.groups = GroupPicker()
         self.logos.reset()
+        self.shots = ShotTimer()
 
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         edges = directed_edges(flat_bgr)
@@ -56,6 +59,7 @@ class Detector:
             self.field.observe(hsv, bright)
         field_mask = self.field.mask(hsv, bright)
         field_share = self.field.share(field_mask)
+        features = self.picture.features(flat_bgr) if self.picture else None
         return Signals(
             t=t,
             bug_score=round(bug_score, 3),
@@ -64,8 +68,9 @@ class Detector:
             lines=self.field.lines(hsv, field_mask),
             brightness=round(float(cv2.cvtColor(flat_bgr, cv2.COLOR_BGR2GRAY).mean()), 1),
             field_learned=self.field.learned or not self.sport.field.learn,
-            picture=round(self.picture.score(flat_bgr), 2) if self.picture else None,
+            picture=round(self.picture.score(features), 2) if self.picture else None,
             logo_score=round(self.logos.look(edges, self.groups.group, bug_score, t), 3),
+            shot_seconds=round(self.shots.look(features, t), 1) if self.picture else 0.0,
         )
 
     def group_scores(self) -> list[tuple[BugTemplate, float]]:

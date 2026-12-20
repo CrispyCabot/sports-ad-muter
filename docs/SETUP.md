@@ -305,6 +305,7 @@ Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`,
 - **Score bug:** up to +6 while the recognized score bug shows. When it's hidden it adds nothing, since replays hide it too.
 - **Corner logo:** up to +6 while the recognized network's logo shows at the top of the picture. It fills in for the score bug, so the two together add no more than 6.
 - **Field:** only counted in a sport without an image model, so not for football.
+- **Long shot:** while muted, up to +3 once the picture has gone 5 to 15 seconds without a cut. Ads cut every few seconds, while the announcers can stay on screen much longer.
 - **Black screen:** networks often go black as a break starts or ends, so a switch is likelier just after: -3 for 5 seconds after a black during the game, +3 for 2 seconds after a longer one during an ad. It adds nothing the rest of the time.
 - **Lean toward the game:** always +1, so unclear pictures don't mute.
 

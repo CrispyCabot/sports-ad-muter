@@ -21,6 +21,9 @@ BLACK = 30.0
 BLACK_LEAN = 3.0
 BLACK_LEAN_SECONDS = {GAME: 5.0, AD: 2.0}
 BLACK_LOOKS = {GAME: 1, AD: 2}
+# Seconds without a cut, while muted.
+SHOT_RAMP = (5.0, 15.0)
+SHOT_WEIGHT = 3.0
 FIELD_COUNTS = 0.3
 FIELD_EVIDENCE = ((0.0, FIELD_COUNTS, 1.0), (-2.67, -1.0, -0.67))
 
@@ -113,6 +116,7 @@ class Decider:
             Factor("Score bug", *self._bug_factor(s)),
             Factor("Corner logo", *self._logo_factor(s)),
             Factor("Field", *self._field_factor(s)),
+            Factor("Long shot", *self._shot_factor(s)),
             Factor("Black screen", *self._black_factor(s)),
             Factor("Lean toward the game", "always", GAME_LEAN),
         ]
@@ -136,6 +140,11 @@ class Decider:
     def _field_factor(self, s: Signals) -> tuple[str, float | None]:
         seen = f"{s.field_share:.0%} of the screen, {s.lines} lines" if s.field_learned else "color not learned yet"
         return (seen, self._scene(s)) if s.picture is None else (f"{seen}; not counted for this sport", None)
+
+    def _shot_factor(self, s: Signals) -> tuple[str, float | None]:
+        if s.picture is None:
+            return "not used for this sport", None
+        return f"{s.shot_seconds:.0f} s without a cut{'' if self.state == AD else '; counts only while muted'}", self._shot(s)
 
     def _black_factor(self, s: Signals) -> tuple[str, float | None]:
         adds = self._black(s)
@@ -165,7 +174,7 @@ class Decider:
         return total / (GAME_NEEDS if total > 0 else self.preset.ad_needs)
 
     def _total(self, s: Signals) -> float:
-        return GAME_LEAN + self._black(s) + self._bug(s) + self._logo(s) + self._scene(s)
+        return GAME_LEAN + self._black(s) + self._shot(s) + self._bug(s) + self._logo(s) + self._scene(s)
 
     def _black(self, s: Signals) -> float:
         """Without a picture model a clear ad only scores -2.67, so there black never leans toward the game."""
@@ -174,6 +183,9 @@ class Decider:
         if self.state == GAME:
             return -BLACK_LEAN
         return 0.0 if s.picture is None or s.brightness < BLACK else BLACK_LEAN
+
+    def _shot(self, s: Signals) -> float:
+        return SHOT_WEIGHT * ramp(s.shot_seconds, *SHOT_RAMP) if self.state == AD else 0.0
 
     def _bug(self, s: Signals) -> float:
         return BUG_WEIGHT * ramp(s.bug_score, *BUG_RAMP)

@@ -28,4 +28,4 @@ def test_trained_weights_score_a_picture():
     model = PictureModel(load_sport("football").picture)
     features = model.features(game_screen(1.0))
     assert features.shape == (FEATURES,) and abs(np.linalg.norm(features) - 1) < 1e-4
-    assert model.score(game_screen(1.0)) != model.score(ad_screen(1.0))
+    assert model.score(features) != model.score(model.features(ad_screen(1.0)))

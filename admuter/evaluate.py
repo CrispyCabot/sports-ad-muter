@@ -89,7 +89,7 @@ def load_signals(path: Path) -> list[Signals]:
                     field_share=float(r["field_share"]), lines=int(r["lines"]), brightness=float(r["brightness"]),
                     field_learned=r["field_learned"] == "True",
                     picture=float(r["picture"]) if r["picture"] else None,
-                    logo_score=float(r["logo_score"]))
+                    logo_score=float(r["logo_score"]), shot_seconds=float(r["shot_seconds"]))
             for r in csv.DictReader(handle)
         ]
 
