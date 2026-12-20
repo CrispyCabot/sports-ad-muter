@@ -237,7 +237,7 @@ function renderRecording(s) {
     $("rec-problem").textContent = r.problem ? `Video problem: ${r.problem}` : "";
   }
   $("rec-auto").textContent = !s.auto_record ? "" : !s.enabled ? "Starts by itself once ad muting is on and a game is on." :
-    s.auto_record_armed ? `Starts by itself once the score bug shows for half of a minute. Now: ${Math.round(s.score_bug_share * 100)}% of the last minute.` :
+    s.auto_record_armed ? `Starts by itself once the score bug or corner logo shows for half of a minute. Now: ${Math.round(s.score_bug_share * 100)}% of the last minute.` :
     "Starts by itself again after ad muting is turned off and back on.";
   const u = s.upload;
   $("upload-status").textContent = !u.ready ? "Recordings stay on the Pi: no upload key is set up." :

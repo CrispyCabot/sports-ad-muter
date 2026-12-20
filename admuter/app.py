@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 from .config import Config, StateStore
-from .decider import AD, BUG_RAMP, GAME, PRESETS, Decider
+from .decider import AD, BUG_RAMP, GAME, LOGO_RAMP, PRESETS, Decider
 from .detector import Detector, Signals
 from .labels import NETWORK_EVENT, EventLog, network_of
 from .learner import OverlayLearner
@@ -190,14 +190,14 @@ class Controller:
             if state != previous:
                 log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
                 self._mark(state)
-            self._auto_record(signals.bug_score > BUG_RAMP[0], now)
+            self._auto_record(signals.bug_score > BUG_RAMP[0] or signals.logo_score > LOGO_RAMP[0], now)
 
     def _mark(self, state: str) -> None:
         if self.recording:
             self.recording["events"].add(time.monotonic() - self.recording["started"], "ad_start" if state == AD else "game_back")
 
-    def _auto_record(self, bug_seen: bool, now: float) -> None:
-        self.looks.append((now, bug_seen))
+    def _auto_record(self, overlay_seen: bool, now: float) -> None:
+        self.looks.append((now, overlay_seen))
         while self.looks[0][0] < now - GAME_SEEN_WINDOW:
             self.looks.popleft()
         if self.recording:

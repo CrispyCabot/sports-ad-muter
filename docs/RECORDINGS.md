@@ -18,7 +18,7 @@ Each time after that, it's steps 1, 3, 4 and 5.
 
 The more recordings the better. Each one is more footage to test and train the detector on. Different networks (CBS, Fox, NBC, ESPN, NFL Network, Amazon), day and night games, and a few different camera spots help most. Each recording needs at least two ad breaks, so aim for 20 minutes or more.
 
-Recording is automatic. Once the ad muter is running ([setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot)) and ad muting is on, it starts a recording once it has seen the score bug for half of a minute (**Test recordings** shows how much of the last minute it has seen it), so turning it on during the pregame show records nothing yet. Ad muting keeps working while it records, and every switch it makes between game and ad is written into the recording's marks, so you only fix its mistakes in step 4.
+Recording is automatic. Once the ad muter is running ([setup step 12](SETUP.md#12-run-it-for-real-and-start-on-boot)) and ad muting is on, it starts a recording once it has seen the score bug or the network's corner logo for half of a minute (**Test recordings** shows how much of the last minute it has seen it), so turning it on during the pregame show records nothing yet. Ad muting keeps working while it records, and every switch it makes between game and ad is written into the recording's marks, so you only fix its mistakes in step 4.
 
 A recording keeps going until you stop it, so one recording can cover a whole game, halftime show included. Turning ad muting off and back on doesn't stop it; the marks keep following the detector either way, and halftime, skips and low-importance stretches are yours to mark in step 4. A recording stops when:
 

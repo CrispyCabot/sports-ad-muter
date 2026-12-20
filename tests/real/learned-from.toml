@@ -1,0 +1,10 @@
+# The recordings that show the same game as each of the Pi's score bugs and its corner logo, so tests can leave them out.
+cbs = ["clip-20261213-1634"]
+cbs2 = ["clip-20261218-1822", "clip-20261218-2141"]
+espncollefge = ["clip-20261218-1744"]
+espnmnf = ["clip-20261213-1956"]
+fox = ["clip-20261213-1337", "clip-20261213-1451"]
+fox-2 = ["clip-20261213-1337", "clip-20261213-1451"]
+nflnetwork = ["clip-20261215-1036"]
+fox3 = ["clip-20261219-1936"]
+cbs3 = ["clip-20261219-2032"]

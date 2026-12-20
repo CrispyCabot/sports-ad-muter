@@ -27,7 +27,7 @@ from admuter.training import fit  # noqa: E402
 
 ALTERED_COPIES = 2
 # Training on these made held-out results on other recordings worse; the numbers are in CLAUDE.md.
-LEFT_OUT = {"clip-20261218-2141"}
+LEFT_OUT = {"clip-20261218-2141", "clip-20261219-2032"}
 
 
 def altered(flat: np.ndarray, rng: np.random.Generator) -> np.ndarray:

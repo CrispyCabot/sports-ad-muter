@@ -10,9 +10,16 @@ from admuter.evaluate import Report, decide, score
 BASELINE = recordings.REAL / "baseline.json"
 ALLOWED = {"ad_muted_percent": -0.5, "game_muted_seconds": 1.0, "wrong_mutes": 0, "wrong_unmutes": 0,
            "mute_delays": 0.5, "unmute_delays": 0.5}
+
+
+def still_open(moment: dict, bugs: str) -> bool:
+    case = bugs if bugs in (recordings.PI, recordings.OTHER_GAMES) else "learned"
+    return moment.get("open") is True or case in moment.get("open", [])
+
+
 MOMENTS = [
     pytest.param(name, bugs, moment, id=f"{name}-{bugs}-{int(moment['start'])}s {moment['what']}",
-                 marks=[pytest.mark.xfail(strict=True)] if moment.get("open") in (True, "pi" if bugs == recordings.PI else "learned") else [])
+                 marks=[pytest.mark.xfail(strict=True)] if still_open(moment, bugs) else [])
     for name, bugs in recordings.cases() for moment in recordings.moments(name)
 ]
 

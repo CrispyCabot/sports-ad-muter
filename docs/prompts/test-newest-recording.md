@@ -16,9 +16,9 @@ Before that, he downloads the Pi's uploaded recordings with `powershell -Executi
 5. Add it to the regression tests:
    - Pick a time for it in `tests/real/learn-at.toml`.
    - If it shows the same game as another recording, give both the same game in `tests/real/games.toml`.
-   - If the Pi learned score bugs for a network the frozen copy doesn't have, add them to `tests/real/scorebugs`.
+   - If the Pi learned score bugs for a network the frozen copy doesn't have, add them to `tests/real/scorebugs`, and its corner logo to `tests/real/scorebugs/football/logos`. List the recordings that show the same game as each in `tests/real/learned-from.toml`, so the `other-games` tests leave them out.
    - Add the hard moments Chris points out, and the ones found in step 4, to `tests/real/moments.toml`.
-   - Run `scripts/train-picture.py`, then the regression tests, and compare every recording with held-out weights before and after.
+   - Run `scripts/train-picture.py`, then the regression tests, and compare every recording with held-out weights before and after. The `other-games` results matter most, since they show what the Pi does on a game it has never seen.
    - If training on it makes other recordings worse, add it to `LEFT_OUT` in `scripts/train-picture.py`. Its network's own weights (step 6) still train on it.
 6. Compare the shared picture weights with weights per network:
    - Run `scripts/compare-networks.py` after step 5's training and tests. For every network with at least two games, it leaves out one whole game at a time and compares the shared weights with ones trained further on that network's other games. It prints the averages and a verdict for each network.

@@ -48,7 +48,7 @@ class Detector:
     def analyze(self, flat_bgr: np.ndarray, t: float) -> Signals:
         edges = directed_edges(flat_bgr)
         scores = [(template, template.score(edges)) for template in self.groups.choose(self.library.templates, t)]
-        self.groups.observe(scores, t)
+        self.groups.observe(scores, t, self.logos.showing(edges) if self.groups.searching(t) else None)
         self.last_scores = scores
         bug_score, bug_name = max(((score, t.name) for t, score in scores), default=(0.0, ""))
         hsv, bright = to_hsv(flat_bgr), brightness(flat_bgr)

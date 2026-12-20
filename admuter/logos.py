@@ -4,6 +4,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .groups import group_of
 from .screen import FLAT_H, FLAT_W
 
 LEARN_BUG_SCORE = 0.55
@@ -18,6 +19,7 @@ CORNER_WIDTH = 0.3
 CORNER_HEIGHT = 0.25
 SHIFT = 5
 SHOWS = 0.65
+IDENTIFIES = 0.8
 DOUBTFUL_AD_MATCHES = 2
 
 
@@ -99,6 +101,12 @@ class LogoWatcher:
             self._learn(edges, t)
         known = self.groups.get(group)
         return max((logo.score(edges) for logo in known.logos), default=0.0) if known and known.counts else 0.0
+
+    def showing(self, edges: np.ndarray) -> str | None:
+        """The group whose logo matches best, if it matches well enough to tell networks apart."""
+        scores = {name: max(logo.score(edges) for logo in known.logos) for name, known in self.groups.items() if known.counts}
+        best = max(scores, key=scores.get, default=None)
+        return group_of(best) if best and scores[best] >= IDENTIFIES else None
 
     def _learn(self, edges: np.ndarray, t: float) -> None:
         self.total += directions(edges)

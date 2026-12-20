@@ -285,7 +285,7 @@ The score bug is the box with the score and clock that the network shows during 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
 2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
 3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped. To stop and start over, tap **Cancel learning**; nothing is saved.
-4. The page lists what it learned with its picture, under the name you typed (`cbs`). Check that it's the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete it and learn again. It learns the network's corner logo by itself during the first minutes of the game and lists it as `cbs-logo`. **What it sees** then shows how well the score bug matches, which should be high (above 50%, usually 60% to 90%) while the score is showing and low (mostly under 40%) during ads.
+4. The page lists what it learned with its picture, under the name you typed (`cbs`). Check that it's the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete it and learn again. It learns the network's corner logo by itself during the first minutes of the game and lists it as `cbs-logo`. **What it sees** then shows how well the score bug matches, which should be high (usually 60% to 90%) while the score is showing and low (mostly under 40%) during ads. The score bug includes that game's teams and score, so in later games with other teams it matches less, about 40% to 70%.
 
 **Without a score bug.** The picture alone still catches the ads, but with a few more mistakes, so learn one for each network.
 
@@ -293,7 +293,7 @@ The score bug is the box with the score and clock that the network shows during 
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
-**Groups.** Everything learned under one name is a group: `fox` and `fox-2` both belong to `fox`, and so would `fox2`. When the ad muter starts, it tries one group at a time until it recognizes the score bug on screen, then uses only that group. **What it sees** shows that group's score bugs under **Score bug it's checking against**. If it says none is recognized while the score is showing, that network hasn't been taught yet. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end it with a number: `espn2` counts as part of `espn`.
+**Groups.** Everything learned under one name is a group: `fox` and `fox-2` both belong to `fox`, and so would `fox2`. When the ad muter starts, it tries one group at a time until it recognizes the score bug on screen or the network's corner logo, then uses only that group. **What it sees** shows that group's score bugs under **Score bug it's checking against**. If it says none is recognized while the score is showing, that network hasn't been taught yet. After a channel change it finds the new group by itself, usually within half a minute of the new score showing. Give each network its own name, and don't end it with a number: `espn2` counts as part of `espn`.
 
 Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`, so the ones you teach at your place come along to their house. A new ad muter starts with every score bug in the repo's `data/scorebugs` folder, and each update adds ones that are new there. The Pi uploads its score bugs with each recording ([RECORDINGS.md](RECORDINGS.md)), and `pull-recordings.ps1` copies them into that folder on the PC; commit and push it to share them. A score bug deleted on one ad muter doesn't come back with updates.
 
@@ -303,6 +303,7 @@ Learned score bugs are stored on the Pi in `~/admuter-data/scorebugs/football/`,
 
 - **Image model:** whether the whole picture looks like the game or an ad, from -6 to +6.
 - **Score bug:** up to +6 while the recognized score bug shows. When it's hidden it adds nothing, since replays hide it too.
+- **Corner logo:** up to +6 while the recognized network's logo shows at the top of the picture. It fills in for the score bug, so the two together add no more than 6.
 - **Field:** only counted in a sport without an image model, so not for football.
 - **Black screen:** networks often go black as a break starts or ends, so a switch is likelier just after: -3 for 5 seconds after a black during the game, +3 for 2 seconds after a longer one during an ad. It adds nothing the rest of the time.
 - **Lean toward the game:** always +1, so unclear pictures don't mute.
@@ -485,7 +486,7 @@ Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding the
 | Phone page opens on the PC but not the phone | The browser may be forcing `https://`. Try Chrome, or turn off Firefox's HTTPS-Only Mode. Also turn off any VPN on the phone. |
 | "Looking for the TV" stays up | Make sure the TV is on with a bright picture and fully in view, or tap the corners on the phone page. |
 | A recording saves only the `.labels.csv`, with no `.mkv` video | The phone page shows **Video problem** while recording when the video isn't being written. Stop the ad muter (Ctrl+C, or `systemctl --user stop admuter`), then run `python3 ~/sports-ad-muter/scripts/check-recording.py`. It records 5 seconds and prints any error. |
-| Score bug match stays low during the game | Check the flattened view is straight (step 7), then delete the score bug and learn it again for that network (step 9). |
+| Score bug match stays low during the game | Around 40% to 50% is normal with teams it hasn't seen before, and the corner logo makes up for it. If the corner logo isn't showing either, check the flattened view is straight (step 7), then learn the score bug again for that network (step 9). |
 | Ads never get muted | Look at the score bug's picture in **Settings**. If it isn't the score and clock, delete it and learn again (step 9). |
 | Everything gets muted, even the game | Check in **What it sees** that the flattened picture is the whole TV, then learn the score bug (step 9). |
 | Mutes during replays or close-ups | Short wrong mutes can happen when the score is hidden and the picture looks like an ad, like a promo for another show. Try **Conservative** sensitivity, and send the test results so the detector can be tuned. |

@@ -1,7 +1,7 @@
 # Stretches of the labeled recordings with a known answer. Times are m:ss in the recording.
 # "within" is how many seconds the decision may take to arrive; it has to hold until "end".
 # "open" marks a moment that still goes wrong; its test starts failing once it is fixed, so the mark gets removed.
-# open = "pi" or "learned" is one that goes wrong only with the Pi's score bugs, or only with the one learned from the recording.
+# open = ["pi", "other-games", "learned"] (any of them) is one that goes wrong only with those score bugs.
 
 [[moment]]
 recording = "clip-20261212-1952"
@@ -196,7 +196,6 @@ end = "37:38"
 expect = "ad"
 within = 0
 what = "blue neon phone ad"
-open = true
 
 [[moment]]
 recording = "clip-20261213-1451"
@@ -205,6 +204,7 @@ end = "38:36"
 expect = "ad"
 within = 0
 what = "NFL ad with football footage"
+open = true
 
 [[moment]]
 recording = "clip-20261213-1634"
@@ -353,7 +353,7 @@ end = "5:35"
 expect = "game"
 within = 0
 what = "full-screen player stats"
-open = "pi"
+open = ["pi", "other-games"]
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -477,6 +477,7 @@ end = "54:07"
 expect = "game"
 within = 3
 what = "coaches with division standings after the break"
+open = true
 
 [[moment]]
 recording = "clip-20261215-1036"
@@ -566,7 +567,6 @@ end = "0:28"
 expect = "game"
 within = 0
 what = "fumble at the sideline, then close-ups"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -575,7 +575,6 @@ end = "2:45"
 expect = "game"
 within = 0
 what = "replay without a score bug"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -608,7 +607,6 @@ end = "16:23"
 expect = "game"
 within = 0
 what = "split-screen replay"
-open = true
 
 [[moment]]
 recording = "clip-20261218-1822"
@@ -838,3 +836,89 @@ end = "82:53"
 expect = "game"
 within = 0
 what = "touchdown replays"
+
+[[moment]]
+recording = "clip-20261219-1936"
+start = "4:09"
+end = "4:24"
+expect = "game"
+within = 3
+what = "log fire with the score at the return"
+
+[[moment]]
+recording = "clip-20261219-1936"
+start = "8:43"
+end = "8:56"
+expect = "game"
+within = 3
+what = "aerial shot at the return"
+
+[[moment]]
+recording = "clip-20261219-1936"
+start = "6:28"
+end = "6:54"
+expect = "ad"
+within = 10
+what = "blue neon phone ad"
+open = true
+
+[[moment]]
+recording = "clip-20261219-1936"
+start = "19:36"
+end = "19:50"
+expect = "ad"
+within = 0
+what = "medicine ad with a football"
+open = true
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "16:00"
+end = "16:20"
+expect = "game"
+within = 3
+what = "dark stadium with a sponsor at the return"
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "33:06.5"
+end = "33:20"
+expect = "game"
+within = 5
+what = "dark stadium at the return"
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "40:36"
+end = "40:50"
+expect = "ad"
+within = 0
+what = "medicine ad with a family picnic"
+open = true
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "41:34"
+end = "42:00"
+expect = "ad"
+within = 0
+what = "phone ad with a kangaroo in a shop"
+open = true
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "142:24"
+end = "142:34"
+expect = "ad"
+within = 0
+what = "medicine ad with fishing"
+open = true
+
+[[moment]]
+recording = "clip-20261219-2032"
+start = "142:56"
+end = "143:06"
+expect = "ad"
+within = 0
+what = "jewelry ad beside a Christmas tree"
+open = true

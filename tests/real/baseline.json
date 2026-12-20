@@ -41,6 +41,48 @@
    0.6
   ]
  },
+ "clip-20261212-1952 other-games aggressive": {
+  "ad_muted_percent": 97.6,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   0.5,
+   0.5
+  ],
+  "unmute_delays": [
+   0.3,
+   0.9
+  ]
+ },
+ "clip-20261212-1952 other-games balanced": {
+  "ad_muted_percent": 95.7,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   1.2,
+   0.8
+  ],
+  "unmute_delays": [
+   0.3,
+   0.9
+  ]
+ },
+ "clip-20261212-1952 other-games conservative": {
+  "ad_muted_percent": 92.0,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 2,
+  "mute_delays": [
+   2.5,
+   1.5
+  ],
+  "unmute_delays": [
+   0.3,
+   0.9
+  ]
+ },
  "clip-20261212-1952 pi aggressive": {
   "ad_muted_percent": 99.8,
   "game_muted_seconds": 1.7,
@@ -84,15 +126,15 @@
   ]
  },
  "clip-20261213-1337 8:00 aggressive": {
-  "ad_muted_percent": 93.6,
-  "game_muted_seconds": 2.3,
+  "ad_muted_percent": 94.2,
+  "game_muted_seconds": 2.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+  "wrong_unmutes": 3,
   "mute_delays": [
-   12.7,
+   13.1,
    2.4,
    0.7,
-   2.0,
+   1.7,
    0.3,
    1.5
   ],
@@ -101,20 +143,20 @@
    0.4,
    0.0,
    0.6,
-   0.5,
+   0.8,
    0.8
   ]
  },
  "clip-20261213-1337 8:00 balanced": {
-  "ad_muted_percent": 91.0,
-  "game_muted_seconds": 2.0,
+  "ad_muted_percent": 92.2,
+  "game_muted_seconds": 1.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+  "wrong_unmutes": 3,
   "mute_delays": [
-   14.1,
+   14.4,
    8.0,
    1.4,
-   3.4,
+   2.7,
    0.6,
    2.5
   ],
@@ -123,20 +165,20 @@
    0.4,
    0.0,
    0.6,
-   0.2,
-   0.8
+   0.5,
+   0.1
   ]
  },
  "clip-20261213-1337 8:00 conservative": {
-  "ad_muted_percent": 89.2,
+  "ad_muted_percent": 90.6,
   "game_muted_seconds": 1.3,
   "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+  "wrong_unmutes": 3,
   "mute_delays": [
    16.1,
    12.7,
-   1.7,
-   4.4,
+   2.1,
+   3.7,
    1.3,
    3.5
   ],
@@ -149,16 +191,82 @@
    0.1
   ]
  },
- "clip-20261213-1337 pi aggressive": {
-  "ad_muted_percent": 93.6,
-  "game_muted_seconds": 2.3,
-  "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+ "clip-20261213-1337 other-games aggressive": {
+  "ad_muted_percent": 94.2,
+  "game_muted_seconds": 10.7,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 3,
   "mute_delays": [
-   12.7,
+   13.1,
    2.4,
    0.7,
-   2.0,
+   1.7,
+   0.3,
+   1.5
+  ],
+  "unmute_delays": [
+   0.7,
+   1.0,
+   0.0,
+   1.6,
+   2.8,
+   1.1
+  ]
+ },
+ "clip-20261213-1337 other-games balanced": {
+  "ad_muted_percent": 92.2,
+  "game_muted_seconds": 4.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   14.4,
+   8.0,
+   1.4,
+   2.7,
+   0.6,
+   2.5
+  ],
+  "unmute_delays": [
+   0.7,
+   1.0,
+   0.0,
+   1.6,
+   1.8,
+   0.1
+  ]
+ },
+ "clip-20261213-1337 other-games conservative": {
+  "ad_muted_percent": 90.6,
+  "game_muted_seconds": 4.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   16.1,
+   12.7,
+   2.1,
+   3.7,
+   1.3,
+   3.5
+  ],
+  "unmute_delays": [
+   0.7,
+   1.0,
+   0.0,
+   1.6,
+   1.2,
+   0.1
+  ]
+ },
+ "clip-20261213-1337 pi aggressive": {
+  "ad_muted_percent": 94.2,
+  "game_muted_seconds": 6.3,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   13.1,
+   2.4,
+   0.7,
+   1.7,
    0.3,
    1.5
   ],
@@ -172,15 +280,15 @@
   ]
  },
  "clip-20261213-1337 pi balanced": {
-  "ad_muted_percent": 91.0,
-  "game_muted_seconds": 2.0,
+  "ad_muted_percent": 92.2,
+  "game_muted_seconds": 1.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+  "wrong_unmutes": 3,
   "mute_delays": [
-   14.1,
+   14.4,
    8.0,
    1.4,
-   3.4,
+   2.7,
    0.6,
    2.5
   ],
@@ -189,20 +297,20 @@
    0.4,
    0.0,
    0.6,
-   0.2,
-   0.8
+   0.5,
+   0.1
   ]
  },
  "clip-20261213-1337 pi conservative": {
-  "ad_muted_percent": 89.2,
+  "ad_muted_percent": 90.6,
   "game_muted_seconds": 1.3,
   "wrong_mutes": 0,
-  "wrong_unmutes": 4,
+  "wrong_unmutes": 3,
   "mute_delays": [
    16.1,
    12.7,
-   1.7,
-   4.4,
+   2.1,
+   3.7,
    1.3,
    3.5
   ],
@@ -216,12 +324,12 @@
   ]
  },
  "clip-20261213-1451 5:00 aggressive": {
-  "ad_muted_percent": 94.6,
+  "ad_muted_percent": 97.3,
   "game_muted_seconds": 4.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 2,
+  "wrong_unmutes": 1,
   "mute_delays": [
-   9.7,
+   9.1,
    0.6,
    0.9,
    0.8,
@@ -231,39 +339,39 @@
    0.3,
    0.6,
    1.5,
-   2.6,
-   0.8
+   3.0,
+   0.4
   ]
  },
  "clip-20261213-1451 5:00 balanced": {
-  "ad_muted_percent": 93.5,
+  "ad_muted_percent": 95.4,
   "game_muted_seconds": 4.3,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
-   11.4,
+   11.1,
    1.0,
-   1.9,
+   2.2,
    2.1,
-   1.7
+   1.3
   ],
   "unmute_delays": [
    0.3,
    0.6,
    1.5,
-   2.6,
-   0.4
+   3.0,
+   0.1
   ]
  },
  "clip-20261213-1451 5:00 conservative": {
-  "ad_muted_percent": 90.7,
-  "game_muted_seconds": 3.7,
+  "ad_muted_percent": 93.8,
+  "game_muted_seconds": 4.0,
   "wrong_mutes": 0,
-  "wrong_unmutes": 3,
+  "wrong_unmutes": 2,
   "mute_delays": [
    15.4,
    1.6,
-   3.9,
+   4.2,
    3.4,
    2.3
   ],
@@ -271,17 +379,77 @@
    0.3,
    0.3,
    1.5,
-   2.6,
+   3.0,
+   0.1
+  ]
+ },
+ "clip-20261213-1451 other-games aggressive": {
+  "ad_muted_percent": 96.8,
+  "game_muted_seconds": 4.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   9.1,
+   0.6,
+   0.9,
+   0.8,
+   1.0
+  ],
+  "unmute_delays": [
+   0.3,
+   0.6,
+   1.5,
+   3.0,
+   0.4
+  ]
+ },
+ "clip-20261213-1451 other-games balanced": {
+  "ad_muted_percent": 94.8,
+  "game_muted_seconds": 4.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   11.1,
+   1.0,
+   1.9,
+   2.1,
+   1.3
+  ],
+  "unmute_delays": [
+   0.3,
+   0.6,
+   1.5,
+   3.0,
+   0.1
+  ]
+ },
+ "clip-20261213-1451 other-games conservative": {
+  "ad_muted_percent": 93.0,
+  "game_muted_seconds": 4.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   15.4,
+   1.6,
+   3.2,
+   3.4,
+   2.3
+  ],
+  "unmute_delays": [
+   0.3,
+   0.3,
+   1.5,
+   3.0,
    0.1
   ]
  },
  "clip-20261213-1451 pi aggressive": {
-  "ad_muted_percent": 94.6,
+  "ad_muted_percent": 97.3,
   "game_muted_seconds": 4.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 2,
+  "wrong_unmutes": 1,
   "mute_delays": [
-   9.7,
+   9.1,
    0.6,
    0.9,
    0.8,
@@ -291,39 +459,39 @@
    0.3,
    0.6,
    1.5,
-   2.6,
-   0.8
+   3.0,
+   0.4
   ]
  },
  "clip-20261213-1451 pi balanced": {
-  "ad_muted_percent": 93.6,
+  "ad_muted_percent": 95.5,
   "game_muted_seconds": 4.3,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
-   11.4,
+   11.1,
    1.0,
-   1.5,
+   1.9,
    2.1,
-   1.7
+   1.3
   ],
   "unmute_delays": [
    0.3,
    0.6,
    1.5,
-   2.6,
-   0.4
+   3.0,
+   0.1
   ]
  },
  "clip-20261213-1451 pi conservative": {
-  "ad_muted_percent": 90.9,
-  "game_muted_seconds": 3.7,
+  "ad_muted_percent": 94.0,
+  "game_muted_seconds": 4.0,
   "wrong_mutes": 0,
-  "wrong_unmutes": 3,
+  "wrong_unmutes": 2,
   "mute_delays": [
    15.4,
    1.6,
-   2.9,
+   3.2,
    3.4,
    2.3
   ],
@@ -331,13 +499,13 @@
    0.3,
    0.3,
    1.5,
-   2.6,
+   3.0,
    0.1
   ]
  },
  "clip-20261213-1634 10:00 aggressive": {
-  "ad_muted_percent": 97.3,
-  "game_muted_seconds": 5.0,
+  "ad_muted_percent": 96.8,
+  "game_muted_seconds": 4.7,
   "wrong_mutes": 1,
   "wrong_unmutes": 3,
   "mute_delays": [
@@ -356,13 +524,13 @@
   ]
  },
  "clip-20261213-1634 10:00 balanced": {
-  "ad_muted_percent": 96.0,
-  "game_muted_seconds": 3.3,
+  "ad_muted_percent": 95.8,
+  "game_muted_seconds": 2.7,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.1,
-   1.3,
+   0.9,
    1.3,
    0.5,
    0.2
@@ -376,7 +544,67 @@
   ]
  },
  "clip-20261213-1634 10:00 conservative": {
-  "ad_muted_percent": 95.0,
+  "ad_muted_percent": 94.9,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 2,
+  "mute_delays": [
+   0.5,
+   1.9,
+   1.9,
+   0.9,
+   0.2
+  ],
+  "unmute_delays": [
+   1.2,
+   0.4,
+   0.0,
+   0.8,
+   0.0
+  ]
+ },
+ "clip-20261213-1634 other-games aggressive": {
+  "ad_muted_percent": 96.8,
+  "game_muted_seconds": 4.7,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 3,
+  "mute_delays": [
+   0.1,
+   0.6,
+   0.6,
+   0.2,
+   0.2
+  ],
+  "unmute_delays": [
+   1.2,
+   0.4,
+   0.0,
+   0.8,
+   0.0
+  ]
+ },
+ "clip-20261213-1634 other-games balanced": {
+  "ad_muted_percent": 95.8,
+  "game_muted_seconds": 2.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 2,
+  "mute_delays": [
+   0.1,
+   0.9,
+   1.3,
+   0.5,
+   0.2
+  ],
+  "unmute_delays": [
+   1.2,
+   0.4,
+   0.0,
+   0.8,
+   0.0
+  ]
+ },
+ "clip-20261213-1634 other-games conservative": {
+  "ad_muted_percent": 94.9,
   "game_muted_seconds": 2.0,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
@@ -396,8 +624,8 @@
   ]
  },
  "clip-20261213-1634 pi aggressive": {
-  "ad_muted_percent": 97.3,
-  "game_muted_seconds": 5.0,
+  "ad_muted_percent": 96.8,
+  "game_muted_seconds": 4.7,
   "wrong_mutes": 1,
   "wrong_unmutes": 3,
   "mute_delays": [
@@ -416,13 +644,13 @@
   ]
  },
  "clip-20261213-1634 pi balanced": {
-  "ad_muted_percent": 96.0,
-  "game_muted_seconds": 3.3,
+  "ad_muted_percent": 95.8,
+  "game_muted_seconds": 2.7,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
   "mute_delays": [
    0.1,
-   1.3,
+   0.9,
    1.3,
    0.5,
    0.2
@@ -436,7 +664,7 @@
   ]
  },
  "clip-20261213-1634 pi conservative": {
-  "ad_muted_percent": 95.0,
+  "ad_muted_percent": 94.9,
   "game_muted_seconds": 2.0,
   "wrong_mutes": 0,
   "wrong_unmutes": 2,
@@ -470,10 +698,10 @@
   ]
  },
  "clip-20261213-1956 1:30 balanced": {
-  "ad_muted_percent": 98.7,
+  "ad_muted_percent": 98.1,
   "game_muted_seconds": 0.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 0,
+  "wrong_unmutes": 1,
   "mute_delays": [
    1.4,
    2.2
@@ -484,10 +712,52 @@
   ]
  },
  "clip-20261213-1956 1:30 conservative": {
-  "ad_muted_percent": 97.9,
+  "ad_muted_percent": 92.5,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 2,
+  "mute_delays": [
+   2.1,
+   3.5
+  ],
+  "unmute_delays": [
+   0.9,
+   0.0
+  ]
+ },
+ "clip-20261213-1956 other-games aggressive": {
+  "ad_muted_percent": 99.4,
   "game_muted_seconds": 0.7,
   "wrong_mutes": 0,
   "wrong_unmutes": 0,
+  "mute_delays": [
+   0.8,
+   1.2
+  ],
+  "unmute_delays": [
+   0.9,
+   0.0
+  ]
+ },
+ "clip-20261213-1956 other-games balanced": {
+  "ad_muted_percent": 98.1,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   1.4,
+   2.2
+  ],
+  "unmute_delays": [
+   0.9,
+   0.0
+  ]
+ },
+ "clip-20261213-1956 other-games conservative": {
+  "ad_muted_percent": 92.5,
+  "game_muted_seconds": 0.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 2,
   "mute_delays": [
    2.1,
    3.5
@@ -512,10 +782,10 @@
   ]
  },
  "clip-20261213-1956 pi balanced": {
-  "ad_muted_percent": 98.7,
+  "ad_muted_percent": 98.1,
   "game_muted_seconds": 0.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 0,
+  "wrong_unmutes": 1,
   "mute_delays": [
    1.4,
    2.2
@@ -526,10 +796,10 @@
   ]
  },
  "clip-20261213-1956 pi conservative": {
-  "ad_muted_percent": 97.9,
+  "ad_muted_percent": 92.5,
   "game_muted_seconds": 0.7,
   "wrong_mutes": 0,
-  "wrong_unmutes": 0,
+  "wrong_unmutes": 2,
   "mute_delays": [
    2.1,
    3.5
@@ -540,42 +810,42 @@
   ]
  },
  "clip-20261215-1036 8:00 aggressive": {
-  "ad_muted_percent": 91.9,
-  "game_muted_seconds": 50.1,
+  "ad_muted_percent": 91.1,
+  "game_muted_seconds": 49.7,
   "wrong_mutes": 7,
-  "wrong_unmutes": 11,
+  "wrong_unmutes": 12,
   "mute_delays": [
    0.2,
    0.5,
    0.2,
    0.4,
-   1.8,
+   2.1,
    0.3,
    0.4,
    0.2,
-   2.8,
+   2.1,
    1.0
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.3,
    2.4,
-   3.2,
+   3.6,
    0.3,
    null
   ]
  },
  "clip-20261215-1036 8:00 balanced": {
-  "ad_muted_percent": 89.5,
-  "game_muted_seconds": 39.0,
+  "ad_muted_percent": 89.1,
+  "game_muted_seconds": 38.4,
   "wrong_mutes": 5,
-  "wrong_unmutes": 11,
+  "wrong_unmutes": 12,
   "mute_delays": [
-   0.5,
+   0.2,
    1.1,
    0.2,
    1.0,
@@ -588,28 +858,28 @@
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.3,
    2.4,
-   3.2,
+   3.6,
    0.3,
    null
   ]
  },
  "clip-20261215-1036 8:00 conservative": {
-  "ad_muted_percent": 87.9,
-  "game_muted_seconds": 28.7,
+  "ad_muted_percent": 87.6,
+  "game_muted_seconds": 29.3,
   "wrong_mutes": 4,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.8,
    1.8,
    0.2,
-   1.4,
-   4.1,
+   1.7,
+   4.5,
    0.3,
    1.7,
    0.2,
@@ -618,54 +888,54 @@
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.0,
    2.4,
-   3.2,
+   3.6,
    0.3,
    null
   ]
  },
- "clip-20261215-1036 pi aggressive": {
-  "ad_muted_percent": 91.9,
-  "game_muted_seconds": 58.4,
+ "clip-20261215-1036 other-games aggressive": {
+  "ad_muted_percent": 91.1,
+  "game_muted_seconds": 56.0,
   "wrong_mutes": 8,
-  "wrong_unmutes": 11,
+  "wrong_unmutes": 12,
   "mute_delays": [
    0.2,
    0.5,
    0.2,
    0.4,
-   1.8,
+   2.1,
    0.3,
    0.4,
    0.2,
-   2.8,
+   2.1,
    1.0
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.3,
    2.4,
-   3.2,
+   3.6,
    0.3,
    null
   ]
  },
- "clip-20261215-1036 pi balanced": {
-  "ad_muted_percent": 89.5,
-  "game_muted_seconds": 46.7,
+ "clip-20261215-1036 other-games balanced": {
+  "ad_muted_percent": 89.1,
+  "game_muted_seconds": 41.7,
   "wrong_mutes": 6,
-  "wrong_unmutes": 11,
+  "wrong_unmutes": 12,
   "mute_delays": [
-   0.5,
+   0.2,
    1.1,
    0.2,
    1.0,
@@ -678,28 +948,28 @@
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.3,
    2.4,
-   3.2,
+   3.6,
    0.3,
    null
   ]
  },
- "clip-20261215-1036 pi conservative": {
-  "ad_muted_percent": 87.9,
-  "game_muted_seconds": 29.0,
+ "clip-20261215-1036 other-games conservative": {
+  "ad_muted_percent": 87.5,
+  "game_muted_seconds": 29.3,
   "wrong_mutes": 4,
   "wrong_unmutes": 11,
   "mute_delays": [
    0.8,
    1.8,
    0.2,
-   1.4,
-   4.1,
+   1.7,
+   4.5,
    0.3,
    1.7,
    0.2,
@@ -708,13 +978,103 @@
   ],
   "unmute_delays": [
    1.0,
-   1.6,
+   2.3,
    3.2,
    0.0,
    0.8,
    1.0,
    2.4,
+   3.6,
+   0.3,
+   null
+  ]
+ },
+ "clip-20261215-1036 pi aggressive": {
+  "ad_muted_percent": 91.3,
+  "game_muted_seconds": 58.3,
+  "wrong_mutes": 8,
+  "wrong_unmutes": 12,
+  "mute_delays": [
+   0.2,
+   0.5,
+   0.2,
+   0.4,
+   2.1,
+   0.3,
+   0.4,
+   0.2,
+   2.1,
+   1.0
+  ],
+  "unmute_delays": [
+   1.0,
+   2.3,
    3.2,
+   0.0,
+   0.8,
+   1.3,
+   2.4,
+   3.6,
+   0.3,
+   null
+  ]
+ },
+ "clip-20261215-1036 pi balanced": {
+  "ad_muted_percent": 89.3,
+  "game_muted_seconds": 45.4,
+  "wrong_mutes": 6,
+  "wrong_unmutes": 12,
+  "mute_delays": [
+   0.2,
+   1.1,
+   0.2,
+   1.0,
+   3.5,
+   0.3,
+   1.1,
+   0.2,
+   4.8,
+   2.0
+  ],
+  "unmute_delays": [
+   1.0,
+   2.3,
+   3.2,
+   0.0,
+   0.8,
+   1.3,
+   2.4,
+   3.6,
+   0.3,
+   null
+  ]
+ },
+ "clip-20261215-1036 pi conservative": {
+  "ad_muted_percent": 87.6,
+  "game_muted_seconds": 29.3,
+  "wrong_mutes": 4,
+  "wrong_unmutes": 11,
+  "mute_delays": [
+   0.8,
+   1.8,
+   0.2,
+   1.7,
+   4.5,
+   0.3,
+   1.7,
+   0.2,
+   6.1,
+   3.3
+  ],
+  "unmute_delays": [
+   1.0,
+   2.3,
+   3.2,
+   0.0,
+   0.8,
+   1.0,
+   2.4,
+   3.6,
    0.3,
    null
   ]
@@ -744,12 +1104,48 @@
   ]
  },
  "clip-20261218-1744 14:00 conservative": {
-  "ad_muted_percent": 93.1,
+  "ad_muted_percent": 97.6,
   "game_muted_seconds": 0.3,
   "wrong_mutes": 0,
-  "wrong_unmutes": 1,
+  "wrong_unmutes": 0,
   "mute_delays": [
-   3.4
+   3.7
+  ],
+  "unmute_delays": [
+   0.0
+  ]
+ },
+ "clip-20261218-1744 other-games aggressive": {
+  "ad_muted_percent": 99.6,
+  "game_muted_seconds": 1.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 0,
+  "mute_delays": [
+   0.7
+  ],
+  "unmute_delays": [
+   0.0
+  ]
+ },
+ "clip-20261218-1744 other-games balanced": {
+  "ad_muted_percent": 99.1,
+  "game_muted_seconds": 1.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 0,
+  "mute_delays": [
+   1.4
+  ],
+  "unmute_delays": [
+   0.0
+  ]
+ },
+ "clip-20261218-1744 other-games conservative": {
+  "ad_muted_percent": 97.6,
+  "game_muted_seconds": 1.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 0,
+  "mute_delays": [
+   3.7
   ],
   "unmute_delays": [
    0.0
@@ -780,12 +1176,12 @@
   ]
  },
  "clip-20261218-1744 pi conservative": {
-  "ad_muted_percent": 93.1,
+  "ad_muted_percent": 97.6,
   "game_muted_seconds": 0.3,
   "wrong_mutes": 0,
-  "wrong_unmutes": 1,
+  "wrong_unmutes": 0,
   "mute_delays": [
-   3.4
+   3.7
   ],
   "unmute_delays": [
    0.0
@@ -793,23 +1189,23 @@
  },
  "clip-20261218-1822 10:00 aggressive": {
   "ad_muted_percent": 99.7,
-  "game_muted_seconds": 23.7,
-  "wrong_mutes": 3,
+  "game_muted_seconds": 9.0,
+  "wrong_mutes": 1,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.1,
-   0.8,
+   1.1,
    0.2,
    0.5,
    0.2,
    0.1,
    0.3,
-   1.0
+   1.3
   ],
   "unmute_delays": [
-   6.6,
+   6.0,
    0.0,
-   0.2,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -818,9 +1214,9 @@
   ]
  },
  "clip-20261218-1822 10:00 balanced": {
-  "ad_muted_percent": 99.3,
-  "game_muted_seconds": 18.7,
-  "wrong_mutes": 3,
+  "ad_muted_percent": 98.8,
+  "game_muted_seconds": 6.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.5,
@@ -829,13 +1225,13 @@
    1.1,
    0.6,
    0.5,
-   0.3,
-   2.0
+   0.7,
+   6.0
   ],
   "unmute_delays": [
-   6.6,
+   6.0,
    0.0,
-   0.2,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -845,13 +1241,13 @@
  },
  "clip-20261218-1822 10:00 conservative": {
   "ad_muted_percent": 98.2,
-  "game_muted_seconds": 10.3,
-  "wrong_mutes": 2,
+  "game_muted_seconds": 6.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 0,
   "mute_delays": [
    1.1,
    2.4,
-   0.9,
+   1.2,
    1.5,
    1.2,
    0.8,
@@ -859,9 +1255,87 @@
    8.0
   ],
   "unmute_delays": [
-   6.3,
+   6.0,
    0.0,
+   0.0,
+   0.6,
+   0.0,
+   0.4,
+   0.0,
+   null
+  ]
+ },
+ "clip-20261218-1822 other-games aggressive": {
+  "ad_muted_percent": 99.4,
+  "game_muted_seconds": 2.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   0.1,
+   1.1,
    0.2,
+   0.5,
+   0.2,
+   0.1,
+   0.3,
+   1.3
+  ],
+  "unmute_delays": [
+   1.6,
+   0.0,
+   0.0,
+   0.6,
+   0.0,
+   0.4,
+   0.0,
+   null
+  ]
+ },
+ "clip-20261218-1822 other-games balanced": {
+  "ad_muted_percent": 98.5,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   0.5,
+   1.8,
+   0.5,
+   1.1,
+   0.6,
+   0.5,
+   0.7,
+   6.0
+  ],
+  "unmute_delays": [
+   1.6,
+   0.0,
+   0.0,
+   0.6,
+   0.0,
+   0.4,
+   0.0,
+   null
+  ]
+ },
+ "clip-20261218-1822 other-games conservative": {
+  "ad_muted_percent": 97.8,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   1.1,
+   2.4,
+   1.2,
+   1.5,
+   1.2,
+   0.8,
+   1.0,
+   8.0
+  ],
+  "unmute_delays": [
+   1.6,
+   0.0,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -871,23 +1345,23 @@
  },
  "clip-20261218-1822 pi aggressive": {
   "ad_muted_percent": 99.7,
-  "game_muted_seconds": 23.7,
-  "wrong_mutes": 3,
+  "game_muted_seconds": 9.0,
+  "wrong_mutes": 1,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.1,
-   0.8,
+   1.1,
    0.2,
    0.5,
    0.2,
    0.1,
    0.3,
-   1.0
+   1.3
   ],
   "unmute_delays": [
-   6.6,
+   6.0,
    0.0,
-   0.2,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -896,9 +1370,9 @@
   ]
  },
  "clip-20261218-1822 pi balanced": {
-  "ad_muted_percent": 99.3,
-  "game_muted_seconds": 18.7,
-  "wrong_mutes": 3,
+  "ad_muted_percent": 98.8,
+  "game_muted_seconds": 6.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 0,
   "mute_delays": [
    0.5,
@@ -907,13 +1381,13 @@
    1.1,
    0.6,
    0.5,
-   0.3,
-   2.0
+   0.7,
+   6.0
   ],
   "unmute_delays": [
-   6.6,
+   6.0,
    0.0,
-   0.2,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -923,13 +1397,13 @@
  },
  "clip-20261218-1822 pi conservative": {
   "ad_muted_percent": 98.2,
-  "game_muted_seconds": 10.3,
-  "wrong_mutes": 2,
+  "game_muted_seconds": 6.3,
+  "wrong_mutes": 0,
   "wrong_unmutes": 0,
   "mute_delays": [
    1.1,
    2.4,
-   0.9,
+   1.2,
    1.5,
    1.2,
    0.8,
@@ -937,9 +1411,9 @@
    8.0
   ],
   "unmute_delays": [
-   6.3,
+   6.0,
    0.0,
-   0.2,
+   0.0,
    0.6,
    0.0,
    0.4,
@@ -949,109 +1423,7 @@
  },
  "clip-20261218-2141 17:00 aggressive": {
   "ad_muted_percent": 96.4,
-  "game_muted_seconds": 10.3,
-  "wrong_mutes": 2,
-  "wrong_unmutes": 4,
-  "mute_delays": [
-   6.9,
-   1.8,
-   0.2,
-   0.3,
-   0.1,
-   0.4,
-   0.4,
-   0.7,
-   0.1,
-   4.8,
-   3.7,
-   0.2
-  ],
-  "unmute_delays": [
-   0.0,
-   0.7,
-   0.5,
-   0.2,
-   0.3,
-   0.2,
-   0.5,
-   0.0,
-   0.2,
-   0.1,
-   0.4,
-   null
-  ]
- },
- "clip-20261218-2141 17:00 balanced": {
-  "ad_muted_percent": 95.2,
-  "game_muted_seconds": 6.7,
-  "wrong_mutes": 1,
-  "wrong_unmutes": 4,
-  "mute_delays": [
-   7.6,
-   3.8,
-   0.2,
-   0.6,
-   0.1,
-   0.8,
-   1.0,
-   1.4,
-   0.8,
-   8.4,
-   5.3,
-   0.8
-  ],
-  "unmute_delays": [
-   0.0,
-   0.7,
-   0.5,
-   0.2,
-   0.3,
-   0.2,
-   0.5,
-   0.0,
-   0.2,
-   0.1,
-   0.4,
-   null
-  ]
- },
- "clip-20261218-2141 17:00 conservative": {
-  "ad_muted_percent": 93.2,
-  "game_muted_seconds": 5.3,
-  "wrong_mutes": 1,
-  "wrong_unmutes": 4,
-  "mute_delays": [
-   8.9,
-   9.1,
-   0.2,
-   1.3,
-   0.4,
-   1.4,
-   1.4,
-   2.1,
-   1.5,
-   null,
-   6.7,
-   1.5
-  ],
-  "unmute_delays": [
-   0.0,
-   0.7,
-   0.5,
-   0.2,
-   0.3,
-   0.2,
-   0.5,
-   0.0,
-   0.2,
-   null,
-   0.4,
-   null
-  ]
- },
- "clip-20261218-2141 pi aggressive": {
-  "ad_muted_percent": 96.5,
-  "game_muted_seconds": 10.3,
+  "game_muted_seconds": 8.7,
   "wrong_mutes": 2,
   "wrong_unmutes": 4,
   "mute_delays": [
@@ -1065,6 +1437,210 @@
    0.7,
    0.1,
    4.1,
+   3.7,
+   0.2
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 17:00 balanced": {
+  "ad_muted_percent": 95.3,
+  "game_muted_seconds": 6.0,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   7.6,
+   3.8,
+   0.2,
+   0.6,
+   0.1,
+   0.8,
+   1.0,
+   1.4,
+   0.8,
+   7.1,
+   5.3,
+   0.8
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 17:00 conservative": {
+  "ad_muted_percent": 93.9,
+  "game_muted_seconds": 4.7,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   8.9,
+   9.5,
+   0.2,
+   1.3,
+   0.4,
+   1.4,
+   1.4,
+   2.1,
+   1.5,
+   9.4,
+   6.7,
+   1.5
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 other-games aggressive": {
+  "ad_muted_percent": 96.4,
+  "game_muted_seconds": 25.0,
+  "wrong_mutes": 2,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   6.9,
+   1.8,
+   0.2,
+   0.3,
+   0.1,
+   0.4,
+   0.4,
+   0.7,
+   0.1,
+   4.1,
+   3.7,
+   0.2
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 other-games balanced": {
+  "ad_muted_percent": 95.3,
+  "game_muted_seconds": 6.0,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   7.6,
+   3.8,
+   0.2,
+   0.6,
+   0.1,
+   0.8,
+   1.0,
+   1.4,
+   0.8,
+   7.1,
+   5.3,
+   0.8
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 other-games conservative": {
+  "ad_muted_percent": 93.8,
+  "game_muted_seconds": 4.7,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   8.9,
+   9.5,
+   0.2,
+   1.3,
+   0.4,
+   1.4,
+   1.4,
+   2.1,
+   1.5,
+   9.4,
+   6.7,
+   1.5
+  ],
+  "unmute_delays": [
+   0.0,
+   0.1,
+   0.5,
+   0.2,
+   0.3,
+   0.2,
+   0.5,
+   0.0,
+   0.2,
+   0.1,
+   0.4,
+   null
+  ]
+ },
+ "clip-20261218-2141 pi aggressive": {
+  "ad_muted_percent": 96.5,
+  "game_muted_seconds": 9.3,
+  "wrong_mutes": 2,
+  "wrong_unmutes": 4,
+  "mute_delays": [
+   6.9,
+   1.8,
+   0.2,
+   0.3,
+   0.1,
+   0.4,
+   0.4,
+   0.7,
+   0.1,
+   3.4,
    3.7,
    0.2
   ],
@@ -1098,7 +1674,7 @@
    1.0,
    1.4,
    0.8,
-   7.4,
+   6.8,
    5.3,
    0.8
   ],
@@ -1118,13 +1694,13 @@
   ]
  },
  "clip-20261218-2141 pi conservative": {
-  "ad_muted_percent": 93.1,
+  "ad_muted_percent": 93.9,
   "game_muted_seconds": 4.7,
   "wrong_mutes": 1,
   "wrong_unmutes": 4,
   "mute_delays": [
    8.9,
-   9.1,
+   9.5,
    0.2,
    1.3,
    0.4,
@@ -1132,7 +1708,7 @@
    1.4,
    2.1,
    1.5,
-   null,
+   9.4,
    6.7,
    1.5
   ],
@@ -1146,9 +1722,675 @@
    0.5,
    0.0,
    0.2,
-   null,
+   0.1,
    0.4,
    null
+  ]
+ },
+ "clip-20261219-1936 10:00 aggressive": {
+  "ad_muted_percent": 96.6,
+  "game_muted_seconds": 3.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   0.9,
+   9.4,
+   0.5
+  ],
+  "unmute_delays": [
+   3.4,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 10:00 balanced": {
+  "ad_muted_percent": 91.5,
+  "game_muted_seconds": 3.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   1.6,
+   28.0,
+   1.5
+  ],
+  "unmute_delays": [
+   3.0,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 10:00 conservative": {
+  "ad_muted_percent": 90.5,
+  "game_muted_seconds": 2.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   2.6,
+   29.0,
+   2.2
+  ],
+  "unmute_delays": [
+   2.7,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 other-games aggressive": {
+  "ad_muted_percent": 96.6,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   0.9,
+   9.4,
+   0.5
+  ],
+  "unmute_delays": [
+   2.0,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 other-games balanced": {
+  "ad_muted_percent": 91.5,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   1.6,
+   28.0,
+   1.5
+  ],
+  "unmute_delays": [
+   2.0,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 other-games conservative": {
+  "ad_muted_percent": 90.5,
+  "game_muted_seconds": 1.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   2.6,
+   29.0,
+   2.2
+  ],
+  "unmute_delays": [
+   1.4,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 pi aggressive": {
+  "ad_muted_percent": 96.6,
+  "game_muted_seconds": 2.3,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   0.9,
+   9.4,
+   0.5
+  ],
+  "unmute_delays": [
+   2.4,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 pi balanced": {
+  "ad_muted_percent": 91.5,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   1.6,
+   28.0,
+   1.5
+  ],
+  "unmute_delays": [
+   2.0,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-1936 pi conservative": {
+  "ad_muted_percent": 90.5,
+  "game_muted_seconds": 2.0,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 1,
+  "mute_delays": [
+   2.6,
+   29.0,
+   2.2
+  ],
+  "unmute_delays": [
+   2.0,
+   0.2,
+   null
+  ]
+ },
+ "clip-20261219-2032 45:00 aggressive": {
+  "ad_muted_percent": 98.7,
+  "game_muted_seconds": 61.0,
+  "wrong_mutes": 6,
+  "wrong_unmutes": 9,
+  "mute_delays": [
+   0.5,
+   0.2,
+   0.3,
+   0.3,
+   0.2,
+   0.8,
+   0.4,
+   0.1,
+   0.1,
+   1.3,
+   0.1,
+   1.8,
+   0.8,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   1.3,
+   0.2,
+   0.2,
+   0.2,
+   0.3,
+   0.2,
+   0.2
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.9,
+   18.3,
+   0.7,
+   0.1,
+   0.2,
+   3.2,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 45:00 balanced": {
+  "ad_muted_percent": 97.8,
+  "game_muted_seconds": 52.7,
+  "wrong_mutes": 2,
+  "wrong_unmutes": 10,
+  "mute_delays": [
+   1.5,
+   0.2,
+   0.3,
+   0.3,
+   0.9,
+   1.5,
+   0.4,
+   0.4,
+   0.1,
+   2.0,
+   0.1,
+   2.8,
+   2.5,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   3.6,
+   0.5,
+   0.6,
+   0.8,
+   0.6,
+   0.2,
+   0.5
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.9,
+   18.3,
+   0.7,
+   0.1,
+   0.2,
+   3.2,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 45:00 conservative": {
+  "ad_muted_percent": 95.9,
+  "game_muted_seconds": 44.3,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 10,
+  "mute_delays": [
+   2.1,
+   0.2,
+   0.3,
+   0.3,
+   1.5,
+   2.2,
+   null,
+   0.7,
+   0.8,
+   2.6,
+   0.8,
+   4.1,
+   5.1,
+   0.1,
+   0.8,
+   7.3,
+   1.7,
+   4.3,
+   0.8,
+   1.2,
+   1.8,
+   1.0,
+   0.8,
+   0.9
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.9,
+   18.0,
+   0.7,
+   0.1,
+   null,
+   3.2,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   0.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 other-games aggressive": {
+  "ad_muted_percent": 98.3,
+  "game_muted_seconds": 39.0,
+  "wrong_mutes": 5,
+  "wrong_unmutes": 10,
+  "mute_delays": [
+   0.5,
+   0.2,
+   0.3,
+   0.3,
+   0.2,
+   0.8,
+   0.4,
+   0.1,
+   0.1,
+   1.3,
+   0.1,
+   1.8,
+   0.8,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   1.3,
+   0.2,
+   0.2,
+   0.2,
+   0.3,
+   0.2,
+   0.2
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.6,
+   17.0,
+   0.7,
+   0.1,
+   0.2,
+   2.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.5,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 other-games balanced": {
+  "ad_muted_percent": 97.4,
+  "game_muted_seconds": 31.3,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 11,
+  "mute_delays": [
+   1.5,
+   0.2,
+   0.3,
+   0.3,
+   0.9,
+   1.5,
+   0.4,
+   0.4,
+   0.1,
+   2.0,
+   0.1,
+   2.8,
+   2.5,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   3.6,
+   0.5,
+   0.6,
+   0.8,
+   0.6,
+   0.2,
+   0.5
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.6,
+   17.0,
+   0.7,
+   0.1,
+   0.2,
+   2.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.5,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 other-games conservative": {
+  "ad_muted_percent": 95.3,
+  "game_muted_seconds": 24.7,
+  "wrong_mutes": 0,
+  "wrong_unmutes": 11,
+  "mute_delays": [
+   2.1,
+   0.2,
+   0.3,
+   0.3,
+   1.5,
+   2.2,
+   null,
+   0.7,
+   0.8,
+   2.6,
+   0.8,
+   4.1,
+   5.1,
+   0.1,
+   0.8,
+   7.3,
+   1.7,
+   4.3,
+   0.8,
+   1.2,
+   1.8,
+   1.0,
+   0.8,
+   0.9
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   1.6,
+   17.0,
+   0.7,
+   0.1,
+   null,
+   2.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   0.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 pi aggressive": {
+  "ad_muted_percent": 98.3,
+  "game_muted_seconds": 62.0,
+  "wrong_mutes": 6,
+  "wrong_unmutes": 10,
+  "mute_delays": [
+   0.5,
+   0.2,
+   0.3,
+   0.3,
+   0.2,
+   0.8,
+   0.4,
+   0.1,
+   0.1,
+   1.3,
+   0.1,
+   1.8,
+   0.8,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   1.3,
+   0.2,
+   0.2,
+   0.2,
+   0.3,
+   0.2,
+   0.2
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   2.3,
+   18.3,
+   0.7,
+   0.1,
+   0.2,
+   3.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 pi balanced": {
+  "ad_muted_percent": 97.4,
+  "game_muted_seconds": 53.7,
+  "wrong_mutes": 2,
+  "wrong_unmutes": 11,
+  "mute_delays": [
+   1.5,
+   0.2,
+   0.3,
+   0.3,
+   0.9,
+   1.5,
+   0.4,
+   0.4,
+   0.1,
+   2.0,
+   0.1,
+   2.8,
+   2.5,
+   0.1,
+   0.2,
+   0.0,
+   0.1,
+   3.6,
+   0.5,
+   0.6,
+   0.8,
+   0.6,
+   0.2,
+   0.5
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   2.3,
+   18.3,
+   0.7,
+   0.1,
+   0.2,
+   3.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   2.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
+  ]
+ },
+ "clip-20261219-2032 pi conservative": {
+  "ad_muted_percent": 95.3,
+  "game_muted_seconds": 45.3,
+  "wrong_mutes": 1,
+  "wrong_unmutes": 11,
+  "mute_delays": [
+   2.1,
+   0.2,
+   0.3,
+   0.3,
+   1.5,
+   2.2,
+   null,
+   0.7,
+   0.8,
+   2.6,
+   0.8,
+   4.1,
+   5.1,
+   0.1,
+   0.8,
+   7.3,
+   1.7,
+   4.3,
+   0.8,
+   1.2,
+   1.8,
+   1.0,
+   0.8,
+   0.9
+  ],
+  "unmute_delays": [
+   27.5,
+   0.3,
+   2.3,
+   18.0,
+   0.7,
+   0.1,
+   null,
+   3.9,
+   0.1,
+   0.0,
+   0.4,
+   0.0,
+   0.0,
+   0.0,
+   0.5,
+   0.1,
+   0.0,
+   0.1,
+   0.1,
+   0.3,
+   0.1,
+   0.0,
+   0.3,
+   0.0
   ]
  }
 }

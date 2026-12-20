@@ -85,3 +85,13 @@ def test_a_logo_that_shows_during_two_ads_stops_counting(tmp_path):
     assert watcher.note_ad(directed_edges(ad_screen(50))) is None
     assert [watcher.note_ad(directed_edges(still_up)) for _ in range(2)] == ["cbs", "cbs"]
     assert look(watcher, still_up, 51, bug_score=0.0) == 0.0
+
+
+def test_a_logo_identifies_its_network_until_it_showed_during_two_ads(tmp_path):
+    watcher = learned(tmp_path)
+    on = directed_edges(corner_logo(game_screen(50)))
+    assert watcher.showing(on) == "cbs"
+    assert watcher.showing(directed_edges(game_screen(50))) is None
+    for _ in range(2):
+        watcher.note_ad(on)
+    assert watcher.showing(on) is None
