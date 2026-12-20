@@ -83,7 +83,6 @@ def load_config(data_dir: Path) -> Config:
 
 @dataclass
 class RuntimeState:
-    enabled: bool = True
     sport: str = ""
     preset: str = ""
     manual_corners: list | None = None

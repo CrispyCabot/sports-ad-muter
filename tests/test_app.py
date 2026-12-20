@@ -182,6 +182,14 @@ def test_auto_recording_can_be_turned_off(tmp_path):
     assert not controller.auto_record_armed
 
 
+def test_muting_is_on_after_every_start(tmp_path):
+    (tmp_path / "state.json").write_text('{"enabled": false, "preset": "aggressive"}')
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    assert controller.enabled and controller.decider.preset_name == "aggressive"
+    controller.set_enabled(False)
+    assert Controller(Config(), tmp_path, FakeCamera()).enabled
+
+
 def test_power_off_stops_controller(tmp_path):
     controller = Controller(Config(), tmp_path, FakeCamera())
     client = create_app(controller).test_client()

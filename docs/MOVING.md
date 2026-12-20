@@ -149,7 +149,7 @@ Connect the speaker. A cable needs no setup. A Bluetooth speaker that was paired
 - Save the phone page to their phones' home screens (iPhone: **Share**, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 - Reserve the Pi's address in their router if they use the number address, so it doesn't change.
 - Show them the **Ad muting** switch, the two correction buttons, and **Turn off** before unplugging.
-- Tell them it's a camera in their room. It looks for the TV, and during games it records video of the camera's whole view, which can include the room and anyone in it, and uploads it to your private storage so you can improve the detector. Recording starts once a game is on and stops when ad muting is turned off or 20 minutes after the game. **This is an ad** and **This is the game** each save one picture on the Pi. To stop the recordings, run `admuter config set recording.auto_start false` on the Pi.
+- Tell them it's a camera in their room. It looks for the TV, and during games it records video of the camera's whole view, which can include the room and anyone in it, and uploads it to your private storage so you can improve the detector. Recording starts once a game is on and keeps going until someone taps **Stop recording** or **Turn off**, or the Pi runs low on space, even with ad muting off. **This is an ad** and **This is the game** each save one picture on the Pi. To stop the recordings, run `admuter config set recording.auto_start false` on the Pi.
 - Check that the Pi is online at <https://connect.raspberrypi.com> before you leave.
 
 ## If something changes later

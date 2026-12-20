@@ -111,6 +111,7 @@ class Controller:
         self.data_dir = data_dir
         self.camera = camera
         self.store = StateStore(data_dir)
+        self.enabled = True
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.power_off_requested = False
@@ -185,7 +186,7 @@ class Controller:
             self.detector.logos.save()
             previous = self.decider.state
             state = self.decider.update(signals)
-            self.actuator.request(state if self.store.state.enabled else GAME)
+            self.actuator.request(state if self.enabled else GAME)
             if state != previous:
                 log.info("%s -> %s (%s) %s", previous, state, self.decider.reason, asdict(signals))
                 self._mark(state)
@@ -207,7 +208,7 @@ class Controller:
             return
         watched_long_enough = now - self.looks[0][0] >= GAME_SEEN_WINDOW * 0.9
         game_on = watched_long_enough and self._bug_share() >= GAME_SEEN_SHARE
-        if self.auto_record_armed and self.store.state.enabled and game_on and self._free_gb() >= MIN_FREE_GB_TO_RECORD:
+        if self.auto_record_armed and self.enabled and game_on and self._free_gb() >= MIN_FREE_GB_TO_RECORD:
             self.start_recording()
 
     def _bug_share(self) -> float:
@@ -237,7 +238,7 @@ class Controller:
                     "problem": self._recording_problem(),
                 }
             return {
-                "enabled": self.store.state.enabled,
+                "enabled": self.enabled,
                 "upside_down": self.store.state.upside_down if self.turn_around_to is None else self.turn_around_to,
                 "state": self.decider.state,
                 "reason": self.decider.reason,
@@ -280,8 +281,7 @@ class Controller:
 
     def set_enabled(self, enabled: bool) -> None:
         with self.lock:
-            self.store.state.enabled = enabled
-            self.store.save()
+            self.enabled = enabled
             if not enabled:
                 self.actuator.request(GAME)
             elif not self.recording:
@@ -311,7 +311,7 @@ class Controller:
                 self.decider.force(GAME, now, GAME_BUTTON_HOLD)
             else:
                 raise ValueError("label must be 'ad' or 'game'")
-            self.actuator.request(self.decider.state if self.store.state.enabled else GAME)
+            self.actuator.request(self.decider.state if self.enabled else GAME)
             if self.decider.state != previous:
                 self._mark(self.decider.state)
             self._save_example(label)

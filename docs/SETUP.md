@@ -451,7 +451,7 @@ A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way
 
 The phone page has:
 
-- **Ad muting switch:** turns the whole thing on or off.
+- **Ad muting switch:** turns the whole thing on or off. It is always on after the Pi starts.
 - **This is an ad:** mutes now. It unmutes when the game is back.
 - **This is the game:** unmutes now and won't mute again for a minute.
 - **Turn off** (at the bottom): shuts the Pi down properly. A recording in progress is saved and uploaded first, and the page shows how far the upload has got. Once the page says so, wait 30 seconds and it's safe to unplug. To turn it back on, unplug it and plug it back in.
