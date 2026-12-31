@@ -1,6 +1,6 @@
 # 3D printed case
 
-A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base stands tall, screws to the wall by two tabs at its top corners, and the lid screws onto the base at its four corners. The camera head sits above the top of the case between two arms, looks out from the wall the same way the fan faces, and tilts up and down on a bolt, from 50 degrees up to 50 degrees down. Hung the right way up, the USB and Ethernet ports face down, the power, HDMI and audio ports face left, and the microSD card faces up, under the camera head.
+A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base stands tall, screws to the wall by two tabs on its sides near the top, and the lid screws onto the base at its four corners. The camera head sits above the top of the case between two arms, looks out from the wall the same way the fan faces, and tilts up and down on a bolt, from 50 degrees up to 50 degrees down. Hung the right way up, the USB and Ethernet ports face down, the power, HDMI and audio ports face left, and the microSD card faces up, under the camera head.
 
 ![Case from the front, as it hangs](../case/preview.png)
 
@@ -17,7 +17,7 @@ A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camer
 
 ## Print
 
-Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up (its hinge arms and wall tabs stand on the plate beside it), the lid flat with the letters up, and the camera head with its front face down.
+Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up (its hinge arms and wall tabs sit on the plate beside it), the lid flat with the letters up, and the camera head with its front face down.
 
 `admuter-case.3mf` opens in Bambu Studio (**File**, **Open Project**) with every piece on one plate, the lid and its letters already joined as one object. It is handy for looking the parts over, and it prints in one go with the AMS lite after setting each part's filament in the object list on the left (the letters black, the lid orange, the base and camera head black). Without the AMS lite, print the pieces one at a time:
 
@@ -38,7 +38,7 @@ Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. Th
 
 ## Hang it
 
-1. Hold the case against the wall where the camera sees the whole TV, standing tall with the camera head on top and the WHO DEY letters the right way up. Mark the middle of both slots in the tabs at the top corners, using a level across the two tabs.
+1. Hold the case against the wall where the camera sees the whole TV, standing tall with the camera head on top and the WHO DEY letters the right way up. Mark the middle of both slots in the side tabs, using a level across the two tabs.
 2. Drill the two marks and put in the anchors, unless they hit a stud.
 3. Drive both screws until the tabs sit flat against the wall. The slots run up and down, so if the two screws aren't quite level, slide one side of the case up or down until it is, then tighten them.
 4. To aim the camera left or right, back one screw out a few turns, so that side of the case stands off the wall and the case turns toward the other side. To aim it up or down, tilt the camera head, then tighten the bolt until it holds the angle.

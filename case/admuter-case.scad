@@ -25,16 +25,17 @@ board_top = floor_t + standoff_h + pi_t;
 post_d = 7;
 post_out = 1.5;
 posts = [for (x = [-post_out, box_w + post_out], y = [-post_out, box_d + post_out]) [x, y]];
+post_web = 6;
 pilot_d = 2.5;
 pilot_depth = 12;
 lid_screw_d = 3.4;
 
-tab_t = 4;
+tab_t = 3.5;
 tab_w = 12;
 tab_hole_d = 4.5;
 tab_head_d = 8.8;
-tab_slot = [10, 20];
-tabs_y = [2, box_d - 2];
+tab_slot = [9, 19];
+tab_out = 7;
 
 cam_w = 25;
 cam_h = 24;
@@ -77,11 +78,28 @@ module tab() {
     sink = (tab_head_d - tab_hole_d) / 2;
     difference() {
         hull() {
-            translate([0, -tab_w / 2, 0]) cube([wall, tab_w, tab_t]);
-            translate([-tab_slot[1], 0, 0]) cylinder(d = tab_w, h = tab_t);
+            translate([tab_slot[0] - tab_w / 2, 0, 0]) cube([tab_slot[1] - tab_slot[0] + tab_w, wall, tab_t]);
+            for (x = tab_slot) translate([x, -tab_out, 0]) cylinder(d = tab_w, h = tab_t);
         }
-        hull() for (x = tab_slot) translate([-x, 0, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
-        hull() for (x = tab_slot) translate([-x, 0, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
+        hull() for (x = tab_slot) translate([x, -tab_out, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
+        hull() for (x = tab_slot) translate([x, -tab_out, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
+    }
+}
+
+module corner(p) {
+    sx = p[0] < 0 ? 1 : -1;
+    sy = p[1] < 0 ? 1 : -1;
+    translate(p) mirror([sx < 0 ? 1 : 0, 0, 0]) mirror([0, sy < 0 ? 1 : 0, 0]) children();
+}
+
+module post_webs(h) {
+    hull() {
+        cylinder(d = post_d, h = h);
+        translate([0, post_out, 0]) cube([post_out + post_web, wall, h]);
+    }
+    hull() {
+        cylinder(d = post_d, h = h);
+        translate([post_out, 0, 0]) cube([wall, post_out + post_web, h]);
     }
 }
 
@@ -89,13 +107,14 @@ module base() {
     difference() {
         union() {
             cube([box_w, box_d, base_h]);
-            for (p = posts) translate(p) cylinder(d = post_d, h = base_h);
-            for (y = tabs_y) translate([0, y, 0]) tab();
+            for (p = posts) corner(p) post_webs(base_h);
+            tab();
+            translate([0, box_d, 0]) mirror([0, 1, 0]) tab();
             translate([0, pod_y + ear_y, 0]) ear(true);
             translate([0, pod_y - ear_y, 0]) mirror([0, 1, 0]) ear(false);
         }
         translate([wall, wall, floor_t]) cube([box_w - 2 * wall, box_d - 2 * wall, base_h]);
-        translate([pi_x + 3, -1, board_top - 1]) cube([57, wall + 2, 8.5]);
+        translate([pi_x + 3, -post_d, board_top - 1]) cube([57, post_d + wall + 1, 8.5]);
         translate([box_w - wall - 1, wall, board_top - 1]) cube([wall + 2, box_d - 2 * wall, base_h]);
         translate([-1, pi_y + 20, floor_t]) cube([wall + 2, 16, standoff_h + 1]);
         translate([-1, pod_y - ribbon_slot[0] / 2, ribbon_slot[1]]) cube([wall + 2, ribbon_slot[0], ribbon_slot[2] - ribbon_slot[1]]);
@@ -122,7 +141,10 @@ module lid() {
     difference() {
         union() {
             cube([box_w, box_d, lid_t]);
-            for (p = posts) translate(p) cylinder(d = post_d, h = lid_t);
+            for (p = posts) corner(p) hull() {
+                cylinder(d = post_d, h = lid_t);
+                translate([post_out, post_out, 0]) cube([post_web, post_web, lid_t]);
+            }
         }
         for (p = posts) translate([p[0], p[1], -1]) cylinder(d = lid_screw_d, h = lid_t + 2);
         translate([fan_center[0], fan_center[1], -1]) {
