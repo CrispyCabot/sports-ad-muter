@@ -16,11 +16,12 @@ standoff_h = 3;
 
 box_w = pi_w + 2 * (gap + wall);
 box_d = pi_d + 2 * (gap + wall);
-box_h = 25;
+box_h = 26;
 base_h = box_h - lid_t;
 pi_x = wall + gap;
 pi_y = wall + gap;
 board_top = floor_t + standoff_h + pi_t;
+port_bottom = floor_t + 0.5;
 
 post_d = 7;
 post_out = 1.5;
@@ -114,8 +115,8 @@ module base() {
             translate([0, pod_y - ear_y, 0]) mirror([0, 1, 0]) ear(false);
         }
         translate([wall, wall, floor_t]) cube([box_w - 2 * wall, box_d - 2 * wall, base_h]);
-        translate([pi_x + 3, -post_d, board_top - 1]) cube([57, post_d + wall + 1, 8.5]);
-        translate([box_w - wall - 1, wall, board_top - 1]) cube([wall + 2, box_d - 2 * wall, base_h]);
+        translate([pi_x + 3, -post_d, port_bottom]) cube([57, post_d + wall + 1, board_top + 8.5 - port_bottom]);
+        translate([box_w - wall - 1, wall, port_bottom]) cube([wall + 2, box_d - 2 * wall, base_h]);
         translate([-1, pi_y + 20, floor_t]) cube([wall + 2, 16, standoff_h + 1]);
         translate([-1, pod_y - ribbon_slot[0] / 2, ribbon_slot[1]]) cube([wall + 2, ribbon_slot[0], ribbon_slot[2] - ribbon_slot[1]]);
         for (p = posts) translate([p[0], p[1], base_h - pilot_depth]) cylinder(d = pilot_d, h = pilot_depth + 1);
