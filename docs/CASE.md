@@ -1,8 +1,10 @@
 # 3D printed case
 
-A Bengals case for the Pi 4 that hangs on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base screws to the wall by two tabs on its top edge, and the lid screws onto the base at its four corners. The camera head sits on the lid beside the fan and looks out from the wall, the same way the fan faces, and tilts up and down on a bolt. Hung the right way up, the USB and Ethernet ports face right, the power, HDMI and audio ports face down, and the microSD card faces left.
+A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base stands tall, screws to the wall by two tabs at its top corners, and the lid screws onto the base at its four corners. The camera head sits above the top of the case between two arms, looks out from the wall the same way the fan faces, and tilts up and down on a bolt, from 50 degrees up to 50 degrees down. Hung the right way up, the USB and Ethernet ports face down, the power, HDMI and audio ports face left, and the microSD card faces up, under the camera head.
 
-![Case preview](../case/preview.png)
+![Case from the front, as it hangs](../case/preview.png)
+
+![Case from an angle](../case/preview-angle.png)
 
 ## What you need
 
@@ -15,7 +17,7 @@ A Bengals case for the Pi 4 that hangs on a wall: a black base and camera head, 
 
 ## Print
 
-Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up, the lid with the hinge ears up, and the camera head with its front face down.
+Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up (its hinge arms and wall tabs stand on the plate beside it), the lid flat with the letters up, and the camera head with its front face down.
 
 `admuter-case.3mf` opens in Bambu Studio (**File**, **Open Project**) with every piece on one plate, the lid and its letters already joined as one object. It is handy for looking the parts over, and it prints in one go with the AMS lite after setting each part's filament in the object list on the left (the letters black, the lid orange, the base and camera head black). Without the AMS lite, print the pieces one at a time:
 
@@ -23,25 +25,25 @@ Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. Th
 2. **Base, black.** Import `base.stl` and print it in black the same way.
 3. **Lid, orange with black letters.** Start a new project and import `lid.stl` and `lid-text.stl` together. When Bambu Studio asks whether to load them as a single object with multiple parts, choose **Yes**, so the letters stay in place on the lid. Then one of these:
    - **With the AMS lite** (the four-spool holder that sits beside the A1): load orange and black in it. In the object list on the left, set the lid part's filament to orange and the `lid-text` part's to black, then print.
-   - **Without the AMS lite**: load orange. Press **Slice**, then in the preview drag the layer slider on the right to 2.2 mm, the first layer of the letters. Right-click the slider's **+** and choose **Add color change**. Print; when the printer stops at that layer, follow its screen to swap in black. Everything above that layer comes out black, which is the letters and the hinge ears.
+   - **Without the AMS lite**: load orange. Press **Slice**, then in the preview drag the layer slider on the right to 2.2 mm, the first layer of the letters. Right-click the slider's **+** and choose **Add color change**. Print; when the printer stops at that layer, follow its screen to swap in black. Everything above that layer is the letters.
 
 ## Put it together
 
 1. Push the camera board onto the four pegs inside the camera head, lens through the square window and ribbon connector toward the side with the notch. If it's loose, a dot of hot glue on one peg holds it.
 2. Screw the fan to the underside of the lid, label facing the Pi, so it blows down onto the Pi.
 3. Press the Pi onto the four pegs in the base, ports lined up with the openings. Push the fan wires onto pins 4 and 6, as in step 2 of the setup guide.
-4. Plug the camera ribbon into the Pi (step 2 of the setup guide) and feed its other end up through the slot under the lid's hinge ears.
+4. Plug the camera ribbon into the Pi (step 2 of the setup guide) and feed its other end out through the slot in the top end of the base, between the two hinge arms.
 5. Set the lid on the base and screw it down with the four M3 x 10 mm screws at the corners.
-6. Plug the ribbon into the camera, then put the camera head between the ears with the notch at the bottom, next to the slot. Push the bolt through the ears and the head, and thread the nut into the hex pocket on the right ear.
+6. Plug the ribbon into the camera, then put the camera head between the arms with its notch toward the case, next to the slot. Push the bolt through the arms and the head, and thread the nut into the hex pocket on the right arm.
 
 ## Hang it
 
-1. Hold the case against the wall where the camera sees the whole TV, with the WHO DEY letters the right way up. Mark the middle of both slots in the top tabs, using a level along the top edge.
+1. Hold the case against the wall where the camera sees the whole TV, standing tall with the camera head on top and the WHO DEY letters the right way up. Mark the middle of both slots in the tabs at the top corners, using a level across the two tabs.
 2. Drill the two marks and put in the anchors, unless they hit a stud.
 3. Drive both screws until the tabs sit flat against the wall. The slots are long side to side, so the case can slide a little left or right to level it before you tighten them.
 4. To aim the camera left or right, back one screw out a few turns, so that side of the case stands off the wall and the case turns toward the other side. To aim it up or down, tilt the camera head, then tighten the bolt until it holds the angle.
 
-Cables hang straight down from the power and audio ports on the bottom edge.
+USB cables hang straight down from the bottom, and the power and audio cables leave from the left side. To reach the microSD card, tilt the camera head up.
 
 ## Change the design
 

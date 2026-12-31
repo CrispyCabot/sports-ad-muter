@@ -31,11 +31,11 @@ lid_screw_d = 3.4;
 
 tab_t = 4;
 tab_w = 12;
-tab_reach = 14;
+tab_reach = 10;
 tab_hole_d = 4.5;
 tab_head_d = 8.8;
 tab_slot = 10;
-tabs_x = [14, box_w - 14];
+tabs_y = [-1, box_d + 1];
 
 cam_w = 25;
 cam_h = 24;
@@ -58,33 +58,32 @@ bore_z = -1;
 
 ear_t = 4;
 ear_gap = 0.3;
-ear_x = pod_w / 2 + ear_gap;
-axis_h = 18;
+ear_y = pod_w / 2 + ear_gap;
+axis = [-18, 16];
 bolt_d = 3.4;
 nut_r = 3.25;
 nut_depth = 2.5;
-pod_center = [67, 44];
-slot_y = pod_center[1] - 11;
+pod_y = box_d / 2;
+ribbon_slot = [20, 9, 20];
 fan_center = [pi_x + 29, pi_y + 32.5];
 fan_hole_spacing = 24;
 label = "WHO DEY";
-label_size = 9;
+label_size = 7;
 label_t = 1;
-label_center = [box_w / 2, 11];
+label_center = [65, box_d / 2];
 orange = "#FB4F14";
 black = "#1A1A1A";
 
 module tab() {
-    hole_y = tab_reach - tab_w / 2;
     sink = (tab_head_d - tab_hole_d) / 2;
     ends = [-tab_slot / 2, tab_slot / 2];
     difference() {
         hull() {
-            translate([-(tab_w + tab_slot) / 2, -wall, 0]) cube([tab_w + tab_slot, wall, tab_t]);
-            for (x = ends) translate([x, hole_y, 0]) cylinder(d = tab_w, h = tab_t);
+            translate([0, -(tab_w + tab_slot) / 2, 0]) cube([wall, tab_w + tab_slot, tab_t]);
+            for (y = ends) translate([-tab_reach, y, 0]) cylinder(d = tab_w, h = tab_t);
         }
-        hull() for (x = ends) translate([x, hole_y, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
-        hull() for (x = ends) translate([x, hole_y, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
+        hull() for (y = ends) translate([-tab_reach, y, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
+        hull() for (y = ends) translate([-tab_reach, y, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
     }
 }
 
@@ -93,12 +92,15 @@ module base() {
         union() {
             cube([box_w, box_d, base_h]);
             for (p = posts) translate(p) cylinder(d = post_d, h = base_h);
-            for (x = tabs_x) translate([x, box_d, 0]) tab();
+            for (y = tabs_y) translate([0, y, 0]) tab();
+            translate([0, pod_y + ear_y, 0]) ear(true);
+            translate([0, pod_y - ear_y, 0]) mirror([0, 1, 0]) ear(false);
         }
         translate([wall, wall, floor_t]) cube([box_w - 2 * wall, box_d - 2 * wall, base_h]);
         translate([pi_x + 3, -1, board_top - 1]) cube([57, wall + 2, 8.5]);
         translate([box_w - wall - 1, wall, board_top - 1]) cube([wall + 2, box_d - 2 * wall, base_h]);
         translate([-1, pi_y + 20, floor_t]) cube([wall + 2, 16, standoff_h + 1]);
+        translate([-1, pod_y - ribbon_slot[0] / 2, ribbon_slot[1]]) cube([wall + 2, ribbon_slot[0], ribbon_slot[2] - ribbon_slot[1]]);
         for (p = posts) translate([p[0], p[1], base_h - pilot_depth]) cylinder(d = pilot_d, h = pilot_depth + 1);
     }
     for (h = pi_holes) translate([pi_x + h[0], pi_y + h[1], floor_t]) {
@@ -109,12 +111,12 @@ module base() {
 
 module ear(nut) {
     difference() {
-        hull() {
-            translate([0, -8, 0]) cube([ear_t, 16, 1]);
-            translate([0, 0, axis_h]) rotate([0, 90, 0]) cylinder(r = 6, h = ear_t);
+        rotate([-90, 0, 0]) linear_extrude(ear_t) hull() {
+            translate([0, -axis[1] - 6]) square([wall, axis[1] + 6]);
+            translate([axis[0], -axis[1]]) circle(r = 6);
         }
-        translate([-1, 0, axis_h]) rotate([0, 90, 0]) cylinder(d = bolt_d, h = ear_t + 2);
-        if (nut) translate([ear_t - nut_depth, 0, axis_h]) rotate([0, 90, 0]) cylinder(r = nut_r, h = nut_depth + 1, $fn = 6);
+        translate([axis[0], -1, axis[1]]) rotate([-90, 0, 0]) cylinder(d = bolt_d, h = ear_t + 2);
+        if (nut) translate([axis[0], ear_t - nut_depth, axis[1]]) rotate([-90, 0, 0]) rotate(30) cylinder(r = nut_r, h = nut_depth + 1, $fn = 6);
     }
 }
 
@@ -125,7 +127,6 @@ module lid() {
             for (p = posts) translate(p) cylinder(d = post_d, h = lid_t);
         }
         for (p = posts) translate([p[0], p[1], -1]) cylinder(d = lid_screw_d, h = lid_t + 2);
-        translate([pod_center[0] - 11, slot_y - 4, -1]) cube([22, 8, lid_t + 2]);
         translate([fan_center[0], fan_center[1], -1]) {
             difference() {
                 cylinder(d = 28, h = lid_t + 2);
@@ -134,18 +135,14 @@ module lid() {
             for (x = [-1, 1], y = [-1, 1]) translate([x, y, 0] * fan_hole_spacing / 2) cylinder(d = 3.2, h = lid_t + 2);
         }
     }
-    translate([pod_center[0], pod_center[1], lid_t]) {
-        translate([ear_x, 0, 0]) ear(true);
-        mirror([1, 0, 0]) translate([ear_x, 0, 0]) ear(false);
-    }
 }
 
 module lid_text() {
-    translate([label_center[0], label_center[1], lid_t])
+    translate([label_center[0], label_center[1], lid_t]) rotate(90)
         linear_extrude(label_t) text(label, size = label_size, font = "DejaVu Sans:style=Bold", halign = "center", valign = "center");
 }
 
-// The camera looks out of the front (+z) with its ribbon edge down (-y); turn_right swings it toward -x, which is right when looking out from the wall.
+// The camera looks out of the front (+z) with its ribbon edge toward -y; turn_right swings it toward -x, which is right when looking out from the wall.
 module pod() {
     hole_y = [for (t = cam_holes_from_top) cam_h / 2 - t];
     hole_x = cam_w / 2 - cam_hole_inset;
@@ -171,11 +168,11 @@ module assembly() {
         color(orange) lid();
         color(black) lid_text();
     }
-    color(black) translate([pod_center[0], pod_center[1], box_h + axis_h]) rotate([tilt, 0, 0]) translate([0, 0, -bore_z]) pod();
+    color(black) translate([axis[0], pod_y, axis[1]]) rotate([0, tilt, 0]) rotate(90) translate([0, 0, -bore_z]) pod();
 }
 
 if (part == "base") base();
 if (part == "lid") lid();
 if (part == "lid_text") lid_text();
 if (part == "pod") translate([0, 0, pod_d / 2]) rotate([180, 0, 0]) pod();
-if (part == "assembly") rotate([90, 0, 0]) assembly();
+if (part == "assembly") multmatrix([[0, 1, 0, 0], [0, 0, -1, 0], [-1, 0, 0, 0]]) assembly();

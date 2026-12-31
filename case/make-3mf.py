@@ -7,9 +7,9 @@ CASE = Path(__file__).parent
 BED_CENTER = (128, 128)
 COLORS = {"orange": "#FB4F14FF", "black": "#1A1A1AFF"}
 OBJECTS = [
-    ("base", [("base", "black")], (-50, -45)),
-    ("lid", [("lid", "orange"), ("lid-text", "black")], (-50, 40)),
-    ("pod", [("pod", "black")], (75, -40)),
+    ("base", [("base", "black")], (-28, -58)),
+    ("lid", [("lid", "orange"), ("lid-text", "black")], (-28, 32)),
+    ("pod", [("pod", "black")], (97, -48)),
 ]
 
 
