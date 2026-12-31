@@ -31,11 +31,10 @@ lid_screw_d = 3.4;
 
 tab_t = 4;
 tab_w = 12;
-tab_reach = 10;
 tab_hole_d = 4.5;
 tab_head_d = 8.8;
-tab_slot = 10;
-tabs_y = [-1, box_d + 1];
+tab_slot = [10, 20];
+tabs_y = [2, box_d - 2];
 
 cam_w = 25;
 cam_h = 24;
@@ -76,14 +75,13 @@ black = "#1A1A1A";
 
 module tab() {
     sink = (tab_head_d - tab_hole_d) / 2;
-    ends = [-tab_slot / 2, tab_slot / 2];
     difference() {
         hull() {
-            translate([0, -(tab_w + tab_slot) / 2, 0]) cube([wall, tab_w + tab_slot, tab_t]);
-            for (y = ends) translate([-tab_reach, y, 0]) cylinder(d = tab_w, h = tab_t);
+            translate([0, -tab_w / 2, 0]) cube([wall, tab_w, tab_t]);
+            translate([-tab_slot[1], 0, 0]) cylinder(d = tab_w, h = tab_t);
         }
-        hull() for (y = ends) translate([-tab_reach, y, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
-        hull() for (y = ends) translate([-tab_reach, y, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
+        hull() for (x = tab_slot) translate([-x, 0, -1]) cylinder(d = tab_hole_d, h = tab_t + 2);
+        hull() for (x = tab_slot) translate([-x, 0, tab_t - sink]) cylinder(d1 = tab_hole_d, d2 = tab_head_d, h = sink + 0.01);
     }
 }
 

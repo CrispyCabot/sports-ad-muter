@@ -40,7 +40,7 @@ Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. Th
 
 1. Hold the case against the wall where the camera sees the whole TV, standing tall with the camera head on top and the WHO DEY letters the right way up. Mark the middle of both slots in the tabs at the top corners, using a level across the two tabs.
 2. Drill the two marks and put in the anchors, unless they hit a stud.
-3. Drive both screws until the tabs sit flat against the wall. The slots are long side to side, so the case can slide a little left or right to level it before you tighten them.
+3. Drive both screws until the tabs sit flat against the wall. The slots run up and down, so if the two screws aren't quite level, slide one side of the case up or down until it is, then tighten them.
 4. To aim the camera left or right, back one screw out a few turns, so that side of the case stands off the wall and the case turns toward the other side. To aim it up or down, tilt the camera head, then tighten the bolt until it holds the angle.
 
 USB cables hang straight down from the bottom, and the power and audio cables leave from the left side. To reach the microSD card, tilt the camera head up.
