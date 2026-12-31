@@ -30,6 +30,8 @@ The parts come in the right way up: the base open side up (its hinge arms and wa
 
 `admuter-case.3mf` opens in Bambu Studio (**File**, **Open Project**) with every piece on one plate, the lid and its letters already joined as one object. It is handy for looking the parts over, and it prints in one go with the AMS lite after setting each part's filament in the object list on the left (the letters black, the lid orange, the base and camera head black). Without the AMS lite, print the pieces one at a time:
 
+`fan-test.stl` is a small square with the four fan pegs on it. Print it first to check that the fan presses on firmly before printing the lid.
+
 1. **Camera head, black.** Open Bambu Studio, **File**, **Import**, pick `pod.stl`, set its filament to black and print it. It's small, and it shows whether the camera fits before you print the rest.
 2. **Base, black.** Import `base.stl` and print it in black the same way.
 3. **Lid, orange with black letters.** Start a new project and import `lid.stl` and `lid-text.stl` together. When Bambu Studio asks whether to load them as a single object with multiple parts, choose **Yes**, so the letters stay in place on the lid. Then one of these:
@@ -39,10 +41,10 @@ The parts come in the right way up: the base open side up (its hinge arms and wa
 ## Put it together
 
 1. Push the camera board onto the four pegs inside the camera head, lens through the square window and ribbon connector toward the side with the notch. If it's loose, a dot of hot glue on one peg holds it.
-2. Press the fan onto the four pegs on the front of the lid, label side down against the lid so it blows in onto the Pi, with its wires on the side of the small slot at the edge of the round opening. The pegs taper, so push until the fan sits flat and they grip its corner holes. Feed the wires through the slot.
-3. Press the Pi onto the four pegs in the base, ports lined up with the openings. Push the fan wires onto pins 4 and 6, as in step 2 of the setup guide.
+2. Press the Pi onto the four pegs in the base, ports lined up with the openings. Push the fan wires onto pins 4 and 6, as in step 2 of the setup guide.
+3. Press the fan onto the four pegs on the front of the lid, label side down against the lid so it blows in onto the Pi, turned so its wires leave from the corner nearest the rectangular slot by the lid's edge. Push until the fan sits flat on the lid.
 4. Plug the camera ribbon into the Pi (step 2 of the setup guide) and feed its other end out through the slot in the top end of the base, between the two hinge arms.
-5. Set the lid on the base with its corner holes over the four pins on the corner posts, and press it straight down until the five clips on the sides click over its edge. To take it off again, pull the clips outward one at a time with a fingernail or a small flat screwdriver and lift the lid.
+5. Set the lid on the base with its corner holes over the four pins on the corner posts and the fan plugs standing up through the rectangular slot, and press it straight down until the five clips on the sides click over its edge. To take it off again, pull the clips outward one at a time with a fingernail or a small flat screwdriver and lift the lid.
 6. Plug the ribbon into the camera, then put the camera head between the arms with its notch toward the case, next to the slot. Push the bolt through the arms and the head, and thread the nut into the hex pocket on the right arm.
 
 ## Hang it
@@ -63,5 +65,6 @@ openscad --% -D part=\"base\" -o base.stl admuter-case.scad
 openscad --% -D part=\"lid\" -o lid.stl admuter-case.scad
 openscad --% -D part=\"lid_text\" -o lid-text.stl admuter-case.scad
 openscad --% -D part=\"pod\" -o pod.stl admuter-case.scad
+openscad --% -D part=\"fan_test\" -o fan-test.stl admuter-case.scad
 python make-3mf.py admuter-case.3mf
 ```

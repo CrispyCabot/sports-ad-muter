@@ -1,4 +1,4 @@
-part = "assembly"; // assembly, base, lid, lid_text, pod
+part = "assembly"; // assembly, base, lid, lid_text, pod, fan_test
 tilt = 15;
 turn_right = 0;
 
@@ -48,7 +48,7 @@ cam_w = 25;
 cam_h = 24;
 cam_holes_from_top = [2, 14.5];
 cam_hole_inset = 2;
-lens_from_top = 9.5;
+lens_from_top = 12;
 window = 15;
 
 pod_wall = 1.8;
@@ -75,8 +75,9 @@ ribbon_slot = [20, 9, 20];
 fan_center = [pi_x + 29, pi_y + 32.5];
 fan_hole_spacing = 24;
 fan_w = 30;
-fan_peg = [3.4, 2.2, 5];
-wire_slot = 4;
+fan_peg = [3.25, 5, 0.8];
+gpio_pin2 = [pi_x + 32.5 - 9.5 * 2.54, pi_y + 52.5 + 1.27];
+gpio_slot = [4, 4.2];
 label = "WHO DEY";
 label_size = 7;
 label_t = 1;
@@ -174,11 +175,22 @@ module lid() {
                 cylinder(d = 28, h = lid_t + 2);
                 for (a = [0, 90]) rotate(a) cube([30, 2, lid_t * 3], center = true);
             }
-            translate([3, 12, 0]) cube([wire_slot, fan_w / 2 - 10, lid_t + 2]);
         }
+        translate([gpio_pin2[0] - 1.9, gpio_pin2[1] - gpio_slot[1] / 2, -1]) cube([(gpio_slot[0] - 1) * 2.54 + 3.8, gpio_slot[1], lid_t + 2]);
     }
-    for (x = [-1, 1], y = [-1, 1]) translate([fan_center[0], fan_center[1], lid_t] + [x, y, 0] * fan_hole_spacing / 2)
-        cylinder(d1 = fan_peg[0], d2 = fan_peg[1], h = fan_peg[2]);
+    translate([fan_center[0], fan_center[1], lid_t]) fan_pegs();
+}
+
+module fan_pegs() {
+    for (x = [-1, 1], y = [-1, 1]) translate([x, y, 0] * fan_hole_spacing / 2) {
+        cylinder(d = fan_peg[0], h = fan_peg[1] - fan_peg[2]);
+        translate([0, 0, fan_peg[1] - fan_peg[2]]) cylinder(d1 = fan_peg[0], d2 = fan_peg[0] - 2 * fan_peg[2], h = fan_peg[2]);
+    }
+}
+
+module fan_test() {
+    translate([0, 0, lid_t / 2]) cube([fan_w + 4, fan_w + 4, lid_t], center = true);
+    translate([0, 0, lid_t]) fan_pegs();
 }
 
 module lid_text() {
@@ -218,5 +230,6 @@ module assembly() {
 if (part == "base") base();
 if (part == "lid") lid();
 if (part == "lid_text") lid_text();
+if (part == "fan_test") fan_test();
 if (part == "pod") translate([0, 0, pod_d / 2]) rotate([180, 0, 0]) pod();
 if (part == "assembly") multmatrix([[0, 1, 0, 0], [0, 0, -1, 0], [-1, 0, 0, 0]]) assembly();
