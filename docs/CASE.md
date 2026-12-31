@@ -16,7 +16,17 @@ A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camer
 
 ## Print
 
-Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. The parts come in the right way up: the base open side up (its hinge arms and wall tabs sit on the plate beside it), the lid flat with the letters up, and the camera head with its front face down.
+Use PLA and the 0.20 mm Standard profile, with these changes:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Build plate | the plate on the printer | first layer adhesion |
+| Wall loops | 3 | the clips, wall tabs and camera arms flex and carry the case |
+| Sparse infill | 20%, gyroid | strength in every direction |
+| Supports | off | every overhang and bridge prints without them |
+| Scale | 100% | the pins, clips and fan pegs are sized to grip |
+
+The parts come in the right way up: the base open side up (its hinge arms and wall tabs sit on the plate beside it), the lid flat with the letters up, and the camera head with its front face down.
 
 `admuter-case.3mf` opens in Bambu Studio (**File**, **Open Project**) with every piece on one plate, the lid and its letters already joined as one object. It is handy for looking the parts over, and it prints in one go with the AMS lite after setting each part's filament in the object list on the left (the letters black, the lid orange, the base and camera head black). Without the AMS lite, print the pieces one at a time:
 
