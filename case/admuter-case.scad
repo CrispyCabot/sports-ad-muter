@@ -68,6 +68,9 @@ pod_y = box_d / 2;
 ribbon_slot = [20, 9, 20];
 fan_center = [pi_x + 29, pi_y + 32.5];
 fan_hole_spacing = 24;
+fan_w = 30;
+fan_peg = [3.4, 2.2, 5];
+wire_slot = 4;
 label = "WHO DEY";
 label_size = 7;
 label_t = 1;
@@ -153,9 +156,11 @@ module lid() {
                 cylinder(d = 28, h = lid_t + 2);
                 for (a = [0, 90]) rotate(a) cube([30, 2, lid_t * 3], center = true);
             }
-            for (x = [-1, 1], y = [-1, 1]) translate([x, y, 0] * fan_hole_spacing / 2) cylinder(d = 3.2, h = lid_t + 2);
+            translate([3, 12, 0]) cube([wire_slot, fan_w / 2 - 10, lid_t + 2]);
         }
     }
+    for (x = [-1, 1], y = [-1, 1]) translate([fan_center[0], fan_center[1], lid_t] + [x, y, 0] * fan_hole_spacing / 2)
+        cylinder(d1 = fan_peg[0], d2 = fan_peg[1], h = fan_peg[2]);
 }
 
 module lid_text() {

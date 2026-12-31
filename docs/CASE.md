@@ -13,7 +13,7 @@ A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camer
 - One M3 x 40 mm bolt and one M3 nut, for the tilt hinge
 - Four M3 x 10 mm screws, for the lid. Plain machine screws work: they cut their own thread in the plastic.
 - Two flat head (countersunk) wood screws, #6 or #8, about 1 inch long, for the wall, with drywall anchors unless they go into a stud
-- The fan and its four screws from the CanaKit case
+- The fan from the CanaKit case (no screws: it presses onto four pegs)
 
 ## Print
 
@@ -25,12 +25,12 @@ Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. Th
 2. **Base, black.** Import `base.stl` and print it in black the same way.
 3. **Lid, orange with black letters.** Start a new project and import `lid.stl` and `lid-text.stl` together. When Bambu Studio asks whether to load them as a single object with multiple parts, choose **Yes**, so the letters stay in place on the lid. Then one of these:
    - **With the AMS lite** (the four-spool holder that sits beside the A1): load orange and black in it. In the object list on the left, set the lid part's filament to orange and the `lid-text` part's to black, then print.
-   - **Without the AMS lite**: load orange. Press **Slice**, then in the preview drag the layer slider on the right to 2.2 mm, the first layer of the letters. Right-click the slider's **+** and choose **Add color change**. Print; when the printer stops at that layer, follow its screen to swap in black. Everything above that layer is the letters.
+   - **Without the AMS lite**: load orange. Press **Slice**, then in the preview drag the layer slider on the right to 2.2 mm, the first layer of the letters. Right-click the slider's **+** and choose **Add color change**. Print; when the printer stops at that layer, follow its screen to swap in black. Everything above that layer is the letters and the four fan pegs.
 
 ## Put it together
 
 1. Push the camera board onto the four pegs inside the camera head, lens through the square window and ribbon connector toward the side with the notch. If it's loose, a dot of hot glue on one peg holds it.
-2. Screw the fan to the underside of the lid, label facing the Pi, so it blows down onto the Pi.
+2. Press the fan onto the four pegs on the front of the lid, label side down against the lid so it blows in onto the Pi, with its wires on the side of the small slot at the edge of the round opening. The pegs taper, so push until the fan sits flat and they grip its corner holes. Feed the wires through the slot.
 3. Press the Pi onto the four pegs in the base, ports lined up with the openings. Push the fan wires onto pins 4 and 6, as in step 2 of the setup guide.
 4. Plug the camera ribbon into the Pi (step 2 of the setup guide) and feed its other end out through the slot in the top end of the base, between the two hinge arms.
 5. Set the lid on the base and screw it down with the four M3 x 10 mm screws at the corners.
