@@ -1,6 +1,6 @@
 # 3D printed case
 
-A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base stands tall, screws to the wall by two tabs on its sides near the top, and the lid screws onto the base at its four corners. The camera head sits above the top of the case between two arms, looks out from the wall the same way the fan faces, and tilts up and down on a bolt, from 50 degrees up to 50 degrees down. Hung the right way up, the USB and Ethernet ports face down, the power, HDMI and audio ports face left, and the microSD card faces up, under the camera head.
+A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camera head, and an orange lid with WHO DEY on it in black. The base stands tall, screws to the wall by two tabs on its sides near the top, and the lid snaps onto the base with five clips, no screws. The camera head sits above the top of the case between two arms, looks out from the wall the same way the fan faces, and tilts up and down on a bolt, from 50 degrees up to 50 degrees down. Hung the right way up, the USB and Ethernet ports face down, the power, HDMI and audio ports face left, and the microSD card faces up, under the camera head.
 
 ![Case from the front, as it hangs](../case/preview.png)
 
@@ -11,7 +11,6 @@ A Bengals case for the Pi 4 that hangs upright on a wall: a black base and camer
 - The four files in `case/`: `base.stl`, `lid.stl`, `lid-text.stl` (the WHO DEY letters) and `pod.stl`, or `admuter-case.3mf`, which holds all of them laid out on one plate
 - Black PLA and orange PLA
 - One M3 x 40 mm bolt and one M3 nut, for the tilt hinge
-- Four M3 x 10 mm screws, for the lid. Plain machine screws work: they cut their own thread in the plastic.
 - Two flat head (countersunk) wood screws, #6 or #8, about 1 inch long, for the wall, with drywall anchors unless they go into a stud
 - The fan from the CanaKit case (no screws: it presses onto four pegs)
 
@@ -33,7 +32,7 @@ Use PLA, the 0.20 mm standard profile and 15% infill. No supports are needed. Th
 2. Press the fan onto the four pegs on the front of the lid, label side down against the lid so it blows in onto the Pi, with its wires on the side of the small slot at the edge of the round opening. The pegs taper, so push until the fan sits flat and they grip its corner holes. Feed the wires through the slot.
 3. Press the Pi onto the four pegs in the base, ports lined up with the openings. Push the fan wires onto pins 4 and 6, as in step 2 of the setup guide.
 4. Plug the camera ribbon into the Pi (step 2 of the setup guide) and feed its other end out through the slot in the top end of the base, between the two hinge arms.
-5. Set the lid on the base and screw it down with the four M3 x 10 mm screws at the corners.
+5. Set the lid on the base with its corner holes over the four pins on the corner posts, and press it straight down until the five clips on the sides click over its edge. To take it off again, pull the clips outward one at a time with a fingernail or a small flat screwdriver and lift the lid.
 6. Plug the ribbon into the camera, then put the camera head between the arms with its notch toward the case, next to the slot. Push the bolt through the arms and the head, and thread the nut into the hex pocket on the right arm.
 
 ## Hang it

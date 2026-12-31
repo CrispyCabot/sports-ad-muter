@@ -27,9 +27,15 @@ post_d = 7;
 post_out = 1.5;
 posts = [for (x = [-post_out, box_w + post_out], y = [-post_out, box_d + post_out]) [x, y]];
 post_web = 6;
-pilot_d = 2.5;
-pilot_depth = 12;
-lid_screw_d = 3.4;
+pin_d = 3;
+pin_hole_d = 3.3;
+clip_w = 8;
+clip_t = 1.5;
+clip_gap = 0.6;
+clip_root = 6;
+clip_hook = 1;
+clips_front = [67, 77];
+clips_back = [16, 46, 77];
 
 tab_t = 3.5;
 tab_w = 12;
@@ -107,6 +113,16 @@ module post_webs(h) {
     }
 }
 
+module clip() {
+    out = -(clip_gap + clip_t);
+    inner = -clip_gap;
+    catch = box_h + 0.15;
+    rotate([90, 0, 90]) linear_extrude(clip_w) polygon([
+        [out, 0], [0, 0], [0, clip_root], [inner, clip_root], [inner, catch],
+        [clip_hook, catch], [clip_hook, catch + 0.4], [inner, catch + 0.4 + clip_hook - inner], [out, catch + 0.4 + clip_hook - inner]
+    ]);
+}
+
 module base() {
     difference() {
         union() {
@@ -116,14 +132,16 @@ module base() {
             translate([0, box_d, 0]) mirror([0, 1, 0]) tab();
             translate([0, pod_y + ear_y, 0]) ear(true);
             translate([0, pod_y - ear_y, 0]) mirror([0, 1, 0]) ear(false);
+            for (x = clips_front) translate([x - clip_w / 2, 0, 0]) clip();
+            for (x = clips_back) translate([x - clip_w / 2, box_d, 0]) mirror([0, 1, 0]) clip();
         }
         translate([wall, wall, floor_t]) cube([box_w - 2 * wall, box_d - 2 * wall, base_h]);
         translate([pi_x + 3, -post_d, port_bottom]) cube([57, post_d + wall + 1, board_top + 8.5 - port_bottom]);
         translate([box_w - wall - 1, wall, port_bottom]) cube([wall + 2, box_d - 2 * wall, base_h]);
         translate([-1, pi_y + 20, floor_t]) cube([wall + 2, 16, standoff_h + 1]);
         translate([-1, pod_y - ribbon_slot[0] / 2, ribbon_slot[1]]) cube([wall + 2, ribbon_slot[0], ribbon_slot[2] - ribbon_slot[1]]);
-        for (p = posts) translate([p[0], p[1], base_h - pilot_depth]) cylinder(d = pilot_d, h = pilot_depth + 1);
     }
+    for (p = posts) translate([p[0], p[1], base_h]) cylinder(d = pin_d, h = lid_t - 0.2);
     for (h = pi_holes) translate([pi_x + h[0], pi_y + h[1], floor_t]) {
         cylinder(d = 6, h = standoff_h);
         cylinder(d = 2.4, h = standoff_h + pi_t + 1.5);
@@ -150,7 +168,7 @@ module lid() {
                 translate([post_out, post_out, 0]) cube([post_web, post_web, lid_t]);
             }
         }
-        for (p = posts) translate([p[0], p[1], -1]) cylinder(d = lid_screw_d, h = lid_t + 2);
+        for (p = posts) translate([p[0], p[1], -1]) cylinder(d = pin_hole_d, h = lid_t + 2);
         translate([fan_center[0], fan_center[1], -1]) {
             difference() {
                 cylinder(d = 28, h = lid_t + 2);
