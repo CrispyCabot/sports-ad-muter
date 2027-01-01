@@ -48,8 +48,7 @@ cam_w = 25;
 cam_h = 24;
 cam_holes_from_top = [2, 14.5];
 cam_hole_inset = 2;
-lens_from_top = 12;
-window = 15;
+window = [15, cam_h - 3];
 
 pod_wall = 1.8;
 cavity_w = cam_w + 0.6;
@@ -202,12 +201,11 @@ module lid_text() {
 module pod() {
     hole_y = [for (t = cam_holes_from_top) cam_h / 2 - t];
     hole_x = cam_w / 2 - cam_hole_inset;
-    lens_y = cam_h / 2 - lens_from_top;
     difference() {
         translate([-pod_w / 2, -pod_h / 2, -pod_d / 2]) cube([pod_w, pod_h, pod_d]);
         rotate([0, -turn_right, 0]) {
             translate([-cavity_w / 2, -cavity_h / 2, -pod_d]) cube([cavity_w, cavity_h, pod_d + seat]);
-            translate([-window / 2, lens_y - window / 2, seat - 1]) cube([window, window, pod_d]);
+            translate([-window[0] / 2, -window[1] / 2, seat - 1]) cube([window[0], window[1], pod_d]);
             translate([-ribbon_w / 2, -pod_h, -pod_d]) cube([ribbon_w, pod_h - cavity_h / 2 + 0.01, pod_d + seat - 2]);
         }
         translate([0, 0, bore_z]) rotate([0, 90, 0]) cylinder(d = bolt_d, h = pod_w + 2, center = true);
