@@ -18,6 +18,7 @@ The steps, in order:
 12. [Run it for real and start on boot](#12-run-it-for-real-and-start-on-boot)
 13. [Move it to its new home](#13-move-it-to-its-new-home)
 14. [Troubleshooting](#14-troubleshooting)
+15. [Starting over on a new memory card](#15-starting-over-on-a-new-memory-card)
 
 ---
 
@@ -494,3 +495,47 @@ Follow [MOVING.md](MOVING.md). It covers what to do before you leave (adding the
 | TV mute ends up backwards | Use volume mode (step 11), or Google TV over Wi-Fi, which checks whether the TV is muted. |
 | No music | Check that **Music** on the phone page lists songs and plays when you tap play. If it says playing but nothing comes out, check `wpctl status` from step 10. |
 | `admuter: command not found` | Run `cd ~/sports-ad-muter && git pull && ./scripts/install-pi.sh` again. |
+
+## 15. Starting over on a new memory card
+
+When the microSD card breaks or gets wiped, everything on it is gone, but most of it comes back from GitHub and AWS. Use a high-endurance card (made for dash cams and security cameras, like SanDisk High Endurance or Samsung PRO Endurance), because the Pi writes to it all game. 64 GB leaves room for a few games if uploads fall behind; a full game is about 7 GB and recording needs 4 GB free to start.
+
+### What comes back and what doesn't
+
+| Comes back by itself | Lost with the card, set up again below |
+|---|---|
+| The program, from GitHub | Settings in `config.toml` (muting backend, sound output, volume and any others changed with `admuter config set`) |
+| Score bugs and corner logos in the repo's `data/scorebugs`, which the installer copies in | Score bugs and logos learned since the last recording upload |
+| Score bugs and logos the Pi uploaded with its recordings, once `pull-recordings.ps1` has run and `data/` is pushed | Phone page choices: sport, sensitivity, hand-set TV corners, camera upside down |
+| Recordings already uploaded to AWS | Recordings not yet uploaded |
+| Songs in the private songs repo, once the new deploy key is added | Songs added from a phone or a YouTube link, and the song order |
+| | The BroadLink's learned buttons (`ir_codes.json`), the Google TV pairing, the upload key, the songs deploy key, Bluetooth pairing, the Spotify sign-in, Raspberry Pi Connect, and Wi-Fi networks added after the first setup (another house, a phone hotspot) |
+
+### Steps
+
+1. **On the PC, in PowerShell,** from the repo folder, bring the uploaded score bugs into the repo so the new card starts with them, then commit and push `data/` ([Backups in CLAUDE.md](../CLAUDE.md#backups)):
+
+   ```
+   powershell -ExecutionPolicy Bypass -File .\scripts\pull-recordings.ps1
+   ```
+
+2. **Write the new card** as in [step 3](#3-put-raspberry-pi-os-on-the-memory-card), with the same hostname and username as before, so the saved address on the PC still works. Pick a new password if the old one was ever written anywhere public.
+3. **Forget the old card's key on the PC, in PowerShell.** The new card has a new SSH host key, and `ssh` refuses to connect with `REMOTE HOST IDENTIFICATION HAS CHANGED` until the old one is removed:
+
+   ```
+   ssh-keygen -R ($env:ADMUTER_PI -replace '^.*@', '')
+   ```
+
+4. **First start**, as in [step 4](#4-first-start-and-connecting-from-your-pc), skipping item 5 (the address is still saved). In item 8, skip `ssh-keygen` and run only the `Get-Content` line, since the PC's key still exists.
+5. **Check the camera and install**, as in [steps 5 and 6](#5-check-the-camera).
+6. **Give it a new upload key, on the PC, in PowerShell.** The old key was on the broken card, so delete it first (the Pi's user can hold only 2 keys). List the keys, then delete the old one by the id the list shows:
+
+   ```
+   aws iam list-access-keys --user-name sports-ad-muter-pi
+   aws iam delete-access-key --user-name sports-ad-muter-pi --access-key-id (Read-Host "Old key id")
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup-pi-upload.ps1
+   ```
+
+7. **Set it up again**: aim and check the TV corners ([step 7](#7-aim-the-camera-at-the-tv)), sport and sensitivity ([step 8](#8-choose-the-sport)), the speaker, songs deploy key and Spotify ([step 10](#10-add-music)), muting by re-learning the BroadLink's mute button or pairing the Google TV again ([step 11](#11-set-up-muting-ir-blaster-first-google-tv-wi-fi-if-that-fails)), and start on boot ([step 12](#12-run-it-for-real-and-start-on-boot)). Learn a score bug again ([step 9](#9-teach-it-the-score-bug)) only for a network whose score bug isn't listed in **Settings**.
+8. **Put back anything from [MOVING.md](MOVING.md)** that was done on the old card: another house's Wi-Fi, the phone hotspot and Raspberry Pi Connect.
+9. **Remove what the old card left behind:** on GitHub, the admuter-music repo's old deploy key (**Settings**, **Deploy keys**), and in <https://connect.raspberrypi.com>, the old device.
