@@ -22,7 +22,7 @@ Do these while the Pi is still on your Wi-Fi.
    - Whether it has a 2.4 GHz network. The BroadLink only works on 2.4 GHz.
    - The TV and sound bar brands, and which remote mutes the sound.
    - Where the camera will go, and whether there's power there.
-2. **Get the latest version.** Turn the Pi off and on while it still has your Wi-Fi, wait about 5 minutes, and check that **Version** at the bottom of the phone page went up if there was an update. That way the first start at the new house is a short one.
+2. **Get the latest version.** Turn the Pi off and on while it still has your Wi-Fi, wait about 5 minutes, and check that **Version** at the bottom of the phone page (in advanced mode) went up if there was an update. That way the first start at the new house is a short one.
 3. **Add the new Wi-Fi**, on the Pi. Keep the single quotes:
 
    ```
