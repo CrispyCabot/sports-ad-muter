@@ -263,16 +263,43 @@ def test_a_failed_mute_is_tried_again_while_the_ad_lasts(tmp_path):
     actuator = Actuator(Config(), tmp_path, StateStore(tmp_path), music := FakeMusic())
     actuator.muter = tv = FlakyTv(failures=2)
     actuator._apply(AD)
-    assert not tv.muted and music.playing
+    assert not tv.muted and music.playing and actuator.mute_failing
     actuator._apply(AD)
     actuator._apply(AD)
-    assert tv.muted and actuator.store.state.muted
+    assert tv.muted and actuator.store.state.muted and not actuator.mute_failing
     assert music.starts == 1
     actuator._apply(GAME)
     actuator._apply(AD)
     actuator._apply(GAME)
     assert not tv.muted and not music.playing
     assert music.starts == 2
+
+
+def test_the_tv_outline_is_checked_after_every_start(tmp_path):
+    controller = Controller(Config(), tmp_path, FakeCamera())
+    client = create_app(controller).test_client()
+    assert client.get("/api/status").json["tv_check"] == {"confirmed": False, "finding": 0.0, "camera_ready": False, "looked": False}
+    assert client.post("/api/tv-check/confirm", json={}).status_code == 400
+
+    feed(controller, game_screen, 0, 6)
+    check = client.get("/api/status").json["tv_check"]
+    assert 0 < check["finding"] < 1 and check["camera_ready"] and check["looked"]
+    assert client.post("/api/tv-check/confirm", json={}).status_code == 400
+
+    feed(controller, game_screen, 6, 10)
+    assert client.get("/api/status").json["tv_check"]["finding"] is None
+    status = client.post("/api/tv-check/confirm", json={}).json
+    assert status["tv_check"]["confirmed"] and status["screen"] == "manual"
+
+    restarted = create_app(Controller(Config(), tmp_path, FakeCamera())).test_client()
+    check = restarted.get("/api/status").json["tv_check"]
+    assert not check["confirmed"] and check["finding"] is None
+
+    assert client.post("/api/tv-check/open", json={}).json["tv_check"]["confirmed"] is False
+    status = client.post("/api/corners", json={"points": None}).json
+    assert status["tv_check"]["finding"] == 0.0 and status["screen"] == "not found"
+    corners = [[300, 150], [1010, 185], [990, 585], [310, 560]]
+    assert client.post("/api/corners", json={"points": corners}).json["tv_check"]["confirmed"] is True
 
 
 def test_songs_are_added_and_ordered_from_the_phone_page(tmp_path):

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Ad Muter</title>
+<script>document.documentElement.classList.toggle("simple", localStorage.getItem("advanced") !== "1");</script>
 <style>
   :root { color-scheme: dark; --bg: #111418; --panel: #1c2128; --text: #e8eaed; --muted: #9aa0a6; --game: #2e7d32; --ad: #c62828; --accent: #1e88e5; }
   * { box-sizing: border-box; }
@@ -43,6 +44,49 @@
   .song.current span { color: #81c784; font-weight: 600; }
   .song button { padding: 10px; }
   input[type=range] { padding: 0; }
+  .icon { width: 1.5em; height: 1.5em; display: block; margin: auto; fill: currentColor; }
+  .icon.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .song .icon { width: 1.1em; height: 1.1em; }
+  .controls button { padding: 12px; }
+
+  html.simple { font-size: 20px; }
+  html.simple .advanced-only, html:not(.simple) .simple-only { display: none; }
+  html.simple #state-reason { display: none; }
+  html.simple #banner h1 { font-size: 2.2rem; }
+  html.simple #message { font-size: 1.05rem; }
+  .hint { color: var(--muted); font-size: 0.9rem; margin: 10px 0 0; line-height: 1.4; }
+  .big-switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .big-switch b { font-size: 1.3rem; }
+  .big-switch .switch { width: 84px; height: 46px; border-radius: 23px; flex: none; }
+  .big-switch .switch::after { width: 38px; height: 38px; }
+  .big-switch .switch.on::after { left: 42px; }
+  .correct { display: grid; gap: 12px; }
+  .correct button { font-size: 1.2rem; font-weight: 600; padding: 22px 12px; border: 2px solid; }
+  #s-say-ad { background: #2a1a1a; border-color: var(--ad); }
+  #s-say-game { background: #18271a; border-color: var(--game); }
+  .now-playing { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+  .song-title { font-size: 1.2rem; font-weight: 600; text-align: center; margin: 4px 0 16px; overflow-wrap: anywhere; }
+  .transport { display: flex; justify-content: center; align-items: center; gap: 22px; }
+  .round { width: 64px; height: 64px; border-radius: 50%; padding: 0; }
+  .round.play { width: 84px; height: 84px; background: var(--text); color: var(--bg); }
+  .round.play .icon { width: 2.1em; height: 2.1em; }
+  .volume { display: flex; align-items: center; gap: 12px; margin-top: 18px; color: var(--muted); }
+  .volume .icon { width: 1.3em; height: 1.3em; flex: none; }
+  .volume input { flex: 1; accent-color: var(--text); height: 36px; }
+  .wide { width: 100%; }
+
+  #tv-check { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 10; }
+  #tv-check > div { max-width: 560px; margin: 0 auto; padding: 20px 16px; display: grid; gap: 14px; }
+  #tv-check h2 { margin: 0; font-size: 1.5rem; }
+  #tv-check p { margin: 0; }
+  .cam { position: relative; }
+  .dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #ffd54f; border: 3px solid #111; color: #111; font: 700 12px/16px system-ui; text-align: center; }
+  .progress { height: 14px; border-radius: 7px; background: #2b323b; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width 0.9s linear; }
+  .check-buttons { display: grid; gap: 12px; }
+  .check-buttons button { font-size: 1.15rem; font-weight: 600; padding: 20px 12px; }
+  .check-buttons button.yes { background: var(--game); }
+  button:disabled { opacity: 0.45; }
 </style>
 </head>
 <body>
@@ -50,25 +94,53 @@
   <div id="banner"><h1 id="state-title">Starting</h1><p id="state-reason"></p></div>
   <p id="message"></p>
 
-  <section class="panel" id="run-panel">
+  <section class="panel simple-only">
+    <div class="big-switch"><b>Ad muting</b><button class="switch" id="s-enabled" aria-label="Ad muting on or off"></button></div>
+    <p class="hint">Turn this off for halftime, since it often gets the halftime show wrong.</p>
+  </section>
+
+  <section class="panel simple-only">
+    <div class="correct">
+      <button id="s-say-ad">It's a commercial</button>
+      <button id="s-say-game">It's the game</button>
+    </div>
+    <p class="hint">Tap one of these when it gets it wrong.</p>
+  </section>
+
+  <section class="panel simple-only">
+    <p class="now-playing">Music during commercials</p>
+    <p class="song-title" id="s-song"></p>
+    <div class="transport">
+      <button class="round" id="s-prev" aria-label="Previous song"></button>
+      <button class="round play" id="s-play" aria-label="Play or pause"></button>
+      <button class="round" id="s-next" aria-label="Next song"></button>
+    </div>
+    <div class="volume"><span id="s-vol-low"></span><input type="range" id="s-volume" min="0" max="100" aria-label="Volume"><span id="s-vol-high"></span></div>
+  </section>
+
+  <section class="panel simple-only">
+    <button class="wide" id="s-check-tv">Check the TV outline</button>
+  </section>
+
+  <section class="panel advanced-only" id="run-panel">
     <div class="toggle"><b>Ad muting</b><button class="switch" id="enabled" aria-label="Ad muting on or off"></button></div>
     <div class="row" style="margin-top:14px">
-      <button class="big" id="say-ad">This is an ad</button>
-      <button class="big" id="say-game">This is the game</button>
+      <button class="big" id="say-ad">It's a commercial</button>
+      <button class="big" id="say-game">It's the game</button>
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel advanced-only">
     <details>
     <summary id="music-summary">Music</summary>
     <p id="now-playing" style="color:var(--muted)"></p>
     <input type="range" id="music-seek" min="0" step="1" value="0" aria-label="Song position">
     <p id="music-time" style="color:var(--muted)"></p>
     <div class="controls">
-      <button id="music-prev" aria-label="Previous song">&#9198;</button>
-      <button class="primary" id="music-play" aria-label="Play or pause">&#9654;</button>
-      <button id="music-next" aria-label="Next song">&#9197;</button>
-      <button id="music-shuffle" aria-label="Shuffle the song order">&#128256;</button>
+      <button id="music-prev" aria-label="Previous song"></button>
+      <button class="primary" id="music-play" aria-label="Play or pause"></button>
+      <button id="music-next" aria-label="Next song"></button>
+      <button id="music-shuffle" aria-label="Shuffle the song order"></button>
     </div>
     <label for="music-volume">Volume</label>
     <input type="range" id="music-volume" min="0" max="100">
@@ -85,7 +157,7 @@
     </details>
   </section>
 
-  <section class="panel">
+  <section class="panel advanced-only">
     <details>
       <summary>What it sees</summary>
       <label>TV view (flattened)</label>
@@ -104,7 +176,7 @@
     </details>
   </section>
 
-  <section class="panel">
+  <section class="panel advanced-only">
     <details>
       <summary>Settings</summary>
       <label for="sport">Sport</label>
@@ -122,7 +194,7 @@
     </details>
   </section>
 
-  <section class="panel">
+  <section class="panel advanced-only">
     <details id="corners-details">
       <summary>TV corners</summary>
       <p style="color:var(--muted)">Tap the TV's corners in this order: top left, top right, bottom right, bottom left.</p>
@@ -135,7 +207,7 @@
     </details>
   </section>
 
-  <section class="panel">
+  <section class="panel advanced-only">
     <details id="recordings-details">
       <summary>Test recordings<span id="rec-summary"></span></summary>
       <p style="color:var(--muted)">Films the TV so the detector can be tested and tuned on a PC. Ad muting keeps working, and the ad breaks it detects are marked in the recording.</p>
@@ -156,11 +228,63 @@
 
   <section class="panel">
     <button id="power-off" style="width:100%">Turn off</button>
-    <p id="version" style="color:var(--muted); text-align:center"></p>
+    <div class="toggle" style="margin-top:14px"><span>Advanced mode</span><button class="switch" id="advanced" aria-label="Advanced mode on or off"></button></div>
+    <p id="version" class="advanced-only" style="color:var(--muted); text-align:center"></p>
   </section>
 </main>
+
+<div id="tv-check" hidden>
+  <div>
+    <h2 id="check-title"></h2>
+    <p id="check-text" class="hint"></p>
+    <div class="cam" id="check-cam"><img id="check-img" alt="Camera view"></div>
+    <div class="progress" id="check-progress"><div></div></div>
+    <div class="check-buttons" id="check-buttons">
+      <button class="yes" id="check-yes">Yes, that's the TV</button>
+      <button id="check-retry">Try again</button>
+      <button id="check-tap">Tap the corners myself</button>
+    </div>
+    <div class="check-buttons" id="tap-buttons" hidden>
+      <button class="yes" id="tap-save">Save these corners</button>
+      <button id="tap-clear">Start over</button>
+      <button id="tap-cancel">Back</button>
+    </div>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
+const svg = (body, line) => `<svg class="icon${line ? " line" : ""}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const ICONS = {
+  play: svg('<path d="M8 4.5v15l12-7.5z"/>'),
+  pause: svg('<path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/>'),
+  prev: svg('<path d="M5 5h2.5v14H5zM19.5 5v14L9 12z"/>'),
+  next: svg('<path d="M16.5 5H19v14h-2.5zM4.5 5v14L15 12z"/>'),
+  shuffle: svg('<path d="M3 7h3c4.5 0 6.5 10 11 10h3M3 17h3c1.7 0 3-1.4 4.2-3.3M13.8 10.3C15 8.4 16.3 7 18 7h2M17.5 4l3 3-3 3M17.5 14l3 3-3 3"/>', true),
+  quiet: svg('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/>'),
+  loud: svg('<path d="M3 9.5h3.5L11 6v12l-4.5-3.5H3z"/><path d="M14.5 9a4 4 0 0 1 0 6M17 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', true),
+  down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', true),
+  remove: svg('<path d="M6 6l12 12M18 6L6 18"/>', true),
+};
+$("music-prev").innerHTML = $("s-prev").innerHTML = ICONS.prev;
+$("music-next").innerHTML = $("s-next").innerHTML = ICONS.next;
+$("music-shuffle").innerHTML = ICONS.shuffle;
+$("s-vol-low").innerHTML = ICONS.quiet;
+$("s-vol-high").innerHTML = ICONS.loud;
+
+let advanced = localStorage.getItem("advanced") === "1";
+function showMode() {
+  document.documentElement.classList.toggle("simple", !advanced);
+  $("advanced").classList.toggle("on", advanced);
+}
+showMode();
+$("advanced").onclick = () => {
+  advanced = !advanced;
+  localStorage.setItem("advanced", advanced ? "1" : "0");
+  showMode();
+  if (status) render(status);
+};
+
 let status = null;
 let taps = [];
 let poweringOff = false;
@@ -195,15 +319,18 @@ function render(s) {
     $("state-reason").textContent = "Tap the switch to turn it back on";
   } else {
     banner.className = s.state;
-    $("state-title").textContent = s.state === "ad" ? "Ad break: TV muted" : "Game on";
+    $("state-title").textContent = s.state === "ad" ? "Commercial: TV muted" : "Game on";
     $("state-reason").textContent = s.reason;
   }
-  $("message").textContent = s.message || "";
+  const problem = s.mute_problem ? "Can't reach the TV to mute it. Make sure the TV is on. If this keeps showing, let Chris know." : "";
+  $("message").textContent = [problem, advanced ? s.message : ""].filter(Boolean).join(" ");
+  renderTvCheck(s);
   renderRecording(s);
   $("free-space").textContent = `${s.free_gb} GB free. An hour of recording takes about 2 GB.`;
   renderRecordings(s.recordings);
   renderMusic(s.music);
   $("enabled").classList.toggle("on", s.enabled);
+  $("s-enabled").classList.toggle("on", s.enabled);
   $("upside-down").classList.toggle("on", s.upside_down);
   fill($("sport"), s.sports.map(x => ({ value: x.key, label: x.name })), s.sport);
   fill($("preset"), s.presets.map(p => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })), s.preset);
@@ -276,9 +403,11 @@ function renderMusic(m) {
     $("music-seek").value = Math.round(m.position || 0);
     $("music-time").textContent = m.duration === null ? "" : `${fmt(m.position || 0)} / ${fmt(m.duration)}`;
   }
-  $("music-play").innerHTML = m.playing ? "&#9208;" : "&#9654;";
+  $("music-play").innerHTML = $("s-play").innerHTML = m.playing ? ICONS.pause : ICONS.play;
   if (document.activeElement !== $("music-volume")) $("music-volume").value = m.volume;
+  if (document.activeElement !== $("s-volume")) $("s-volume").value = m.volume;
   const spotify = m.player === "spotify";
+  $("s-song").textContent = m.current ? (spotify ? m.current : title(m.current)) : (spotify ? "Pick Ad Muter as the speaker in Spotify" : "Nothing playing yet");
   $("music-shuffle").hidden = spotify;
   $("songs").hidden = spotify;
   if (spotify) {
@@ -294,14 +423,14 @@ function renderMusic(m) {
   $("song-items").innerHTML = m.songs.map((name, i) => `
     <div class="song${name === m.current ? " current" : ""}" data-index="${i}">
       <span data-act="play">${esc(title(name))}</span>
-      <button data-act="up" aria-label="Move up">&#8593;</button>
-      <button data-act="down" aria-label="Move down">&#8595;</button>
+      <button data-act="up" aria-label="Move up">${ICONS.up}</button>
+      <button data-act="down" aria-label="Move down">${ICONS.down}</button>
       <button data-act="play-next">Play next</button>
-      <button data-act="remove" aria-label="Remove">&#10005;</button>
+      <button data-act="remove" aria-label="Remove">${ICONS.remove}</button>
     </div>`).join("");
 }
 $("song-items").onclick = e => {
-  const act = e.target.dataset.act, row = e.target.closest(".song");
+  const act = e.target.closest("[data-act]")?.dataset.act, row = e.target.closest(".song");
   if (!act || !row) return;
   const i = Number(row.dataset.index), name = status.music.songs[i];
   if (act === "play") api("/api/music/play", { name });
@@ -310,13 +439,13 @@ $("song-items").onclick = e => {
   if (act === "play-next") api("/api/music/play-next", { name });
   if (act === "remove" && confirm(`Remove '${title(name)}' from the ad muter?`)) api("/api/music/remove", { name });
 };
-$("music-play").onclick = () => api(status.music.playing ? "/api/music/pause" : "/api/music/play", {});
+$("music-play").onclick = $("s-play").onclick = () => api(status.music.playing ? "/api/music/pause" : "/api/music/play", {});
 $("music-seek").oninput = e => { seeking = true; $("music-time").textContent = `${fmt(Number(e.target.value))} / ${fmt(Number(e.target.max))}`; };
 $("music-seek").onchange = async e => { await api("/api/music/seek", { seconds: Number(e.target.value) }); seeking = false; };
-$("music-prev").onclick = () => api("/api/music/previous", {});
-$("music-next").onclick = () => api("/api/music/next", {});
+$("music-prev").onclick = $("s-prev").onclick = () => api("/api/music/previous", {});
+$("music-next").onclick = $("s-next").onclick = () => api("/api/music/next", {});
 $("music-shuffle").onclick = () => api("/api/music/shuffle", {});
-$("music-volume").onchange = e => api("/api/music/volume", { volume: Number(e.target.value) });
+$("music-volume").onchange = $("s-volume").onchange = e => api("/api/music/volume", { volume: Number(e.target.value) });
 $("music-add-link").onclick = async () => {
   if (await api("/api/music/add-link", { url: $("music-link").value })) $("music-link").value = "";
 };
@@ -368,6 +497,82 @@ $("bug-items").onclick = e => {
   if (name && confirm(`Delete '${name}'?`)) api("/api/delete-bug", { name });
 };
 
+let checkTries = 0;
+let checkTaps = null;
+function renderTvCheck(s) {
+  const c = s.tv_check;
+  $("tv-check").hidden = c.confirmed;
+  if (c.confirmed) { checkTaps = null; checkTries = 0; return; }
+  const tapping = checkTaps !== null;
+  $("check-buttons").hidden = tapping;
+  $("tap-buttons").hidden = !tapping;
+  $("check-progress").hidden = tapping || c.finding === null;
+  $("check-cam").hidden = !c.camera_ready;
+  if (tapping) {
+    $("check-title").textContent = "Tap the TV's four corners";
+    $("check-text").textContent = "Top left, top right, bottom right, then bottom left.";
+    $("tap-save").disabled = checkTaps.length !== 4;
+    drawTaps();
+    return;
+  }
+  const notFound = s.screen === "not found";
+  $("check-yes").hidden = c.finding !== null || notFound;
+  $("check-retry").hidden = c.finding !== null;
+  $("check-tap").hidden = checkTries === 0 && !(c.looked && notFound);
+  $("check-progress").firstElementChild.style.width = `${Math.round((c.finding ?? 0) * 100)}%`;
+  if (!c.camera_ready) {
+    $("check-title").textContent = "Starting the camera";
+    $("check-text").textContent = "This takes a few seconds.";
+  } else if (c.finding !== null) {
+    $("check-title").textContent = "Looking for the TV";
+    $("check-text").textContent = c.looked && notFound ?
+      "Still looking. Make sure the TV is on and showing the game." : "This takes about 15 seconds. Keep the game on the TV.";
+  } else {
+    $("check-title").textContent = "Is the yellow outline around the TV?";
+    $("check-text").textContent = "All four corners of the outline should sit on the corners of the TV picture.";
+  }
+}
+
+function drawTaps() {
+  const img = $("check-img"), cam = $("check-cam");
+  cam.querySelectorAll(".dot").forEach(d => d.remove());
+  checkTaps.forEach(([x, y], i) => {
+    const dot = document.createElement("div");
+    dot.className = "dot";
+    dot.textContent = i + 1;
+    dot.style.left = `${x * img.clientWidth / img.naturalWidth}px`;
+    dot.style.top = `${y * img.clientHeight / img.naturalHeight}px`;
+    cam.appendChild(dot);
+  });
+}
+
+$("check-yes").onclick = () => api("/api/tv-check/confirm", {});
+$("check-retry").onclick = () => {
+  checkTries += 1;
+  $("check-progress").hidden = false;
+  $("check-progress").firstElementChild.style.width = "0%";
+  $("check-yes").hidden = $("check-retry").hidden = true;
+  $("check-title").textContent = "Looking for the TV";
+  api("/api/corners", { points: null });
+};
+$("check-tap").onclick = () => { checkTaps = []; render(status); };
+$("tap-clear").onclick = () => { checkTaps = []; render(status); };
+$("tap-cancel").onclick = () => { checkTaps = null; render(status); };
+$("tap-save").onclick = async () => {
+  if (await api("/api/corners", { points: checkTaps })) checkTaps = null;
+};
+$("check-img").onclick = e => {
+  if (checkTaps === null || checkTaps.length >= 4) return;
+  const img = e.target, rect = img.getBoundingClientRect();
+  checkTaps.push([(e.clientX - rect.left) * img.naturalWidth / rect.width, (e.clientY - rect.top) * img.naturalHeight / rect.height]);
+  render(status);
+};
+$("s-check-tv").onclick = () => api("/api/tv-check/open", {});
+
+function refreshCheckImage() {
+  if (!$("tv-check").hidden && checkTaps === null) $("check-img").src = "/camera.jpg?t=" + Date.now();
+}
+
 function refreshImages() {
   if ($("flat-img").closest("details").open) {
     $("flat-img").src = "/flat.jpg?t=" + Date.now();
@@ -376,14 +581,15 @@ function refreshImages() {
   if ($("corners-details").open && taps.length === 0) $("corner-img").src = "/camera.jpg?t=" + Date.now();
 }
 
-$("enabled").onclick = () => api("/api/enabled", { enabled: !status.enabled });
+$("enabled").onclick = $("s-enabled").onclick = () => api("/api/enabled", { enabled: !status.enabled });
 $("upside-down").onclick = () => api("/api/upside-down", { upside_down: !status.upside_down });
-$("say-ad").onclick = () => api("/api/override", { label: "ad" });
-$("say-game").onclick = () => api("/api/override", { label: "game" });
+$("say-ad").onclick = $("s-say-ad").onclick = () => api("/api/override", { label: "ad" });
+$("say-game").onclick = $("s-say-game").onclick = () => api("/api/override", { label: "game" });
 $("stop-rec").onclick = () => { if (confirm("Stop and save this recording?")) api("/api/record/stop", {}); };
 $("power-off").onclick = async () => {
   if (!confirm("Turn off the ad muter? A recording is saved and uploaded before it turns off. To turn it back on, unplug it and plug it back in.")) return;
   poweringOff = true;
+  $("tv-check").hidden = true;
   await fetch("/api/power-off", { method: "POST" });
   $("state-title").textContent = "Turning off";
   showPowerOff();
@@ -417,6 +623,7 @@ $("auto-corners").onclick = () => { taps = []; api("/api/corners", { points: nul
 
 setInterval(() => poweringOff ? showPowerOff() : api("/api/status"), 1000);
 setInterval(refreshImages, 2000);
+setInterval(refreshCheckImage, 1000);
 api("/api/status");
 </script>
 </body>

@@ -59,6 +59,7 @@ class Actuator:
         self.music = music
         self.applied = GAME
         self.wanted: queue.Queue[str] = queue.Queue()
+        self.mute_failing = False
         self.thread = threading.Thread(target=self._run, daemon=True)
 
     def start(self) -> None:
@@ -77,7 +78,9 @@ class Actuator:
                 self.muter.unmute()
         except Exception:
             log.exception("Mute failed" if muted else "Unmute failed")
+            self.mute_failing = True
             return
+        self.mute_failing = False
         self.store.state.muted = muted
         self.store.save()
 
@@ -129,6 +132,7 @@ class Controller:
         if state.manual_corners:
             self.tracker.pin(np.array(state.manual_corners, dtype=np.float32))
         self.corners = self.tracker.corners
+        self.tv_confirmed = False
         self.latest_frame: np.ndarray | None = None
         self.latest_flat: np.ndarray | None = None
         self.latest_signals: Signals | None = None
@@ -230,6 +234,7 @@ class Controller:
     def status(self) -> dict:
         with self.lock:
             s = self.latest_signals
+            finding = self.tracker.find_progress()
             recording = None
             if self.recording:
                 recording = {
@@ -246,6 +251,13 @@ class Controller:
                 "sports": [{"key": k, "name": v.name} for k, v in sorted(available_sports(self.data_dir).items())],
                 "preset": self.decider.preset_name,
                 "presets": list(PRESETS),
+                "tv_check": {
+                    "confirmed": self.tv_confirmed,
+                    "finding": None if finding is None else round(finding, 2),
+                    "camera_ready": self.latest_frame is not None,
+                    "looked": self.tracker.looked,
+                },
+                "mute_problem": self.actuator.mute_failing,
                 "screen": "manual" if self.store.state.manual_corners else ("found" if self.corners is not None else "not found"),
                 "signals": asdict(s) if s else None,
                 "evidence": [asdict(f) for f in self.decider.factors(s)] if s else [],
@@ -365,14 +377,26 @@ class Controller:
                 self.store.state.manual_corners = None
                 self.corners = None
                 self.tracker.reset()
+                self.tv_confirmed = False
                 self.message = "Finding the TV automatically."
             else:
                 corners = order_corners(np.array(points, dtype=np.float32))
                 self.store.state.manual_corners = corners.tolist()
                 self.tracker.pin(corners)
                 self.corners = corners
+                self.tv_confirmed = True
                 self.message = "TV corners saved."
             self.store.save()
+
+    def confirm_corners(self) -> None:
+        with self.lock:
+            if self.corners is None or self.tracker.find_progress() is not None:
+                raise ValueError("Wait until it has finished looking for the TV.")
+            self.set_corners(self.corners.tolist())
+
+    def check_tv(self) -> None:
+        with self.lock:
+            self.tv_confirmed = False
 
     def set_upside_down(self, upside_down: bool) -> None:
         with self.lock:
@@ -395,6 +419,7 @@ class Controller:
             else:
                 self.tracker.reset()
             self.corners = self.tracker.corners
+            self.tv_confirmed = False
             self.store.save()
             self.message = "Camera picture turned upside down." if upside_down else "Camera picture turned right side up."
 

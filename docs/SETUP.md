@@ -253,9 +253,11 @@ Type the whole address, with `http://` at the start and `:8080` at the end. Chro
 
 On the phone page:
 
+- Once it finds the TV, the page shows the camera picture with a yellow outline drawn around the TV. If all four corners of the outline sit on the corners of the TV picture, tap **Yes, that's the TV**. Otherwise tap **Try again**: a bar fills while it looks, in about 15 seconds. After one try, **Tap the corners myself** lets you tap the TV's corners in order (top left, top right, bottom right, bottom left) and save them. It asks again after every start, and **Check the TV outline** brings it back at any time. A confirmed outline is kept like corners set by hand, and isn't looked for again until **Try again**.
+- Everything below is in advanced mode: turn on **Advanced mode** at the bottom of the page. Each phone remembers whether it's on.
 - Open **What it sees**. The flattened TV view should show just the TV picture, square and straight, with no wall around it.
 - If it shows the wrong thing, open **TV corners**, tap the TV's corners in order (top left, top right, bottom right, bottom left) on the camera picture, then tap **Save corners**. **Find automatically** goes back to automatic.
-- Use automatic when it works. Corners set by hand follow small camera movements, but not a move to another spot. After moving the camera, tap **Find automatically**, with the game on rather than an ad.
+- Confirmed and hand-set corners follow small camera movements, but not a move to another spot. After moving the camera, tap **Check the TV outline** and then **Try again**, or **Find automatically** under **TV corners**, with the game on rather than an ad.
 
 Press **Ctrl+C** in PowerShell to stop `admuter run` when you're done.
 
@@ -284,13 +286,13 @@ The **Sensitivity** setting next to it picks how eager it is:
 The score bug is the box with the score and clock that the network shows during play. The ad muter learns what each network's looks like by watching the screen while the game is on: the score bug stays put while everything behind it moves. While the score is hidden, as in replays, crowd shots and the announcers' booth, the ad muter goes by the whole picture instead, which it has been trained to tell apart from ads.
 
 1. Turn on a game with the score showing and start `admuter run` on the Pi.
-2. On the phone page, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
+2. On the phone page, in advanced mode, open **Settings**, type the network name (for example `CBS`) and tap **Learn score bug**.
 3. Keep the game on screen. Learning takes 2 minutes, so start early in a stretch of normal play with the score showing most of the time. Replays and crowd shots in between are fine, and if a break starts early, the ads are skipped. To stop and start over, tap **Cancel learning**; nothing is saved.
 4. The page lists what it learned with its picture, under the name you typed (`cbs`). Check that it's the score and clock, not a news ticker, and that it doesn't include a piece of one. If it's wrong, delete it and learn again. It learns the network's corner logo by itself during the first minutes of the game and lists it as `cbs-logo`. **What it sees** then shows how well the score bug matches, which should be high (usually 60% to 90%) while the score is showing and low (mostly under 40%) during ads. The score bug includes that game's teams and score, so in later games with other teams it matches less, about 40% to 70%.
 
 **Without a score bug.** The picture alone still catches the ads, but with a few more mistakes, so learn one for each network.
 
-**Bad learning.** Each learned score bug in **Settings** has a **Delete** button. When you tap **This is an ad** and a score bug still matches, it's counted next to that score bug ("matched during 2 ads"). A corner logo that does this twice stops counting, and if you delete it, it's learned again. For a score bug it usually means it learned something that stays on screen during ads, like a ticker, so delete it and learn again. From the Pi's command line, `admuter bugs` lists them and `admuter bugs delete cbs` deletes one. Bars that run across the whole screen, like the NFL Network ticker, are skipped when learning, along with everything between them and the edge of the screen.
+**Bad learning.** Each learned score bug in **Settings** has a **Delete** button. When you tap **It's a commercial** and a score bug still matches, it's counted next to that score bug ("matched during 2 ads"). A corner logo that does this twice stops counting, and if you delete it, it's learned again. For a score bug it usually means it learned something that stays on screen during ads, like a ticker, so delete it and learn again. From the Pi's command line, `admuter bugs` lists them and `admuter bugs delete cbs` deletes one. Bars that run across the whole screen, like the NFL Network ticker, are skipped when learning, along with everything between them and the edge of the screen.
 
 Do this once for each network they watch (CBS, FOX, NBC, ESPN, Prime Video and so on). If a network changes its graphics, learn it again with the same name; it is saved next to the old one.
 
@@ -337,7 +339,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
      Once trusted, the speaker reconnects by itself when it's turned on near the Pi. Keep the Pi within about 5 to 10 meters of it with nothing big in between, because the Pi's antenna is small. The Pi's Wi-Fi shares that radio, so if songs skip, connect the Pi to the router's 5 GHz network.
    - **Aux cable:** plug it into the Pi's headphone jack. Then run `sudo raspi-config`, choose **System Options**, then **Audio**, pick **Headphones**, and finish.
 2. Add songs (mp3, m4a, aac, flac, ogg, opus or wav):
-   - **From a phone:** open **Music** on the phone page, then **Songs**, and tap **Add songs from this phone**.
+   - **From a phone:** in advanced mode, open **Music** on the phone page, then **Songs**, and tap **Add songs from this phone**.
    - **From a YouTube link:** under **Songs**, paste the link into **Add a song from a YouTube link** and tap **Add**. The Pi downloads it, cuts the silence off both ends and adds it to the list in a minute or so. It stays on that Pi only; to give a song to every ad muter, use the private songs repo below.
    - **From the PC:** copy a folder of songs into the Pi's music folder, then reload the phone page:
 
@@ -362,7 +364,7 @@ The Pi plays its own songs on a speaker during ad breaks, fades them in, and pau
      From then on, every start pulls new songs. A song removed on the phone page stays removed even if it's still in the repo.
 
    Songs stay on the Pi in `~/admuter-data/music` and never go in this repo, because it's public.
-3. On the phone page, open **Music** and tap play. Drag the bar under the song's name to skip ahead or back within the song. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
+3. On the phone page, tap play under **Music during commercials**. The previous and next buttons skip songs, and the slider sets the volume. In advanced mode, **Music** also has these: drag the bar under the song's name to skip ahead or back within the song. Under **Songs**, tap a song's name to play it, use the arrows to change the order, **Play next** to put it right after the current song, and the shuffle button to mix up the order. The slider sets the volume.
 4. If the sound comes out of the wrong place, run `mpv --audio-device=help` on the Pi, then pick one with `admuter config set music.audio_device <name>`. `admuter config set music.fade_seconds 3` sets how gradual the fades are.
 5. Optional, if the house has **Spotify Premium**: the Pi can be a Spotify speaker instead of playing its own songs. Free Spotify accounts can't pick it.
 
@@ -452,14 +454,18 @@ A Google TV (Hisense, TCL, Sony and others) can be muted over Wi-Fi the same way
 
 2. On the phone, open `http://<lastname>-admuter.local:8080` and add it to the home screen (iPhone: Share, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
 
-The phone page has:
+The phone page starts in its simple mode, made for the people watching the game. After every start it first asks them to check the TV outline (step 7). Then it has:
 
-- **Ad muting switch:** turns the whole thing on or off. It is always on after the Pi starts.
-- **This is an ad:** mutes now. It unmutes when the game is back.
-- **This is the game:** unmutes now and won't mute again for a minute.
+- **Ad muting switch:** turns the whole thing on or off. It is always on after the Pi starts. The note under it suggests turning it off for halftime, which it often gets wrong.
+- **It's a commercial:** mutes now. It unmutes when the game is back.
+- **It's the game:** unmutes now and won't mute again for a minute.
+- **Music during commercials:** the song, previous, play or pause, next, and the volume.
+- **Check the TV outline:** shows the outline check again.
+- A line at the top when it can't reach the TV to mute it. Mutes are tried again by themselves; the line goes once one works.
 - **Turn off** (at the bottom): shuts the Pi down properly. A recording in progress is saved and uploaded first, and the page shows how far the upload has got. Once the page says so, wait 30 seconds and it's safe to unplug. To turn it back on, unplug it and plug it back in.
-- **Version** (at the very bottom): goes up with every update, so after a restart it shows whether the update arrived.
-- Each of those two buttons also saves the current picture as a labeled example (in `~/admuter-data/examples/`) for tuning later.
+- **Advanced mode** (at the bottom): shows the full page, with **What it sees**, **Settings**, **TV corners**, **Test recordings**, the song list and the messages about score bugs. Each phone remembers its choice.
+- **Version** (at the very bottom, in advanced mode): goes up with every update, so after a restart it shows whether the update arrived.
+- Each of the two correction buttons also saves the current picture as a labeled example (in `~/admuter-data/examples/`) for tuning later.
 
 Useful commands:
 

@@ -179,6 +179,12 @@ class ScreenTracker:
         self.pinned = True
         self.base = self.corners = order_corners(corners)
 
+    def find_progress(self) -> float | None:
+        """How far the first find has got, from 0 to 1, or None once the corners are settled or pinned."""
+        if self.pinned or self.settled_at is not None:
+            return None
+        return min(1.0, (self.new_looks * FIND_FRAMES + len(self.recent)) / (SETTLE_LOOKS * FIND_FRAMES))
+
     def update(self, frame: np.ndarray, now: float) -> np.ndarray | None:
         self._follow(frame, now)
         if self.pinned or (self.settled_at is not None and now - self.settled_at <= self.refind_seconds):

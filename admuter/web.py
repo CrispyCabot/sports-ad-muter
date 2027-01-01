@@ -61,6 +61,16 @@ def create_app(controller) -> Flask:
         controller.set_corners(points)
         return ok()
 
+    @app.post("/api/tv-check/confirm")
+    def tv_check_confirm():
+        controller.confirm_corners()
+        return ok()
+
+    @app.post("/api/tv-check/open")
+    def tv_check_open():
+        controller.check_tv()
+        return ok()
+
     @app.post("/api/learn-bug")
     def learn_bug():
         controller.start_learning(str(body().get("name", "")).strip())

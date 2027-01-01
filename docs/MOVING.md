@@ -145,9 +145,9 @@ systemctl --user restart admuter
 
 1. Put the camera across the room, as straight on to the TV as you can, with the whole TV and a little wall around it in view. [Setup step 7](SETUP.md#7-aim-the-camera-at-the-tv) has more tips.
 2. Fix it firmly in place, where nobody will bump it.
-3. If it's mounted the other way up than before, change **Camera is upside down** under **Settings** on the phone page.
-4. Put a game or any bright show on, not an ad. Under **TV corners**, tap **Find automatically** to drop any corners set at the old house.
-5. Open **What it sees**. The flattened picture should be just the TV, square and straight. If it isn't, tap the corners by hand under **TV corners**.
+3. If it's mounted the other way up than before, change **Camera is upside down** under **Settings** on the phone page, in advanced mode.
+4. Put a game or any bright show on, not an ad. When the TV outline check shows, tap **Try again** to drop the corners from the old house, then **Yes, that's the TV** once the outline fits.
+5. In advanced mode, open **What it sees**. The flattened picture should be just the TV, square and straight. If it isn't, tap the corners by hand under **TV corners**.
 
 ### 5. Check the speaker
 
@@ -179,17 +179,17 @@ Then, with either kind, tap play under **Music** on the phone page, check that i
 
 ### 6. Try it with a game
 
-1. Turn on a game with the score showing. In **What it sees**, the network's name should appear within about a minute under **Score bug it's checking against**. With teams it hasn't seen before, the score bug may only match around 40% to 50%. That's fine as long as **Corner logo** or **Score bug** adds to the evidence most of the time.
+1. Turn on a game with the score showing. In **What it sees** (advanced mode), the network's name should appear within about a minute under **Score bug it's checking against**. With teams it hasn't seen before, the score bug may only match around 40% to 50%. That's fine as long as **Corner logo** or **Score bug** adds to the evidence most of the time.
 2. If it stays at "None recognized yet", that network hasn't been taught, or it looks too different on this TV. Check the flattened picture first, then learn it under **Settings** ([setup step 9](SETUP.md#9-teach-it-the-score-bug)).
 3. Watch one whole ad break. The TV should mute and music should start within a few seconds, and both should switch back when the game returns.
-4. Tap **This is an ad** and **This is the game** once each, to check muting by hand.
+4. Tap **It's a commercial** and **It's the game** once each, to check muting by hand.
 
 ### 7. Hand it over
 
-- Save the phone page to their phones' home screens (iPhone: **Share**, then **Add to Home Screen**; Android: menu, then **Add to Home screen**).
+- Save the phone page to their phones' home screens (iPhone: **Share**, then **Add to Home Screen**; Android: menu, then **Add to Home screen**), and leave **Advanced mode** off on them.
 - Reserve the Pi's address in their router if they use the number address, so it doesn't change.
 - Show them the **Ad muting** switch, the two correction buttons, and **Turn off** before unplugging.
-- Tell them it's a camera in their room. It looks for the TV, and during games it records video of the camera's whole view, which can include the room and anyone in it, and uploads it to your private storage so you can improve the detector. Recording starts once a game is on and keeps going until someone taps **Stop recording** or **Turn off**, or the Pi runs low on space, even with ad muting off. **This is an ad** and **This is the game** each save one picture on the Pi. To stop the recordings, run `admuter config set recording.auto_start false` on the Pi.
+- Tell them it's a camera in their room. It looks for the TV, and during games it records video of the camera's whole view, which can include the room and anyone in it, and uploads it to your private storage so you can improve the detector. Recording starts once a game is on and keeps going until someone taps **Stop recording** or **Turn off**, or the Pi runs low on space, even with ad muting off. **It's a commercial** and **It's the game** each save one picture on the Pi. To stop the recordings, run `admuter config set recording.auto_start false` on the Pi.
 - Check that the Pi is online at <https://connect.raspberrypi.com> before you leave.
 
 ## If something changes later
